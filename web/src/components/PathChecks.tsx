@@ -1,12 +1,13 @@
-// What the search weighed beside the path drawn: every bridge it considered, allowed or refused, with the rule of each
-// id the two genes shared and where the genes lie relative to each other, and the history steps it did not follow,
-// each with its rule. The values are the api's (`path.bridges`, `path.refused`); the meanings are idtrack's texts.
-import type { ExplainedPath } from "../api/types";
+// What the search weighed beside the path drawn: every link through a shared identifier it considered, taken or
+// refused, with the rule of each id the two genes carried and where the genes lie relative to each other, and the
+// history steps it did not follow, each with its rule. The values are the api's (`path.shared_identifiers`,
+// `path.refused`); every code is shown by its title in the api's vocabulary, its meaning on pointing at it.
+import type { ExplainedPath, SharedIdentifierCheck } from "../api/types";
 import { buildModel, type PathModel } from "../lib/pathModel";
 import { naturalCompare, stepSentence, type AssemblyNames } from "../lib/pathReading";
 import { groupedInteger } from "../lib/numbers";
-import { prose, yesNo } from "../lib/values";
-import { spaced } from "../lib/vocabulary";
+import { yesNo } from "../lib/values";
+import { meaningOf, titleOf, type Vocabulary } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
 import { Mono, TableFrame } from "./ui";
 import { Term } from "./ResultParts";
@@ -15,76 +16,86 @@ function nodeLabel(model: PathModel, id: string): string {
   return model.nodeById.get(id)?.label ?? id;
 }
 
-type Bridge = ExplainedPath["bridges"][number];
+/** A code of one of the api's tables by its title, its meaning and the code on pointing at it. */
+function Coded({
+  vocabulary,
+  table,
+  code,
+}: {
+  vocabulary: Vocabulary;
+  table: "sharedIdentifierRules" | "placeRelations" | "stepReasons";
+  code: string;
+}) {
+  return <Term code={code} meaning={meaningOf(vocabulary, table, code)} words={titleOf(vocabulary, table, code)} />;
+}
 
-function ThroughList({ bridge, model }: { bridge: Bridge; model: PathModel }) {
+function ThroughList({ check, model }: { check: SharedIdentifierCheck; model: PathModel }) {
   const vocabulary = useVocabulary();
   return (
     <ul className="plain-list bridge-through">
-      {bridge.through.map(([node, rule]) => (
+      {check.through.map(([node, rule]) => (
         <li key={`${node}|${rule}`}>
           <Mono>{nodeLabel(model, node)}</Mono>:{" "}
-          <Term code={rule} meaning={vocabulary.bridgeRules.get(rule)?.meaning ?? null} />
+          <Coded vocabulary={vocabulary} table="sharedIdentifierRules" code={rule} />
         </li>
       ))}
     </ul>
   );
 }
 
-function BridgeTable({
-  bridges,
+function CheckTable({
+  checks,
   model,
   label,
   onPath,
 }: {
-  bridges: Bridge[];
+  checks: SharedIdentifierCheck[];
   model: PathModel;
   label: string;
-  onPath: (b: Bridge) => boolean;
+  onPath: (c: SharedIdentifierCheck) => boolean;
 }) {
   const vocabulary = useVocabulary();
   return (
     <TableFrame label={label} className="table-frame--cards">
       <table className="table table--bridges table--cards">
         <caption className="visually-hidden">
-          {label}: the gene it would leave, the gene it would enter, where the two lie, whether its rules allowed it,
-          and each id the two genes shared with its rule.
+          {label}: the gene it would leave, the gene it would enter, where the two lie, whether a rule takes it, and
+          each id the two genes carried with its rule.
         </caption>
         <thead>
           <tr>
             <th scope="col">Leaves</th>
             <th scope="col">Enters</th>
             <th scope="col">Places</th>
-            <th scope="col">Allowed</th>
+            <th scope="col">Taken</th>
             <th scope="col">Through (id: rule)</th>
           </tr>
         </thead>
         <tbody>
-          {bridges.map((bridge) => {
-            const places = vocabulary.placeRelations.get(bridge.places);
-            const chosen = onPath(bridge);
+          {checks.map((check) => {
+            const chosen = onPath(check);
             return (
               <tr
-                key={`${bridge.source}|${bridge.target}`}
-                className={`${bridge.taken ? "is-taken" : "is-refused"} ${chosen ? "is-chosen" : ""}`}
+                key={`${check.source}|${check.target}`}
+                className={`${check.taken ? "is-taken" : "is-refused"} ${chosen ? "is-chosen" : ""}`}
               >
                 <td data-label="Leaves">
-                  <Mono>{nodeLabel(model, bridge.source)}</Mono>
+                  <Mono>{nodeLabel(model, check.source)}</Mono>
                 </td>
                 <td data-label="Enters">
-                  <Mono>{nodeLabel(model, bridge.target)}</Mono>
+                  <Mono>{nodeLabel(model, check.target)}</Mono>
                   {chosen ? <span className="tag tag--best bridge-chosen">on the chosen path</span> : null}
                 </td>
                 <td data-label="Places">
-                  <Term code={bridge.places} meaning={places ?? null} />
+                  <Coded vocabulary={vocabulary} table="placeRelations" code={check.places} />
                 </td>
-                <td data-label="Allowed">
-                  <span className={`bridge-verdict bridge-verdict--${bridge.taken ? "taken" : "refused"}`}>
-                    {yesNo(bridge.taken)}
+                <td data-label="Taken">
+                  <span className={`bridge-verdict bridge-verdict--${check.taken ? "taken" : "refused"}`}>
+                    {yesNo(check.taken)}
                   </span>
                 </td>
                 <td data-label="Through (id: rule)">
-                  <ThroughList bridge={bridge} model={model} />
+                  <ThroughList check={check} model={model} />
                 </td>
               </tr>
             );
@@ -95,9 +106,10 @@ function BridgeTable({
   );
 }
 
-/** The bridges the search considered, of one verdict: those it allowed (the chosen path's first), or those its rules
- *  refused (by where their genes lie): every one, each with every id the two genes shared and its rule. */
-export function BridgesConsidered({
+/** The links through a shared identifier the search considered, of one verdict: those a rule takes (the chosen path's
+ *  first), or those every rule refuses (counted by where their genes lie): every one, each with every id the two
+ *  genes carried and its rule. */
+export function SharedIdentifiersConsidered({
   path,
   model,
   id,
@@ -106,46 +118,50 @@ export function BridgesConsidered({
   path: ExplainedPath;
   model: PathModel;
   id: string;
-  verdict: "allowed" | "refused";
+  verdict: "taken" | "refused";
 }) {
-  // The bridges of the chosen path: both genes on the path of a best answer.
+  const vocabulary = useVocabulary();
+  // The links of the chosen path: both genes on the path of a best answer.
   const chosenNodes = new Set(
     model.candidates
       .filter((c) => c.best)
       .flatMap((c) => c.steps.flatMap((i) => [model.steps[i]?.api.source, model.steps[i]?.api.target])),
   );
-  const onPath = (b: Bridge) => b.taken && chosenNodes.has(b.source) && chosenNodes.has(b.target);
-  const order = (a: Bridge, b: Bridge) =>
+  const onPath = (c: SharedIdentifierCheck) => c.taken && chosenNodes.has(c.source) && chosenNodes.has(c.target);
+  const order = (a: SharedIdentifierCheck, b: SharedIdentifierCheck) =>
     Number(onPath(b)) - Number(onPath(a)) ||
     naturalCompare(nodeLabel(model, a.source), nodeLabel(model, b.source)) ||
     naturalCompare(nodeLabel(model, a.target), nodeLabel(model, b.target));
-  const bridges = path.bridges.filter((b) => b.taken === (verdict === "allowed")).sort(order);
-  if (!bridges.length) return null;
+  const checks = path.shared_identifiers.filter((c) => c.taken === (verdict === "taken")).sort(order);
+  if (!checks.length) return null;
   // The refused by where the two genes lie, the reason a refusal most often has.
   const byPlace = new Map<string, number>();
-  for (const b of bridges) byPlace.set(b.places, (byPlace.get(b.places) ?? 0) + 1);
+  for (const c of checks) byPlace.set(c.places, (byPlace.get(c.places) ?? 0) + 1);
+  const name = verdict === "taken" ? "Shared identifiers taken" : "Shared identifiers refused";
   return (
-    <section className="result__bridges reading-part" aria-labelledby={`${id}-bridges-${verdict}`}>
-      <h3 className="visually-hidden" id={`${id}-bridges-${verdict}`}>
-        Bridges {verdict}
+    <section className="result__bridges reading-part" aria-labelledby={`${id}-shared-${verdict}`}>
+      <h3 className="visually-hidden" id={`${id}-shared-${verdict}`}>
+        {name}
       </h3>
-      {verdict === "allowed" ? (
+      {verdict === "taken" ? (
         <p className="reading-part__lede">
-          Where Ensembl&apos;s history leads to no gene at the target release, the search may leave a gene through an id
-          it carries for another gene that carries it. Each pair of genes it allowed, with every id they shared and the
-          rule that allowed it: the bridges of the chosen path first, the versions of an id in their order.
+          Each pair of genes a rule takes, with every id the two carried and its rule: those of the chosen path first,
+          the versions of an id in their order.
         </p>
       ) : (
         <p className="reading-part__lede">
-          Each pair of genes its rules refused, by where the two lie:{" "}
-          {[...byPlace].map(([places, n]) => `${groupedInteger(n)} ${spaced(places)}`).join(", ")}.
+          Each pair of genes every rule refuses, by where the two lie:{" "}
+          {[...byPlace]
+            .map(([places, n]) => `${groupedInteger(n)} ${titleOf(vocabulary, "placeRelations", places)}`)
+            .join(", ")}
+          .
         </p>
       )}
-      <BridgeTable
-        bridges={bridges}
+      <CheckTable
+        checks={checks}
         model={model}
-        label={`Bridges ${verdict}, one row per pair of genes`}
-        onPath={verdict === "allowed" ? onPath : () => false}
+        label={`${name}, one row per pair of genes`}
+        onPath={verdict === "taken" ? onPath : () => false}
       />
     </section>
   );
@@ -172,18 +188,18 @@ export function RefusedSteps({
         History steps not followed <span className="muted">{path.refused.length}</span>
       </h3>
       <ul className="plain-list refused-list">
-        {refused.steps.map((step) => {
-          const meaning = vocabulary.stepReasons.get(step.api.reason);
-          return (
-            <li key={step.index}>
-              {stepSentence(step, refused, names)}{" "}
-              <span className="muted">
-                Refused: {spaced(step.api.reason)}
-                {meaning ? ` (${prose(meaning)})` : ""}
-              </span>
-            </li>
-          );
-        })}
+        {refused.steps.map((step) => (
+          <li key={step.index}>
+            {stepSentence(step, refused, names, vocabulary)}{" "}
+            <span className="muted">
+              <Term
+                code={step.api.reason}
+                meaning={meaningOf(vocabulary, "stepReasons", step.api.reason)}
+                words="Not followed"
+              />
+            </span>
+          </li>
+        ))}
       </ul>
     </section>
   );
