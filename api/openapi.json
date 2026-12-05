@@ -10906,6 +10906,108 @@
           }
         }
       }
+    },
+    "/api/v1/organisms/{organism}/genes/{gene}": {
+      "get": {
+        "tags": [
+          "organisms"
+        ],
+        "summary": "A gene id's whole life: its versions, places, names and Ensembl's events into and from it",
+        "description": "One Ensembl gene id over every release of the graph (IDTrack's `API.gene_page`): the releases at which some version of it is listed and the first release that no longer lists it; every version with its releases, the releases at which it lies outside the reference sequence and its places; every name external databases attach to it, per database and releases; and the events of Ensembl's gene id history between its own versions (`within`), from another gene id into it (`before`) and from it to another gene id (`after`), in the order of releases. It is what Ensembl's records say of this id: it chooses no gene. A name or a transcript id is no gene id (`unknown_identifier`): `genes-named` gives the genes a name names, and a conversion reads any identifier.",
+        "operationId": "gene_page",
+        "parameters": [
+          {
+            "name": "gene",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "examples": [
+                "ENSG00000255800"
+              ]
+            },
+            "description": "An Ensembl gene id, with its version (e.g. `ENSG00000255800.1`) or without it: the same life either way; a version the graph does not hold is refused."
+          },
+          {
+            "name": "organism",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100,
+              "examples": [
+                "homo_sapiens"
+              ]
+            },
+            "description": "The organism: its Ensembl production name (`homo_sapiens`), with spaces or in any letter case (`Homo sapiens`), or a short name IDTrack declares (`human`, `pig`); the names a server holds: `names` of `GET /api/v1/organisms`."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The gene id's life.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneLife"
+                }
+              }
+            },
+            "headers": {
+              "X-Request-ID": {
+                "$ref": "#/components/headers/X-Request-ID"
+              },
+              "Server-Timing": {
+                "$ref": "#/components/headers/Server-Timing"
+              },
+              "RateLimit-Policy": {
+                "$ref": "#/components/headers/RateLimit-Policy"
+              },
+              "RateLimit": {
+                "$ref": "#/components/headers/RateLimit"
+              },
+              "ETag": {
+                "$ref": "#/components/headers/ETag"
+              },
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "Idtrack-Version": {
+                "$ref": "#/components/headers/Idtrack-Version"
+              },
+              "Idtrack-Graph-Digest": {
+                "$ref": "#/components/headers/Idtrack-Graph-Digest"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Refusal400_gene_page"
+          },
+          "404": {
+            "$ref": "#/components/responses/Refusal404"
+          },
+          "405": {
+            "$ref": "#/components/responses/Refusal405_index"
+          },
+          "408": {
+            "$ref": "#/components/responses/Refusal408"
+          },
+          "414": {
+            "$ref": "#/components/responses/Refusal414_index"
+          },
+          "422": {
+            "$ref": "#/components/responses/Refusal422_convert_batch"
+          },
+          "429": {
+            "$ref": "#/components/responses/Refusal429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Refusal500_index"
+          },
+          "503": {
+            "$ref": "#/components/responses/Refusal503"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -12169,9 +12271,9 @@
               "An identifier or name is longer than this server accepts, or holds control, surrogate, private-use or unassigned characters (in a batch: the whole batch is refused, and `details` gives every such item's index).",
               "A release the graph does not cover (`allowed` lists the graph's releases).",
               "A database the graph does not hold at that release (`allowed` lists those it holds).",
-              "An identifier the call needs to exist in the graph does not (the gene of names-of).",
+              "An identifier the call needs to exist in the graph does not (the gene of names-of and of a gene's page).",
               "An identifier is empty or a spelling of a missing value (IDTrack's refusal), or a name to look up is empty.",
-              "An argument whose value is not accepted (an empty or over-long database name).",
+              "An argument whose value is not accepted (an empty or over-long database name, a version a gene id never had).",
               "Another input IDTrack refuses (IDTrack's message says which).",
               "An organism this server does not hold (`allowed` lists those it holds).",
               "No such endpoint or file.",
@@ -12338,9 +12440,9 @@
             "x-enum-descriptions": [
               "A release the graph does not cover (`allowed` lists the graph's releases).",
               "A database the graph does not hold at that release (`allowed` lists those it holds).",
-              "An identifier the call needs to exist in the graph does not (the gene of names-of).",
+              "An identifier the call needs to exist in the graph does not (the gene of names-of and of a gene's page).",
               "An identifier is empty or a spelling of a missing value (IDTrack's refusal), or a name to look up is empty.",
-              "An argument whose value is not accepted (an empty or over-long database name).",
+              "An argument whose value is not accepted (an empty or over-long database name, a version a gene id never had).",
               "Another input IDTrack refuses (IDTrack's message says which).",
               "An organism this server does not hold (`allowed` lists those it holds).",
               "One identifier's search needed more than its budget (states or seconds); the same request fails again.",
@@ -12737,6 +12839,105 @@
         "title": "FinalDatabasesResponse",
         "description": "The databases a conversion to a release can end in."
       },
+      "GeneLife": {
+        "properties": {
+          "gene": {
+            "type": "string",
+            "title": "Gene",
+            "description": "The gene id without version."
+          },
+          "organism": {
+            "type": "string",
+            "title": "Organism",
+            "description": "The graph's organism."
+          },
+          "active": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Active",
+            "description": "The inclusive release ranges in which some version of the id is listed; a gap between two ranges is a release step at which Ensembl listed the id no longer and later again."
+          },
+          "retired": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired",
+            "description": "The first release of the graph that no longer lists the id, after its last range; `null` while the graph's last release lists it. The id's links of `after` at that release step, if any, name the ids it passed to."
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/GeneVersion"
+            },
+            "type": "array",
+            "title": "Versions",
+            "description": "Every version the graph holds, ascending."
+          },
+          "names": {
+            "items": {
+              "$ref": "#/components/schemas/NameMatch"
+            },
+            "type": "array",
+            "title": "Names",
+            "description": "Every name external databases attach to any of its versions (to the gene itself, not to its transcripts or translations), per database and releases, at the releases at which the version lies on the reference sequence (as `idtrack.API.names_of`); sorted by database, names before synonyms, then by first release."
+          },
+          "within": {
+            "items": {
+              "$ref": "#/components/schemas/PathStep"
+            },
+            "type": "array",
+            "title": "Within",
+            "description": "Every event between two versions of the id itself, in the order of releases: a new version (`history`), or a scored re-mapping of a version to itself (`self_loop`)."
+          },
+          "before": {
+            "items": {
+              "$ref": "#/components/schemas/PathStep"
+            },
+            "type": "array",
+            "title": "Before",
+            "description": "Every link that enters one of its versions from another gene id (its predecessors), in the order of releases."
+          },
+          "after": {
+            "items": {
+              "$ref": "#/components/schemas/PathStep"
+            },
+            "type": "array",
+            "title": "After",
+            "description": "Every link that leaves one of its versions to another gene id (its successors), in the order of releases."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gene",
+          "organism",
+          "active",
+          "retired",
+          "versions",
+          "names",
+          "within",
+          "before",
+          "after"
+        ],
+        "title": "GeneLife",
+        "description": "One gene id's life over the releases of a graph: every version, place, name and link, both ways.\n\nThe links are the events of Ensembl's gene id history as the graph stores them, each a `PathStep` from\nthe event's earlier version (`PathStep.source`) to its later one (`PathStep.target`), with\nEnsembl's score, the other ids of its fork and merge groups counted (`PathStep.splits`,\n`PathStep.merges`), its reason and where the later gene lies relative to the earlier one."
+      },
       "GenePlace": {
         "properties": {
           "assembly": {
@@ -12801,6 +13002,69 @@
         ],
         "title": "GenePlace",
         "description": "Where a gene lies at some releases: an assembly, a sequence region, its first and last base, a strand."
+      },
+      "GeneVersion": {
+        "properties": {
+          "gene": {
+            "type": "string",
+            "title": "Gene",
+            "description": "The gene id with version."
+          },
+          "active": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Active",
+            "description": "The inclusive release ranges in which the version exists, on the assembly that serves each release; a range of a version still listed at the graph's last release ends there."
+          },
+          "non_reference": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Non Reference",
+            "description": "The release ranges in which it lies outside the reference sequence (an alternative locus, a patch, an LRG record)."
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/GenePlace"
+            },
+            "type": "array",
+            "title": "Places",
+            "description": "Where it lies at its releases (on the assembly that serves each)."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "gene",
+          "active",
+          "non_reference",
+          "places"
+        ],
+        "title": "GeneVersion",
+        "description": "One version of a gene id over its releases (`GeneLife`)."
       },
       "GenesNamedArguments": {
         "properties": {
@@ -18436,6 +18700,59 @@
           "invalid_request",
           "invalid_identifier",
           "unknown_release",
+          "unknown_identifier",
+          "invalid_argument",
+          "missing_value"
+        ],
+        "x-retryable": []
+      },
+      "Refusal400_gene_page": {
+        "description": "`unknown_parameter`, the request names a parameter or a key the endpoint does not take, or names one twice; `invalid_request`, the request is not in the form the endpoint takes; `invalid_identifier`, an identifier is too long, or holds characters an identifier cannot hold; `unknown_identifier`, an identifier this graph does not hold; `invalid_argument`, a value this endpoint does not accept; `missing_value`, an identifier is empty, or stands for a missing value. (What each means and whether to retry: `errors` of `GET /api/v1/vocabulary`.)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "examples": {
+              "unknown_parameter": {
+                "$ref": "#/components/examples/unknown_parameter"
+              },
+              "invalid_request": {
+                "$ref": "#/components/examples/invalid_request"
+              },
+              "invalid_identifier": {
+                "$ref": "#/components/examples/invalid_identifier"
+              },
+              "unknown_identifier": {
+                "$ref": "#/components/examples/unknown_identifier"
+              },
+              "invalid_argument": {
+                "$ref": "#/components/examples/invalid_argument"
+              },
+              "missing_value": {
+                "$ref": "#/components/examples/missing_value"
+              }
+            }
+          }
+        },
+        "headers": {
+          "X-Request-ID": {
+            "$ref": "#/components/headers/X-Request-ID"
+          },
+          "Server-Timing": {
+            "$ref": "#/components/headers/Server-Timing"
+          },
+          "RateLimit-Policy": {
+            "$ref": "#/components/headers/RateLimit-Policy"
+          },
+          "RateLimit": {
+            "$ref": "#/components/headers/RateLimit"
+          }
+        },
+        "x-error-codes": [
+          "unknown_parameter",
+          "invalid_request",
+          "invalid_identifier",
           "unknown_identifier",
           "invalid_argument",
           "missing_value"

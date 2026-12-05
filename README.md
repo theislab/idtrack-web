@@ -69,6 +69,7 @@ Without `from_release` the same symbol is read by IDTrack's default reading, at 
 | `POST /api/v1/organisms/{organism}/dating` | When a list of identifiers was written: the range of releases it fits, or that it cannot tell |
 | `GET /api/v1/organisms/{organism}/genes-named?name=&fold_case=&release=` | The genes a name of an external database names, per database and release |
 | `GET /api/v1/organisms/{organism}/names-of?gene=&release=` | The names external databases give a gene, per database and release |
+| `GET /api/v1/organisms/{organism}/genes/{gene}` | A gene id's whole life: its versions, places, names and Ensembl's events into and from it |
 <!-- /generated -->
 
 ### What an answer is
@@ -92,9 +93,9 @@ Every failure is `{"error": {"code", "message", "argument", "allowed", "details"
 | `invalid_identifier` | 400 | no: Change the request: the same request is answered the same way. | An identifier or name is longer than this server accepts, or holds control, surrogate, private-use or unassigned characters (in a batch: the whole batch is refused, and `details` gives every such item's index). |
 | `unknown_release` | 400 | no: Change the request: the same request is answered the same way. | A release the graph does not cover (`allowed` lists the graph's releases). |
 | `unknown_database` | 400 | no: Change the request: the same request is answered the same way. | A database the graph does not hold at that release (`allowed` lists those it holds). |
-| `unknown_identifier` | 400 | no: Change the request: the same request is answered the same way. | An identifier the call needs to exist in the graph does not (the gene of names-of). |
+| `unknown_identifier` | 400 | no: Change the request: the same request is answered the same way. | An identifier the call needs to exist in the graph does not (the gene of names-of and of a gene's page). |
 | `missing_value` | 400 | no: Change the request: the same request is answered the same way. | An identifier is empty or a spelling of a missing value (IDTrack's refusal), or a name to look up is empty. |
-| `invalid_argument` | 400 | no: Change the request: the same request is answered the same way. | An argument whose value is not accepted (an empty or over-long database name). |
+| `invalid_argument` | 400 | no: Change the request: the same request is answered the same way. | An argument whose value is not accepted (an empty or over-long database name, a version a gene id never had). |
 | `invalid_input` | 400 | no: Change the request: the same request is answered the same way. | Another input IDTrack refuses (IDTrack's message says which). |
 | `unknown_organism` | 404 | no: Change the request: the same request is answered the same way. | An organism this server does not hold (`allowed` lists those it holds). |
 | `not_found` | 404 | no: Change the request: the same request is answered the same way. | No such endpoint or file. |
