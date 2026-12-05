@@ -1,5 +1,5 @@
 // The batch, names, Explore and Method pages, with real answers; exports equal to the api's own bytes.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { groupedInteger, releaseRanges } from "../src/lib/numbers";
 import { countName } from "../src/lib/explore/countAxis";
@@ -102,6 +102,34 @@ test("a batch: results in order with each status, exported as the api returned t
   await shot(page, info, "21-batch-results");
 });
 
+/** One result of a batch's answer, the fields the figure's checks read. */
+interface BatchAnswer {
+  query_id: string;
+  status: string;
+  graph_id: string | null;
+  read_at: { first: number; last: number } | null;
+  to_release: number;
+  no_target: boolean;
+  notes: { code: string; tone: "warning" | "fact" }[];
+  candidates: { target: string; gene: string; best: boolean }[];
+}
+
+/** A row of the batch's table against its answer: the gene of its best answer; an answer of several different
+ *  identifiers says so under it (`byTarget`: each target's identifiers); its warnings (IDTrack's notes of that tone)
+ *  stand in their column by their codes, the first three of them. */
+async function expectRowAnswer(row: Locator, r: BatchAnswer, byTarget: ReadonlyMap<string, ReadonlySet<string>>) {
+  const best = r.candidates.filter((c) => c.best);
+  for (const c of best.slice(0, 3)) await expect(row.locator(".b-gene")).toContainText(c.gene);
+  const shared = !r.no_target && best.some((c) => (byTarget.get(c.target)?.size ?? 0) > 1);
+  await expect(row.locator(".batch-shared")).toHaveCount(shared ? 1 : 0);
+  const warnings = new Set(r.notes.filter((n) => n.tone === "warning").map((n) => n.code));
+  const cell = row.locator(".b-evidence");
+  if (!(await cell.count())) return;
+  const shown = await cell.locator(".batch-cautions__item").evaluateAll((els) => els.map((e) => e.dataset["note"]));
+  expect(shown).toHaveLength(Math.min(3, warnings.size));
+  for (const code of shown) expect(warnings.has(code ?? "")).toBe(true);
+}
+
 test("a batch's figure: the statuses counted, sorted, filtered, opened to every candidate", async ({ page }, info) => {
   const statusTitle = await titlesOf(page.request, "statuses");
   await page.goto(`/batch?organism=${data.organism}`);
@@ -109,18 +137,7 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   const answer = page.waitForResponse((r) => r.url().includes("/convert/batch"));
   await page.getByRole("button", { name: /^Convert/ }).click();
   const response = await answer;
-  const parsed = (await response.json()) as {
-    results: {
-      query_id: string;
-      status: string;
-      graph_id: string | null;
-      read_at: { first: number; last: number } | null;
-      to_release: number;
-      no_target: boolean;
-      notes: { code: string; tone: "warning" | "fact" }[];
-      candidates: { target: string; gene: string; best: boolean }[];
-    }[];
-  };
+  const parsed = (await response.json()) as { results: BatchAnswer[] };
   const table = page.getByRole("region", { name: /^Results: / });
   const rows = table.locator("tbody:not(.batch-spacer) > tr");
   await expect(rows).toHaveCount(data.batch.length);
@@ -164,25 +181,12 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
     expect(await care.getAttribute("aria-label")).toBe(name);
     await care.click();
   }
-  // Every row gives the gene of its best answer; an answer of several different identifiers says so under it; its
-  // warnings (IDTrack's notes of that tone) stand in their column by their codes, the first three of them.
+  // Every row against its answer (`expectRowAnswer`).
   const byTarget = new Map<string, Set<string>>();
   for (const r of parsed.results)
     for (const c of r.candidates.filter((x) => x.best && !r.no_target))
       byTarget.set(c.target, (byTarget.get(c.target) ?? new Set()).add(r.query_id));
-  for (const [i, r] of parsed.results.entries()) {
-    const best = r.candidates.filter((c) => c.best);
-    for (const c of best.slice(0, 3)) await expect(rows.nth(i).locator(".b-gene")).toContainText(c.gene);
-    const shared = !r.no_target && best.some((c) => (byTarget.get(c.target)?.size ?? 0) > 1);
-    await expect(rows.nth(i).locator(".batch-shared")).toHaveCount(shared ? 1 : 0);
-    const warnings = new Set(r.notes.filter((n) => n.tone === "warning").map((n) => n.code));
-    const cell = rows.nth(i).locator(".b-evidence");
-    if (await cell.count()) {
-      const shown = await cell.locator(".batch-cautions__item").evaluateAll((els) => els.map((e) => e.dataset["note"]));
-      expect(shown).toHaveLength(Math.min(3, warnings.size));
-      for (const code of shown) expect(warnings.has(code ?? "")).toBe(true);
-    }
-  }
+  for (const [i, r] of parsed.results.entries()) await expectRowAnswer(rows.nth(i), r, byTarget);
 
   // Panel b: a status shows only its rows; the sort by status follows the vocabulary's order. The tools are folded
   // behind one toggle on the tab row, so that the rows come first.
