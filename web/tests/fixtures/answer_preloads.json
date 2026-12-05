@@ -2,10 +2,12 @@
   "about": "Addresses of answers and the API request each asks first: the server sends it with the page as a preload (api/idtrack_web_api/frontend.py, conversion_preload) and the page asks exactly it (web/src/lib/convertParameters.ts, conversionQuery, and the client's queryString); both tests read this list. null: the page asks nothing.",
   "organism": "sus_scrofa",
   "answers": [
-    { "query": "id=ENSSSCG00000040076.1", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=ENSSSCG00000040076.1&explain=true&allow_bridges=true" },
-    { "query": "id=TP53&from=067&to=115&db=HGNC%20Symbol", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&from_release=67&to_release=115&final_database=HGNC+Symbol&explain=true&allow_bridges=true" },
-    { "query": "id=a%20b*c~d%2Fe&from_db=EntrezGene&bridges=false&explain=false", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=a+b*c%7Ed%2Fe&from_database=EntrezGene&explain=false&allow_bridges=false" },
-    { "query": "id=TP53&from=&to=", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&explain=true&allow_bridges=true" },
+    { "query": "id=ENSSSCG00000040076.1", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=ENSSSCG00000040076.1&explain=true&inference=true" },
+    { "query": "id=TP53&from=067&to=115&db=HGNC%20Symbol", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&from_release=67&to_release=115&to_database=HGNC+Symbol&explain=true&inference=true" },
+    { "query": "id=a%20b*c~d%2Fe&from_db=EntrezGene&bridges=false&explain=false", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=a+b*c%7Ed%2Fe&from_database=EntrezGene&explain=false&inference=false" },
+    { "query": "id=TP53&from=&to=", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&explain=true&inference=true" },
+    { "query": "id=TP53&from=74-75", "request": null },
+    { "query": "id=TP53&from=infer", "request": null },
     { "query": "id=TP53&from=2012x", "request": null },
     { "query": "id=", "request": null },
     { "query": "from=70", "request": null }
