@@ -412,7 +412,7 @@ export type paths = {
     put?: never;
     /**
      * Join two lists through identifier history, beside every exact join, with IDTrack's report
-     * @description Join two lists of identifiers (IDTrack's `API.join`). Each list is read as IDTrack reads a list (by default dated from its own identifiers and read at that range: `from_release_a`, `from_release_b`), every feature carried to `to_release`, and two features are joined where their answers share a gene; beside that join, IDTrack computes what each exact join (by gene id, by symbol, by gene id then symbol, and the release-aware baseline) does with every feature, and gives each feature a class (`report_classes.join` of `GET /api/v1/vocabulary`). Nothing in the report decides a gene: every row is the answer of the batch's conversion. The answer is IDTrack's report: one row per feature of either list, the summary per list by class, route and way of joining, the most counted features of each class, the provenance and the sentence for a Methods section; `format=tsv` gives its table and `format=html` its page, as IDTrack writes them. Each list is bounded as a batch (`batch_max`); the join is one search of both lists, charged to the client's search time as it took.
+     * @description Join two lists of identifiers (IDTrack's `API.join`). Each list is read as IDTrack reads a list (by default dated from its own identifiers and read at that range: `from_release_a`, `from_release_b`), every feature carried to `to_release`, and two features are joined where their answers share a gene; beside that join, IDTrack computes what each exact join (by gene id, by symbol, by gene id then symbol, and the release-aware baseline) does with every feature, and gives each feature a class (`report_classes.join` of `GET /api/v1/vocabulary`). Nothing in the report decides a gene: every row is the answer of the batch's conversion. The answer is IDTrack's report: one row per feature of either list, the summary per list by class, route and way of joining, the most counted features of each class, the provenance and the sentence for a Methods section; `format=tsv` gives its table and `format=html` its page, as IDTrack writes them. Each list holds at most `join_max` identifiers (`GET /api/v1/limits`; `413 too_many_identifiers` beyond, before any search, naming `a` or `b`): the join is one call of IDTrack that cannot be stopped inside, so the bound keeps it within the request's time; larger lists are joined with IDTrack itself (`idtrack join`). The join is one search of both lists, charged to the client's search time as it took. The worker keeps the last reports it made for a few minutes: the same request on the same graph in another format (the table, the page, after the JSON) is written from the kept report, without a search, its provenance's `command` naming the request that made it; sent to the same client it counts as a read.
      */
     post: operations["join"];
     delete?: never;
@@ -2489,6 +2489,11 @@ export type components = {
        */
       batch_max: number;
       /**
+       * Join Max
+       * @description The most identifiers of each list of a join (`POST .../join`; at most `batch_max`): a join is one call of IDTrack that cannot be stopped inside, so each list is bounded so that the measured worst case fits `request_seconds`; larger lists are joined with IDTrack itself (`idtrack join`).
+       */
+      join_max: number;
+      /**
        * Identifier Max Length
        * @description The longest identifier or name, in characters.
        */
@@ -4058,7 +4063,7 @@ export type components = {
       message: string;
       /**
        * Limit
-       * @description For a request over a bound (`413`, `414`): the bound's key in `GET /api/v1/limits` (`batch_max`, `body_max_bytes`, `uri_max_bytes`); absent otherwise.
+       * @description For a request over a bound (`413`, `414`): the bound's key in `GET /api/v1/limits` (`batch_max`, `join_max`, `body_max_bytes`, `uri_max_bytes`); absent otherwise.
        */
       limit?: string | null;
       /**
@@ -4441,12 +4446,12 @@ export type components = {
     JoinRequest: {
       /**
        * A
-       * @description The first list, its identifiers in order: at most `batch_max` of `GET /api/v1/limits` (`413 too_many_identifiers` beyond), each checked as a batch's (`400 invalid_identifier`, `details` naming each such item's index).
+       * @description The first list, its identifiers in order: at most `join_max` of `GET /api/v1/limits` (`413 too_many_identifiers` beyond, before any search, `argument` `a`; larger lists are joined with IDTrack itself, `idtrack join`), each checked as a batch's (`400 invalid_identifier`, `details` naming each such item's index).
        */
       a: string[];
       /**
        * B
-       * @description The second list, likewise.
+       * @description The second list, likewise (`argument` `b`).
        */
       b: string[];
       /**
@@ -6088,6 +6093,7 @@ export interface operations {
           /**
            * @example {
            *       "batch_max": 1000,
+           *       "join_max": 100,
            *       "identifier_max_length": 256,
            *       "body_max_bytes": 1048576,
            *       "uri_max_bytes": 16384,

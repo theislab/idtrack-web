@@ -414,6 +414,7 @@
    "responses": {
     "application/json": {
      "batch_max": 1000,
+     "join_max": 100,
      "identifier_max_length": 256,
      "body_max_bytes": 1048576,
      "uri_max_bytes": 16384,

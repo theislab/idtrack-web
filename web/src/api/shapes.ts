@@ -448,6 +448,7 @@ export const SCHEMAS: Record<string, Shape> = {
   LimitsResponse: {
     o: {
       batch_max: "integer",
+      join_max: "integer",
       identifier_max_length: "integer",
       body_max_bytes: "integer",
       uri_max_bytes: "integer",
