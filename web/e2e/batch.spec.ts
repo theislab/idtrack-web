@@ -568,7 +568,7 @@ test("a list converted without a release is dated by IDTrack, and read at its ra
   await expect(page.locator(".batch-figure-head__setting")).toContainText(`from ${words}`);
   expect(asked).toEqual([null, rangeArgument(range)]);
   // After the press one quiet line says where the range came from, with the way back; the lead says it once.
-  await expect(page.locator(".list-release")).toContainText(`Read at ${words}, the list's range`);
+  await expect(page.locator(".list-release")).toContainText(`Read at ${words}, the list’s range`);
   await expect(page.locator(".batch-lead").first()).toContainText(`at ${words}, from the list`);
   await expect(page.getByRole("button", { name: "Read each at its own release" })).toBeVisible();
   // The setting's words in the head open the form with the setting unfolded, From release holding the range.
