@@ -226,6 +226,7 @@
   line-height: 1.25;
   letter-spacing: -0.012em;
   max-width: 900px;
+
   /* IDTrack's sentence may hold the identifier typed, which breaks where the column ends. */
   overflow-wrap: anywhere;
 }
