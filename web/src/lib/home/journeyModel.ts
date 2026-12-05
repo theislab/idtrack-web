@@ -43,7 +43,7 @@ function kindOf(step: PathStep): MarkKind {
     const glyph = glyphOf(step);
     return glyph === "handoff" || glyph === "event" || glyph === "loop" ? glyph : "version";
   }
-  if (step.kind === "bridge_near" || step.kind === "bridge_far") return "bridge";
+  if (step.kind === "shared_identifier") return "bridge";
   if (step.kind === "final") return "final";
   if (step.kind === "identity") return "identity";
   return "entry";
@@ -70,7 +70,7 @@ export function journeyModel(result: ConversionResult): JourneyModel | null {
   const read = result.from_databases.filter((d) => !isEnsembl(d));
   if (read.length) crossings.push({ at: from, databases: read, role: "read" });
   for (const m of marks) {
-    if (m.step.kind === "bridge_near") {
+    if (m.step.reason === "shared_identifier_out") {
       const databases = m.step.databases.filter((d) => !isEnsembl(d));
       if (databases.length) crossings.push({ at: m.at, databases, role: "bridge" });
     }

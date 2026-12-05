@@ -72,7 +72,7 @@ function useLives(organism: string, cases: readonly { kind: string; result: Conv
             from_release: result.from_release,
             to_release: result.from_release,
             explain: true,
-            allow_bridges: false,
+            inference: false,
           },
           { signal, fresh },
         ),
@@ -286,7 +286,7 @@ export function CaseGallery({
             const marks = evidenceOf(item.result, vocabulary);
             const cautions = marks.filter((m) => m.tone === "caution");
             const key = `${item.kind}|${query.identifier}`;
-            const answered = answerWords(item.kind, item.result, item.query.final_database ?? null);
+            const answered = answerWords(item.kind, item.result, item.query.to_database ?? null);
             return (
               <li
                 key={`${item.kind}-${i}`}

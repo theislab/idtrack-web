@@ -34,7 +34,7 @@ export function apiAddress(query: CaseQuery): string {
   const parameters = new URLSearchParams({ identifier: query.identifier });
   if (query.from !== undefined) parameters.set("from_release", String(query.from));
   if (query.to !== undefined) parameters.set("to_release", String(query.to));
-  if (query.db !== undefined) parameters.set("final_database", query.db);
+  if (query.db !== undefined) parameters.set("to_database", query.db);
   parameters.set("explain", "true");
   return `/api/v1/organisms/${query.organism}/convert?${parameters.toString()}`;
 }
@@ -51,6 +51,6 @@ export function caseQueryOf(organism: string, q: ShowcaseQuery): CaseQuery {
     identifier: q.identifier,
     ...(q.from_release !== null ? { from: q.from_release } : {}),
     ...(q.to_release !== null ? { to: q.to_release } : {}),
-    ...(q.final_database !== null ? { db: q.final_database } : {}),
+    ...(q.to_database !== null ? { db: q.to_database } : {}),
   };
 }

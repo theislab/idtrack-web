@@ -135,18 +135,3 @@ export function reasonCounts(steps: readonly FigureStep[], order: readonly strin
   const rank = (r: string) => (order.includes(r) ? order.indexOf(r) : order.length);
   return [...counts.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
 }
-
-/** The product of Ensembl's scores along the path after each history step (a step without a score counts 1.0), by the
- *  step's number: how the candidate's score builds up, step by step. The page's own arithmetic: its last digit can
- *  differ from the engine's (the order of the multiplications), so it is written shortened (sketch.ts,
- *  `shortProduct`) and the candidate's score is the api's. */
-export function runningProduct(steps: readonly FigureStep[]): Map<number, number> {
-  const products = new Map<number, number>();
-  let product = 1;
-  for (const s of steps) {
-    if (s.family === "cross") continue;
-    if (s.step.weight !== null) product *= s.step.weight;
-    products.set(s.number, product);
-  }
-  return products;
-}

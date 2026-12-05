@@ -22,6 +22,8 @@ import { CONVOLUTION_WORDS, journeyStepsText } from "../../lib/path/steps";
 import { lazyPart } from "../../lib/lazyPart";
 import { organismName } from "../../lib/organismNames";
 import { useShowcase } from "../../lib/showcase";
+import type { Vocabulary } from "../../lib/vocabulary";
+import { useVocabulary } from "../../lib/vocabularyContext";
 import { ErrorBoundary } from "../ErrorBoundary";
 import { ErrorPanel } from "../ErrorPanel";
 import { Plate } from "../figure/Plate";
@@ -99,14 +101,14 @@ function useSignHeight() {
 
 /** A journey in words after its identifier (which links to its answer in the list): where it is read, its answer,
  *  its steps and its bridges. */
-function journeyWords(j: Journey): string {
+function journeyWords(j: Journey, vocabulary: Vocabulary): string {
   const m = j.model;
   if (!m)
     return `: ${j.error ? `not answered when the server started (${j.error.message})` : "no best answer to draw"}`;
   const r = m.result;
   const read = r.from_databases.filter((d) => !isEnsembl(d));
   const targets = [...new Set(m.best.map((c) => c.target))].join(", ");
-  return `, read at release ${String(r.from_release)}${read.length ? ` in ${read.map(databaseLabel).join(", ")}` : ""}: ${targets} at release ${String(r.to_release)}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${journeyClauses(j)}`;
+  return `, read at release ${String(r.from_release)}${read.length ? ` in ${read.map(databaseLabel).join(", ")}` : ""}: ${targets} at release ${String(r.to_release)}${m.backward ? ", walked back in time" : ""}, ${journeyStepsText(r)}${journeyClauses(j, vocabulary)}`;
 }
 
 /** The plate's claim: how many journeys are drawn, of how many kept (a filter) or held, or why none is; the count is
@@ -164,6 +166,7 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
   const showcase = answer.state === "done" ? answer.answer.data : null;
   // The sets ranked (the most convoluted journey of each first, the most branched set first), then filtered: only by a
   // kind that keeps some of this graph's journeys and not all.
+  const vocabulary = useVocabulary();
   const ranked = useMemo(() => (showcase ? rankedSets(journeySets(showcase)) : null), [showcase]);
   const choices = ranked ? filterChoices(ranked) : ["all" as const];
   const filter = choices.includes(chosen) ? chosen : "all";
@@ -207,7 +210,7 @@ function JourneysOf({ graph }: { graph: GraphDescription }) {
           {all.map((j) => (
             <li key={`${String(j.set)}-${j.identifier}`}>
               <a href={journeyHref(graph.organism, ranked[j.set], j.identifier)}>{j.identifier}</a>
-              {journeyWords(j)}
+              {journeyWords(j, vocabulary)}
             </li>
           ))}
         </ol>

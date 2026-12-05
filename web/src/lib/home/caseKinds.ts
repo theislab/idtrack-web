@@ -73,14 +73,14 @@ export function holdsKind(kind: CaseKind, result: ConversionResult, assemblies?:
     case "handoff":
       return steps.some(crossesAssembly);
     case "bridge":
-      return reasons.has("bridge_near") && reasons.has("bridge_far");
+      return reasons.has("shared_identifier_out") && reasons.has("shared_identifier_in");
     case "other_release":
       // Another meaning: at other releases the string answers a gene outside the best answer, not the same gene.
       return otherMeaningGenes(result).length > 0;
     case "tie":
       return result.status === "tie" && result.tie;
     case "retired":
-      return result.status === "no_conversion" && result.reasons.includes("no_path_to_target");
+      return result.status === "unresolved" && result.notes.some((n) => n.code === "no_path_to_target");
     case "refused":
       return (result.path?.refused ?? []).some((s) => s.reason === "mitochondrial_genome");
     case "lineage": {

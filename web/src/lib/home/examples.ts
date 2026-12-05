@@ -54,7 +54,7 @@ function forkWords(steps: readonly PathStep[]): string | null {
 
 /** An example's one claim, counted from its best path's steps (`journeySteps`, the count of the answer it opens): the
  *  stable gene ids it passes (the sketch's lanes), Ensembl's splits, merges and replacements among its steps, and what
- *  its fields say a reader should know: walked back in time, across an assembly change, through a bridge (IDTrack's
+ *  its fields say a reader should know: walked back in time, across an assembly change, through a shared id (IDTrack's
  *  inference), a tie of genes ("Four gene ids: two splits and merges and one replacement, across an assembly
  *  change"). Counts are words; the releases stand on the drawing and in the row's gutter. */
 export function exampleClaim(result: ConversionResult): string {
@@ -64,7 +64,8 @@ export function exampleClaim(result: ConversionResult): string {
   const events = [forkWords(steps), replaced ? counted(replaced, "replacement") : null].filter(
     (w): w is string => w !== null,
   );
-  const best = result.candidates.find((c) => c.best);
+  // The links through a shared identifier the best path takes (IDTrack's inference), each left from its gene once.
+  const links = steps.filter((s) => s.reason === "shared_identifier_out").length;
   const changes = assembliesOf(result).length - 1;
   const genes = new Set(result.candidates.filter((c) => c.best).map((c) => stableId(c.gene)));
   const extras = [
@@ -74,11 +75,7 @@ export function exampleClaim(result: ConversionResult): string {
         ? "across an assembly change"
         : `across ${counted(changes, "assembly change")}`
       : null,
-    best && best.bridges > 0
-      ? best.bridges === 1
-        ? "through a bridge"
-        : `through ${counted(best.bridges, "bridge")}`
-      : null,
+    links > 0 ? (links === 1 ? "through a shared id" : `through ${counted(links, "shared id")}`) : null,
     result.tie && genes.size > 1 ? `a tie of ${counted(genes.size, "gene")}` : null,
   ].filter((w): w is string => w !== null);
   const head = `${counted(Math.max(1, ids), "gene id")}${events.length ? `: ${listed(events)}` : ""}`;

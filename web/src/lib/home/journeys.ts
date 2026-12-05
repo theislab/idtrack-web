@@ -5,7 +5,7 @@
 // consecutive journeys with the same parameters (the release read at, the release asked, the database asked) form one
 // set, named in the figure by those parameters.
 import type { ConversionResult, ShowcaseResponse } from "../../api/types";
-import { prose } from "../values";
+import { titleOf, type Vocabulary } from "../vocabulary";
 import { plural } from "../numbers";
 import { isEnsembl } from "../databases";
 import { journeyModel, stableRuns, type JourneyModel } from "./journeyModel";
@@ -43,7 +43,7 @@ export function journeySets(showcase: ShowcaseResponse): JourneySet[] {
   const sets: JourneySet[] = [];
   for (const item of showcase.journeys) {
     const q = item.query;
-    const parameters = { from: q.from_release ?? null, to: q.to_release ?? null, db: q.final_database ?? null };
+    const parameters = { from: q.from_release ?? null, to: q.to_release ?? null, db: q.to_database ?? null };
     let set = sets[sets.length - 1];
     if (!set || !sameParameters(set, parameters)) {
       set = { ...parameters, journeys: [] };
@@ -197,24 +197,25 @@ export function setReading(set: JourneySet): SetReading {
 /** The bridges a journey's best answer passes through: each id two genes carry, with its databases. */
 export function bridgesOf(j: Journey): { id: string; databases: string[] }[] {
   return (j.model?.marks ?? [])
-    .filter((m) => m.step.kind === "bridge_near")
+    .filter((m) => m.step.reason === "shared_identifier_out")
     .map((m) => ({ id: m.step.target, databases: m.step.databases.filter((d) => !isEnsembl(d)) }));
 }
 
-/** The cautions of a journey's answer that the api raises as alerts (`alert`), by their labels, in plain words. */
-export function alertsOf(j: Journey): string[] {
-  return (j.result?.cautions ?? []).filter((c) => c.alert).map((c) => prose(c.label).replace(/`/g, ""));
+/** The warnings of a journey's answer (IDTrack's notes of tone `warning`), by their titles. */
+export function alertsOf(j: Journey, vocabulary: Vocabulary): string[] {
+  return (j.result?.notes ?? []).filter((n) => n.tone === "warning").map((n) => titleOf(vocabulary, "notes", n.code));
 }
 
-/** What a journey's words add after its steps: the bridges it passes through (IDTrack's inference) and every alert of
- *  its answer, each as a clause ("; through a bridge (…), IDTrack's inference; HGNC Symbol gives C4A to another gene
- *  at 115"), so that a caution stands wherever the journey is told. */
-export function journeyClauses(j: Journey): string {
-  const bridges = bridgesOf(j);
-  const through = bridges.length
-    ? `; through ${bridges.length === 1 ? "a bridge" : `${bridges.length} bridges`} (${bridges.map((b) => b.id).join(", ")}), IDTrack's inference`
-    : "";
-  return `${through}${alertsOf(j)
-    .map((a) => `; ${a}`)
-    .join("")}`;
+/** What a journey's words add after its steps: every warning of its answer by its title, each as a clause, the one of
+ *  a shared identifier with the ids the best answer passes through ("; <title> (ENSG…)"), so that a warning stands
+ *  wherever the journey is told. */
+export function journeyClauses(j: Journey, vocabulary: Vocabulary): string {
+  const ids = bridgesOf(j).map((b) => b.id);
+  return (j.result?.notes ?? [])
+    .filter((n) => n.tone === "warning")
+    .map((n) => {
+      const title = titleOf(vocabulary, "notes", n.code);
+      return `; ${n.code === "shared_identifier" && ids.length ? `${title} (${ids.join(", ")})` : title}`;
+    })
+    .join("");
 }
