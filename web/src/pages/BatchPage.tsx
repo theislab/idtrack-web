@@ -67,6 +67,8 @@ import { Menu } from "../components/v2/Menu";
 import { ForeignAuthorityNote } from "../components/ForeignAuthorityNote";
 import { DatabaseGroups } from "../components/DatabaseGroups";
 import { ListFileButton } from "../components/ListFile";
+import { JoinView, ListsChoice } from "../components/JoinView";
+import { listsViewOf } from "../lib/join";
 
 /** A list longer than this many characters is read only once typing pauses (a few hundred ms), and kept for the
  *  session then too: reading a list of tens of thousands of lines at every key would hold the page. */
@@ -88,9 +90,18 @@ export function BatchHead() {
   );
 }
 
+/** The page in its view (the address's `lists`): one list converted, or two lists joined (components/JoinView.tsx). */
 export function BatchPage() {
   const { current } = useOrganisms();
+  const location = useLocation();
   if (!current) return null;
+  if (listsViewOf(location.search) === "two")
+    return (
+      <div className="page page--batch">
+        <BatchHead />
+        <JoinView key={current.organism} description={current} />
+      </div>
+    );
   return <BatchForOrganism key={current.organism} description={current} />;
 }
 
@@ -662,6 +673,7 @@ function BatchForOrganism({ description }: { description: GraphDescription }) {
         aria-label="Batch conversion"
         hidden={folds}
       >
+        <ListsChoice view="one" />
         <div className="batch-form__list">
           <ListField
             list={list}
