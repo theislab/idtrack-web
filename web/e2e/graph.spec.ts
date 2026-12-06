@@ -55,8 +55,8 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   await expect(page.locator(".reading").getByRole("button", { name: /^Show (all|the first)/ })).toHaveCount(0);
   await page.getByRole("tab", { name: /^Decision/ }).click();
   // Every candidate folds into one row under what decided (waited for: the tab's panel is drawn on the press).
-  await page.getByRole("button", { name: /^Every candidate, ranked/ }).click();
-  const rows = page.getByRole("region", { name: "Candidates, ranked" }).locator("tbody tr.cand__row");
+  await page.getByRole("button", { name: /^Every candidate/ }).click();
+  const rows = page.getByRole("region", { name: "Every candidate" }).locator("tbody tr.cand__row");
   await expect(rows).toHaveCount(isPhone(info) ? 10 : 25);
   await expect(page.locator(".pager").first()).toContainText(`of ${answer.candidates.length}`);
   expect(await page.evaluate(() => document.getElementsByTagName("*").length)).toBeLessThan(6000);
