@@ -24,7 +24,7 @@ export interface Lifted {
 }
 
 /** What the caption says, once, of a graph that has grown since this browser last saw it: the releases new since
- *  then ("new since your last visit: Ensembl 115") and the gene ids new at them ("14 new gene ids": `/history`'s
+ *  then ("new since your last visit: Ensembl 116") and the gene ids new at them ("14 new gene ids": `/history`'s
  *  `created`, added up; on a phone the releases alone). */
 export interface GrownWords {
   releases: string;

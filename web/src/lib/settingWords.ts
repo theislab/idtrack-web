@@ -1,8 +1,8 @@
 // The settings of a conversion in one line of words, the same on every page of Convert (one identifier, a list, the
 // answer of a list): every setting in force said, the defaults too, so that the folded line is the whole setting
-// ("each from its own release to 115 · Ensembl gene · read in any database · inference allowed"); or, `brief` (Convert,
-// A list and Names alike), the target and only what is not a default ("to release 115 · Ensembl gene", "from 67 to
-// release 115 · HGNC Symbol · no inference"), the whole in the opened settings. A setting that differs from its default
+// ("each from its own release to 116 · Ensembl gene · read in any database · inference allowed"); or, `brief` (Convert,
+// A list and Names alike), the target and only what is not a default ("to release 116 · Ensembl gene", "from 67 to
+// release 116 · HGNC Symbol · no inference"), the whole in the opened settings. A setting that differs from its default
 // is always on the line. A release field's text is written as a release only where it is one of the graph's releases:
 // a range of the graph's releases is written as one ("from 74–75"), and `infer` as the releases IDTrack infers; a year
 // (which its field answers with that year's releases, never sending it or choosing one) is a piece of its own
@@ -68,8 +68,8 @@ const readsAsFrom = (value: string, releases: readonly number[]) =>
   isRelease(value, releases) || rangeWords(value, releases) !== null || value === "infer";
 
 /** The release read at, as the first piece of the line: with the target where it is a release ("from 67 to release
- *  115"); else a piece of its own before the target's ("from 2012: choose a release · to release 115"), and the same
- *  where it is no release ("from abc, not a release · to release 115"). */
+ *  116"); else a piece of its own before the target's ("from 2012: choose a release · to release 116"), and the same
+ *  where it is no release ("from abc, not a release · to release 116"). */
 function withFrom(from: string, to: SettingPiece, graph: Graph): SettingPiece[] {
   if (!from) return [to];
   const range = rangeWords(from, graph.releases);
@@ -102,7 +102,7 @@ export function settingPieces(facts: SettingFacts, brief = false): SettingPiece[
   return pieces;
 }
 
-/** The line's pieces where it is brief (Convert, A list and Names): the target always ("to release 115 · Ensembl
+/** The line's pieces where it is brief (Convert, A list and Names): the target always ("to release 116 · Ensembl
  *  gene"), then only what differs from a default (a release read, a source database, no inference, no path); the whole
  *  setting is in the fields the line opens. A setting that differs from its default is always on the line. */
 export function briefPieces(facts: SettingFacts): SettingPiece[] {

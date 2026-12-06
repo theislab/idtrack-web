@@ -55,7 +55,7 @@ function lifeGenes(result: ConversionResult, description: GraphDescription): Lif
   });
 }
 
-/** A gene's releases as Ensembl writes a life: "62–75", "115 on" (active at the graph's last release). */
+/** A gene's releases as Ensembl writes a life: "62–75", "116 on" (active at the graph's last release). */
 export function lifeText(active: readonly (readonly [number, number | null])[]): string {
   return active.map(([a, b]) => (b === null ? `${a} on` : a === b ? `${a}` : `${a}–${b}`)).join(", ");
 }
