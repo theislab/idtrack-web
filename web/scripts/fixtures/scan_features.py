@@ -1,7 +1,8 @@
 """Find identifiers whose conversions show each feature the pages draw, on a real graph.
 
 The features: every status, route, change, kind of statement that decided (``decided_by``), agreement, origin, relation
-of assemblies, fork and note code of a result; match kinds and other readings; every step kind and reason (with
+of assemblies, fork and note code of a result, and an answer without an id in the database asked whose split leads to
+genes besides the best; match kinds and other readings; every step kind and reason (with
 ``shared_identifier_out`` and ``shared_identifier_in``), handoffs, splits and merges, Ensembl's scores on history
 steps, the place relation of history steps and refused history steps; every link through a shared identifier the
 search considered, taken and refused, with its rules and place relations; every evidence kind and place class; gene
@@ -36,6 +37,7 @@ CODED_FIELDS = ("route", "change", "decided_by", "agreement", "assembly_relation
 def _result_features(r: dict[str, Any]) -> set[str]:
     """Return the features of a result's own fields (not of its path)."""
     shown = {"status:" + r["status"]}
+    best = {c["gene"] for c in r["candidates"] if c["best"]}
     shown.update("note:" + n["code"] for n in r["notes"])
     shown.update("other_reading:" + reading["reason"] for reading in r["other_readings"])
     shown.update(f"{field}:{r[field]}" for field in CODED_FIELDS if r[field] is not None)
@@ -49,6 +51,9 @@ def _result_features(r: dict[str, Any]) -> set[str]:
         "read_at_fallback": r["read_at_fallback"],
         "known_versions": bool(r["known_versions"]),
         "no_target_genes": bool(r["no_target_genes"]),
+        "no_target_split_other_genes": r["status"] == "no_target"
+        and r["change"] == "split"
+        and any(not c["best"] and c["gene"] not in best for c in r["candidates"]),
         "alternative_locus_genes": bool(r["alternative_locus_genes"]),
         "candidates>1": len(r["candidates"]) > 1,
         "candidates>5": len(r["candidates"]) > 5,
