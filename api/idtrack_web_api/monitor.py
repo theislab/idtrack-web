@@ -101,7 +101,12 @@ _HISTORY_AT, _HISTORY_WRITTEN = 10, 11
 # same of the searches of a list (a batch, a dating: a POST), whose time grows with the list.
 _SEARCH_MEAN, _SEARCHES_MEASURED = 12, 13
 _LIST_MEAN, _LISTS_MEASURED = 14, 15
-_SERVER = 16
+# The workers that stopped on their own (the server's recycling after their requests, a reload): counted apart from
+# those that ended otherwise (``_EXITS``).
+_RECYCLED = 16
+_SERVER = 17
+# After the server's fields: the pids of the workers that gave their row back and that the master has not yet seen end
+# (one place per row).
 #: The weight of the latest search in the mean of recent searches' time (an exponential moving mean: the last ten or so
 #: searches carry most of it), which estimates how long a search waits in the queue (:py:mod:`idtrack_web_api.server`).
 SEARCH_WEIGHT = 0.2
@@ -396,7 +401,7 @@ class LoadMonitor:
         context = multiprocessing.get_context("fork")
         # Row 0: the master; rows 1 to slots: the workers.
         self._table: Any = context.RawArray("d", (self.slots + 1) * _ROW)
-        self._server: Any = context.RawArray("d", _SERVER)
+        self._server: Any = context.RawArray("d", _SERVER + self.slots)
         self._history: Any = context.RawArray("d", HISTORY_SAMPLES * _H_FIELDS)
         self._lock: Any = context.Lock()
         self.master_pid = os.getpid()
@@ -518,14 +523,20 @@ class LoadMonitor:
     def worker_exited(self, pid: int) -> None:
         """Record that a worker ended (called in the master, by gunicorn's ``child_exit``): count it, keep its totals.
 
-        A worker that stopped on its own gave its row back first (:py:meth:`detach`); one that was killed (by the
-        master's timeout, the kernel's out-of-memory killer, a signal) left its row, and the requests it held are
-        counted as lost.
+        A worker that stopped on its own (the server's recycling after its requests, a reload) gave its row back first
+        and left its pid among those stopping (:py:meth:`detach`): it is counted as recycled. Any other (killed by the
+        master's timeout, the kernel's out-of-memory killer, a signal) is counted as an exit, and the requests its row
+        held are counted as lost.
 
         Args:
             pid: The worker's process id.
         """
         with self._locked(1.0):
+            for place in range(_SERVER, _SERVER + self.slots):
+                if int(self._server[place]) == pid:
+                    self._server[place] = 0.0
+                    self._server[_RECYCLED] += 1.0
+                    return
             self._server[_EXITS] += 1.0
             self._server[_LAST_EXIT_WALL] = time.time()
             for row in range(1, self.slots + 1):
@@ -533,10 +544,17 @@ class LoadMonitor:
                     self._retire(row, ended=True)
 
     def detach(self) -> None:
-        """Give this worker's row back as it stops (its totals stay in the server's)."""
+        """Give this worker's row back as it stops on its own (its totals stay in the server's), and say so.
+
+        The master then counts its end as a recycling, not an exit (:py:meth:`worker_exited`).
+        """
         if self._pid == os.getpid() and self._row:
             with self._locked(1.0):
                 self._retire(self._row)
+                for place in range(_SERVER, _SERVER + self.slots):
+                    if self._server[place] == 0.0:
+                        self._server[place] = float(self._pid)
+                        break
             self._row = 0
             self._pid = 0
 
@@ -941,6 +959,7 @@ class LoadMonitor:
             "workers_configured": self.workers,
             "workers_alive": len(alive),
             "workers_exited": int(server[_EXITS]),
+            "workers_recycled": int(server[_RECYCLED]),
             "last_worker_exit_at": _iso(server[_LAST_EXIT_WALL]) if server[_EXITS] > 0 else None,
             "master": master,
             "workers": workers,

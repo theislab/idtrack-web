@@ -787,8 +787,14 @@ export default function LoadPanel({
             <Part title="Processes">
               {status.workers_exited > 0 && status.last_worker_exit_at !== null ? (
                 <p className="load-section__note">
-                  {groupedInteger(status.workers_exited)} ended and replaced since the start, the last at{" "}
+                  {groupedInteger(status.workers_exited)} killed and replaced since the start, the last at{" "}
                   <Mono>{clock(Date.parse(status.last_worker_exit_at))}</Mono>.
+                </p>
+              ) : null}
+              {status.workers_recycled > 0 ? (
+                <p className="load-section__note">
+                  {groupedInteger(status.workers_recycled)} renewed after their requests since the start, as the server
+                  does so that the graphs stay shared.
                 </p>
               ) : null}
               <Processes status={status} />

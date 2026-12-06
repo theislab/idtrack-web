@@ -721,6 +721,7 @@ export const SCHEMAS: Record<string, Shape> = {
       workers_configured: "integer",
       workers_alive: "integer",
       workers_exited: "integer",
+      workers_recycled: "integer",
       last_worker_exit_at: { u: ["string", "null"] },
       master: { u: [{ r: "ProcessLoad" }, "null"] },
       workers: { a: { r: "WorkerLoad" } },

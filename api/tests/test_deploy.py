@@ -17,6 +17,7 @@ import sys
 import threading
 import time
 from dataclasses import fields
+from datetime import UTC, datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -743,6 +744,48 @@ def test_the_graph_files_are_checked_against_the_release_s_own_sums(tmp_path: Pa
     assert f"homo_sapiens: {sums['homo_sapiens']}, a graph file of this release\n" in done.stdout
     assert f"check: the graph of sus_scrofa ({other}) is not a graph file of this release" in done.stdout
     assert "homo_sapiens (" not in done.stdout
+
+
+def test_the_daily_check_alarms_on_a_killed_worker_never_on_a_recycled_one(tmp_path: Path) -> None:
+    """The daily check reads /api/v1/status: workers the server replaced after their requests (``workers_recycled``)
+    are reported without an alarm; a worker killed within the last day (``workers_exited``, ``last_worker_exit_at``)
+    raises one (run here with a stand-in for Docker that answers /api/v1/status)."""
+    if sys.platform != "linux" or shutil.which("free") is None:
+        pytest.skip("deploy/vm/check.sh reads a Linux machine")
+    docker = tmp_path / "bin" / "docker"
+    docker.parent.mkdir()
+    docker.write_text('#!/bin/sh\ncase "$*" in *api/v1/status*) cat "$STATUS_JSON" ;; *) exit 1 ;; esac\n')
+    docker.chmod(0o755)
+    memory = {"pss_bytes": 8 * 2**30, "limit_bytes": 12 * 2**30}
+    recycled = {"workers_alive": 3, "workers_configured": 3, "workers_exited": 0, "workers_recycled": 8}
+    killed = {**recycled, "workers_exited": 1}
+    now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    said = {}
+    for name, status in {
+        "recycled": {**recycled, "last_worker_exit_at": None},
+        "killed": {**killed, "last_worker_exit_at": now},
+    }.items():
+        (tmp_path / f"{name}.json").write_text(json.dumps({**status, "memory": memory}), encoding="utf-8")
+        done = subprocess.run(
+            ["bash", str(DEPLOY / "vm" / "check.sh")],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=120,
+            env={
+                **os.environ,
+                "PATH": f"{docker.parent}:{os.environ['PATH']}",
+                "STATUS_JSON": str(tmp_path / f"{name}.json"),
+            },
+        )
+        said[name] = done.stdout
+    assert (
+        "workers: 3 of 3 alive; 0 killed since the server started (the last: -); 8 replaced after their requests\n"
+        in said["recycled"]
+    )
+    assert "a worker of the api ended" not in said["recycled"]
+    assert f"workers: 3 of 3 alive; 1 killed since the server started (the last: {now}); 8 replaced" in said["killed"]
+    assert "check: a worker of the api ended at " + now in said["killed"]
 
 
 def test_a_graph_build_is_bounded_and_leaves_no_tables() -> None:

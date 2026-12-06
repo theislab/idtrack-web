@@ -360,6 +360,31 @@ def test_a_row_of_a_dead_worker_is_not_reported_and_its_counts_stay() -> None:
     assert data["requests"]["latency"]["count"] == 0
 
 
+def test_a_worker_the_server_recycled_is_not_counted_as_an_exit() -> None:
+    """A worker that stops on its own (the server's recycling after its requests) gives its row back and is counted in
+    ``workers_recycled`` when the master sees it end, never in ``workers_exited``, and loses nothing."""
+    monitor = LoadMonitor(workers=1)
+    monitor.request_started()
+    monitor.request_ended(0.01, 200)
+    monitor.detach()  # as a worker that stops after its requests
+    monitor.worker_exited(os.getpid())  # the master's child_exit
+    data = monitor.snapshot()
+    assert (data["workers_recycled"], data["workers_exited"], data["last_worker_exit_at"]) == (1, 0, None)
+    assert (data["requests"]["total"], data["requests"]["lost"]) == (1, 0)
+
+
+def test_a_killed_worker_is_counted_as_an_exit_with_its_requests_lost() -> None:
+    """A worker killed (by the kernel at the memory's bound, the master's timeout, a signal) never gives its row back:
+    the master counts it in ``workers_exited``, with when, and the request it held as lost; not as recycled."""
+    monitor = LoadMonitor(workers=1)
+    monitor.request_started()  # a request in progress when the worker is killed
+    monitor.worker_exited(os.getpid())
+    data = monitor.snapshot()
+    assert (data["workers_exited"], data["workers_recycled"]) == (1, 0)
+    assert data["last_worker_exit_at"] is not None
+    assert data["requests"]["lost"] == 1
+
+
 # ------------------------------------------------------------------------------------------------------------------
 # Server-Timing
 

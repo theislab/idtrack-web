@@ -1293,12 +1293,22 @@ class StatusResponse(BaseModel):
     workers_exited: int = Field(
         ...,
         description=(
-            "Workers that ended since the server started, each replaced by the master (a reload ends every worker; a "
-            "worker that was killed also adds its requests to `requests.lost`)."
+            "Workers that ended without stopping on their own since the server started (killed: by the kernel at the "
+            "memory's bound, by the master after its timeout, by a signal), each replaced by the master; their "
+            "requests in progress are added to `requests.lost`. A worker that stopped on its own is counted in "
+            "`workers_recycled` instead."
+        ),
+    )
+    workers_recycled: int = Field(
+        ...,
+        description=(
+            "Workers that stopped on their own since the server started, their requests answered, and were replaced "
+            "by a fresh worker forked from the master: the server's recycling after `IDTRACK_WEB_WORKER_MAX_REQUESTS` "
+            "requests (so that the graphs' pages are shared again), or a reload."
         ),
     )
     last_worker_exit_at: str | None = Field(
-        ..., description="When the last worker ended (UTC, ISO 8601); `null` if none has."
+        ..., description="When the last worker counted in `workers_exited` ended (UTC, ISO 8601); `null` if none has."
     )
     master: ProcessLoad | None = Field(
         ...,
