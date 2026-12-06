@@ -626,6 +626,7 @@ export const SCHEMAS: Record<string, Shape> = {
     },
   },
   ReleaseRange: { o: { first: "integer", last: "integer" } },
+  ReleasedGraph: { o: { organism: "string", snapshot_release: "integer", served: "boolean" } },
   ReleasesResponse: { o: { releases: { a: { r: "ReleaseDate" } }, table: { r: "ReleaseDateTable" } } },
   RequestsLoad: {
     o: {
@@ -763,6 +764,7 @@ export const SCHEMAS: Record<string, Shape> = {
       graph_format_version: "integer",
       manifest: { r: "GraphFile" },
       graphs: { a: { r: "GraphVersion" } },
+      catalogue: { a: { r: "ReleasedGraph" } },
       docs_url: "string",
     },
     opt: { analytics_id: { u: ["string", "null"] }, https_route: { u: ["string", "null"] } },

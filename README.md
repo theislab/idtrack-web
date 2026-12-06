@@ -51,7 +51,7 @@ Without `from_release` the same symbol is read by IDTrack's default reading, at 
 | `GET /api/v1` | Where everything is: the API's documents and every endpoint |
 | `GET /api/v1/health` | The server is up and holds its graphs (no allowance taken) |
 | `GET /api/v1/status` | The server's load: CPU, memory and requests of every worker and the master |
-| `GET /api/v1/version` | The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files |
+| `GET /api/v1/version` | The versions of the API, IDTrack and every loaded graph, its files, and the graphs IDTrack publishes |
 | `GET /api/v1/vocabulary` | What the codes of the answers mean: IDTrack's own tables, the API's where IDTrack has none |
 | `GET /api/v1/releases` | The month Ensembl published each of its releases, as IDTrack states it |
 | `GET /api/v1/limits` | The bounds this server enforces, as configured |

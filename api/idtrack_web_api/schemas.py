@@ -390,6 +390,15 @@ class GraphVersion(BaseModel):
     )
 
 
+class ReleasedGraph(BaseModel):
+    """A graph IDTrack's catalogue publishes, of the file format this IDTrack reads."""
+
+    model_config = _STRICT
+    organism: str = Field(..., description="The organism (Ensembl's production name).")
+    snapshot_release: int = Field(..., description="The graph's snapshot release.")
+    served: bool = Field(..., description="Whether this server holds a graph of the organism.")
+
+
 class VersionResponse(BaseModel):
     """The versions of the server, of IDTrack and of each loaded graph."""
 
@@ -402,6 +411,13 @@ class VersionResponse(BaseModel):
     graph_format_version: int = Field(..., description="The graph file format this IDTrack reads.")
     manifest: GraphFile = Field(..., description="The manifest the graphs were read from.")
     graphs: list[GraphVersion] = Field(..., description="The loaded graphs.")
+    catalogue: list[ReleasedGraph] = Field(
+        ...,
+        description=(
+            "The graphs IDTrack's catalogue publishes that this IDTrack reads (`idtrack.catalogue`, shipped with the "
+            "package), by organism: what a user of the package fetches by name, whether this server serves it or not."
+        ),
+    )
     docs_url: str = Field(
         ...,
         description=(
@@ -2139,6 +2155,7 @@ __all__ = [
     "ReleaseDateModel",
     "ReleaseDateSource",
     "ReleaseDateTable",
+    "ReleasedGraph",
     "ReleasesResponse",
     "RequestsLoad",
     "SharedIdentifierRuleTerm",

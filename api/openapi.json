@@ -60,7 +60,7 @@
                       "method": "GET",
                       "path": "/api/v1/version",
                       "operation_id": "version",
-                      "summary": "The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files"
+                      "summary": "The versions of the API, IDTrack and every loaded graph, its files, and the graphs IDTrack publishes"
                     },
                     {
                       "method": "GET",
@@ -454,8 +454,8 @@
         "tags": [
           "server"
         ],
-        "summary": "The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files",
-        "description": "The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per graph its file (key, SHA-256, size), content digest and build record, where to download the file, and the crosswalk files of the release made from it (each with its pair of releases, rows, size, SHA-256 and address) where the graph was published with them. Quote it with any result you publish.",
+        "summary": "The versions of the API, IDTrack and every loaded graph, its files, and the graphs IDTrack publishes",
+        "description": "The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per graph its file (key, SHA-256, size), content digest and build record, where to download the file, and the crosswalk files of the release made from it (each with its pair of releases, rows, size, SHA-256 and address) where the graph was published with them; and the graphs IDTrack's catalogue publishes that this IDTrack reads, each said served here or not (`catalogue`). Quote it with any result you publish.",
         "operationId": "version",
         "responses": {
           "200": {
@@ -562,6 +562,7 @@
                       "crosswalks": null
                     }
                   ],
+                  "catalogue": [],
                   "docs_url": "https://idtrack.readthedocs.io/en/stable/",
                   "analytics_id": null,
                   "https_route": null
@@ -18175,6 +18176,34 @@
         "title": "ReleaseRange",
         "description": "An inclusive range of Ensembl releases: one release (`first == last`) or several that a list cannot tell apart.\n\nIt is iterable (the releases, ascending), has a length and answers `in`; `str()` writes it as `115` or\n`74-75`, the form `parse` reads. It is a result of `idtrack.results` (`to_dict` gives\n`{\"first\": 74, \"last\": 75}`)."
       },
+      "ReleasedGraph": {
+        "properties": {
+          "organism": {
+            "type": "string",
+            "title": "Organism",
+            "description": "The organism (Ensembl's production name)."
+          },
+          "snapshot_release": {
+            "type": "integer",
+            "title": "Snapshot Release",
+            "description": "The graph's snapshot release."
+          },
+          "served": {
+            "type": "boolean",
+            "title": "Served",
+            "description": "Whether this server holds a graph of the organism."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "organism",
+          "snapshot_release",
+          "served"
+        ],
+        "title": "ReleasedGraph",
+        "description": "A graph IDTrack's catalogue publishes, of the file format this IDTrack reads."
+      },
       "ReleasesResponse": {
         "properties": {
           "releases": {
@@ -19292,6 +19321,14 @@
             "title": "Graphs",
             "description": "The loaded graphs."
           },
+          "catalogue": {
+            "items": {
+              "$ref": "#/components/schemas/ReleasedGraph"
+            },
+            "type": "array",
+            "title": "Catalogue",
+            "description": "The graphs IDTrack's catalogue publishes that this IDTrack reads (`idtrack.catalogue`, shipped with the package), by organism: what a user of the package fetches by name, whether this server serves it or not."
+          },
           "docs_url": {
             "type": "string",
             "title": "Docs Url",
@@ -19336,6 +19373,7 @@
           "graph_format_version",
           "manifest",
           "graphs",
+          "catalogue",
           "docs_url"
         ],
         "title": "VersionResponse",

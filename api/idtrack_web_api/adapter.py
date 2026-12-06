@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import IO, Any
 
 import idtrack
+from idtrack import catalogue as _catalogue
 from idtrack import dating as _dating
 from idtrack import errors as _errors
 from idtrack import ids as _ids
@@ -429,6 +430,21 @@ def idtrack_version() -> str:
         str: The version.
     """
     return str(idtrack.__version__)
+
+
+def released_graphs() -> list[dict[str, Any]]:
+    """Return the graphs IDTrack's catalogue publishes that this IDTrack reads: organism and snapshot release.
+
+    The catalogue ships with the package (``idtrack.catalogue.catalogue()``); a graph of another file format is not
+    listed, since this IDTrack would refuse it.
+
+    Returns:
+        list[dict[str, Any]]: ``{"organism", "snapshot_release"}``, by organism, then release.
+    """
+    return [
+        {"organism": entry.organism, "snapshot_release": entry.snapshot_release}
+        for entry in sorted(_catalogue.catalogue().readable(), key=lambda e: (e.organism, e.snapshot_release))
+    ]
 
 
 def idtrack_commit() -> str | None:

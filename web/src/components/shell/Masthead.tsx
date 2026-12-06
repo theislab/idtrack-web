@@ -83,7 +83,12 @@ function OrganismChip() {
   if (status === "loading") return <span className="org-chip org-chip--waiting" aria-hidden="true" />;
   if (!current || organisms.length === 0) return null;
   const short = chipName(current.organism, phone);
-  const name = `${capital(commonName(current.organism) ?? organismName(current.organism))}: the organism in view (${organismName(current.organism)}); choose another`;
+  // The label begins with the words the chip shows (a phone's "M. mulatta" too), so that a name spoken to the chip is
+  // its name; a common name the chip gives way to follows them.
+  const common = commonName(current.organism);
+  const full = capital(common ?? organismName(current.organism));
+  const lead = short === full ? full : common ? `${short}, ${common}` : short;
+  const name = `${lead}: the organism in view (${organismName(current.organism)}); choose another`;
   const pick = (organism: string) => {
     choose(organism);
     const common = commonName(organism);

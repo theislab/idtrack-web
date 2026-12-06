@@ -69,8 +69,8 @@ export type paths = {
       cookie?: never;
     };
     /**
-     * The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files
-     * @description The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per graph its file (key, SHA-256, size), content digest and build record, where to download the file, and the crosswalk files of the release made from it (each with its pair of releases, rows, size, SHA-256 and address) where the graph was published with them. Quote it with any result you publish.
+     * The versions of the API, IDTrack and every loaded graph, its files, and the graphs IDTrack publishes
+     * @description The versions of the API and of IDTrack, IDTrack's commit, the graph format, the manifest read, and per graph its file (key, SHA-256, size), content digest and build record, where to download the file, and the crosswalk files of the release made from it (each with its pair of releases, rows, size, SHA-256 and address) where the graph was published with them; and the graphs IDTrack's catalogue publishes that this IDTrack reads, each said served here or not (`catalogue`). Quote it with any result you publish.
      */
     get: operations["version"];
     put?: never;
@@ -3466,6 +3466,27 @@ export type components = {
       last: number;
     };
     /**
+     * ReleasedGraph
+     * @description A graph IDTrack's catalogue publishes, of the file format this IDTrack reads.
+     */
+    ReleasedGraph: {
+      /**
+       * Organism
+       * @description The organism (Ensembl's production name).
+       */
+      organism: string;
+      /**
+       * Snapshot Release
+       * @description The graph's snapshot release.
+       */
+      snapshot_release: number;
+      /**
+       * Served
+       * @description Whether this server holds a graph of the organism.
+       */
+      served: boolean;
+    };
+    /**
      * ReleasesResponse
      * @description The month Ensembl published each of its releases, as IDTrack states it, and where IDTrack's table comes from.
      *
@@ -4109,6 +4130,11 @@ export type components = {
        * @description The loaded graphs.
        */
       graphs: components["schemas"]["GraphVersion"][];
+      /**
+       * Catalogue
+       * @description The graphs IDTrack's catalogue publishes that this IDTrack reads (`idtrack.catalogue`, shipped with the package), by organism: what a user of the package fetches by name, whether this server serves it or not.
+       */
+      catalogue: components["schemas"]["ReleasedGraph"][];
       /**
        * Docs Url
        * @description The address of IDTrack's documentation this server links to (its root, ending in `/`; `IDTRACK_WEB_DOCS_URL`, by default Read the Docs' stable version).
@@ -4893,7 +4919,7 @@ export interface operations {
            *           "method": "GET",
            *           "path": "/api/v1/version",
            *           "operation_id": "version",
-           *           "summary": "The versions of the API, IDTrack and every loaded graph, with its files and crosswalk files"
+           *           "summary": "The versions of the API, IDTrack and every loaded graph, its files, and the graphs IDTrack publishes"
            *         },
            *         {
            *           "method": "GET",
@@ -5334,6 +5360,7 @@ export interface operations {
            *           "crosswalks": null
            *         }
            *       ],
+           *       "catalogue": [],
            *       "docs_url": "https://idtrack.readthedocs.io/en/stable/",
            *       "analytics_id": null,
            *       "https_route": null
