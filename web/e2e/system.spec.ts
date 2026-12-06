@@ -998,8 +998,9 @@ test.describe("tab lists", () => {
             scrolled: Math.round(window.scrollY),
             low: Math.round(innerHeight * 0.6),
             height: innerHeight,
-            // The masthead's edge (the list's `scroll-margin-top`) and where the line the tabs are about stands.
-            edge: list ? Number.parseFloat(getComputedStyle(list).scrollMarginTop) || 0 : 0,
+            // The masthead's edge (the `scroll-margin-top` of the tabs' element, `.tabs`, which the rule reads) and
+            // where the line the tabs are about stands.
+            edge: Number.parseFloat(getComputedStyle(named?.closest(".tabs") ?? document.body).scrollMarginTop) || 0,
             context: context ? Math.round(context.getBoundingClientRect().top) : null,
           };
         });
