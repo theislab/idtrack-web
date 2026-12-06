@@ -1,10 +1,9 @@
 // Small parts the panels of a result share: the panel of the figure, codes by their titles with their meaning on
 // focus, a match read into its parts, a score cut after six digits.
 import type { ReactNode } from "react";
-import { shortScore } from "../lib/resultWords";
 import { capitalized, matchParts, spaced, titleOf, type TermTable } from "../lib/vocabulary";
 import { useVocabulary } from "../lib/vocabularyContext";
-import { Mono, Prose } from "./ui";
+import { Prose } from "./ui";
 import { HoverCard } from "./v2/HoverCard";
 
 /** One panel of the result's figure: its letter, its title, what stands beside the title, its content. */
@@ -99,32 +98,5 @@ export function Match({ match }: { match: string }) {
         </span>
       ))}
     </span>
-  );
-}
-
-/** A score in a table: its first six significant digits and "…" where more follow (`shortScore`); the whole value as
- *  idtrack gave it a press or a pointing away (also on focus), read out in place of the shortened text, and in the
- *  candidate's record. */
-export function ScoreValue({ score, strong = false }: { score: number; strong?: boolean }) {
-  const { text, exact } = shortScore(score);
-  if (text === exact) return <Mono strong={strong}>{exact}</Mono>;
-  return (
-    <HoverCard
-      triggerClassName={`score-value value-tip ${strong ? "mono--strong" : ""}`}
-      trigger={
-        <>
-          <span className="mono" aria-hidden="true">
-            {text}
-          </span>
-          <span className="visually-hidden">{exact}</span>
-        </>
-      }
-    >
-      {
-        <span className="term__card">
-          As IDTrack gave it: <span className="mono">{exact}</span>
-        </span>
-      }
-    </HoverCard>
   );
 }

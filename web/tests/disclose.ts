@@ -16,9 +16,3 @@ export function expand(name: string | RegExp): void {
 export function resetAddress(): void {
   window.history.replaceState(null, "", "/");
 }
-
-/** Open the candidates folded under the statements on the Decision tab. */
-export function openCandidates(): void {
-  const fold = screen.queryByRole("button", { name: /^Every candidate/ });
-  if (fold?.getAttribute("aria-expanded") === "false") fireEvent.click(fold);
-}
