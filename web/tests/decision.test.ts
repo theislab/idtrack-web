@@ -64,10 +64,37 @@ describe("each kind of statement of a recorded answer", () => {
       if (result.agreement && (row.standing === "agrees" || row.standing === "decided"))
         for (const origin of origins) expect(result.origins_for).toContain(origin);
       if (row.standing === "dissents") for (const origin of origins) expect(result.origins_against).toContain(origin);
-      // The genes a kind names are those of its rows that count and that a step shows.
+      // The genes a kind names are those of its rows that count and that a step shows; the content names, of those,
+      // the gene or genes with the most votes (each transcript one vote, `Candidate.content`).
+      const counting = [...new Set(row.rows.filter((r) => namesGene(r, vocabulary)).map((r) => r.gene))];
+      const votes = (g: string) => result.candidates.find((c) => c.gene === g)?.content?.[0] ?? 0;
+      const most = Math.max(0, ...counting.map(votes));
       expect(sorted(row.genes)).toEqual(
-        sorted([...new Set(row.rows.filter((r) => namesGene(r, vocabulary)).map((r) => r.gene))]),
+        sorted(row.kind === "content" ? counting.filter((g) => votes(g) === most) : counting),
       );
+    }
+  });
+
+  it("reads a record contested by the content: the record names the answer, the content the gene of most transcripts", () => {
+    // IDTrack's concepts: the content names the gene or genes with the most votes (one transcript, one vote); a vote to
+    // the answer's gene is a vote it received, not the content naming it. Pig: 1 transcript of 3 kept under the answer,
+    // 2 under another gene; human: 2 of 8, against 3 under another gene (and 2 under a third).
+    const cases = all.filter(({ entry }) =>
+      ["sus_scrofa/convert_note_record_contradicted", "homo_sapiens/convert_versioned_number"].includes(
+        label({ entry }),
+      ),
+    );
+    expect(cases).toHaveLength(2);
+    for (const { result } of cases) {
+      const rows = statementRows(result, vocabulary);
+      const contested = result.notes.find((n) => n.code === "contested");
+      expect(result.agreement).toBe("contested");
+      expect(rows.find((r) => r.kind === "record")?.standing).toBe("decided");
+      const content = rows.find((r) => r.kind === "content");
+      expect(content?.standing).toBe("dissents");
+      expect(content?.genes).toEqual(contested?.genes);
+      expect(result.origins_against).toContain("mapping");
+      expect(result.origins_for).toContain("mapping");
     }
   });
 

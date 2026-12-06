@@ -89,13 +89,18 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
     });
   });
 
-  it("draws a continuous line from the identifier to each target", () => {
+  it("draws a continuous line from the identifier to each candidate's gene, or to the gene read where no voting row reaches it", () => {
     for (const candidate of model.candidates) {
       const steps = candidate.steps.map((s) => model.steps[s]);
+      const ofPath = candidate.api.path.length;
       steps.forEach((step, i) => {
         const previous = steps[i - 1];
-        if (previous) expect(step?.api.source).toBe(previous.api.target);
+        // The final path (into the database asked) begins at the candidate's gene: where the path stops at the gene read
+        // (below), nothing joins the two, and no step is drawn between them.
+        if (previous && i !== ofPath) expect(step?.api.source).toBe(previous.api.target);
       });
+      const final = steps[ofPath];
+      if (final) expect(final.api.source).toBe(candidate.api.gene);
       const first = steps[0];
       // The path begins at the identifier as read: the graph's identifier it was read as, or another it was also read
       // as (each candidate enters through one of them); an LRG record's id read as its gene (`lrg:`) begins at that
@@ -105,8 +110,19 @@ describe.each(named(withPath))("%s", (_, { entry, result }) => {
         if (result.match?.startsWith("lrg:")) expect(first.api.source).toBe(candidate.api.entry_gene);
         else expect(read).toContain(first.api.source);
       }
+      // The path ends at the candidate's gene: Ensembl's record walked to it, or a step of a kind of evidence that
+      // names it and votes. A candidate no voting row names (`links` empty, never best) is named by rows that do not
+      // vote alone (they are in `evidence`): its path holds the steps to the gene read (`entry_gene`) and stops there,
+      // unless Ensembl's record walks on to it (a step of history ends the path).
       const lastOfPath = model.steps[candidate.api.path[candidate.api.path.length - 1] ?? -1];
-      if (lastOfPath) expect(lastOfPath.api.target).toBe(candidate.api.gene);
+      if (!lastOfPath) continue;
+      if (candidate.api.links.length === 0) {
+        expect(candidate.api.best).toBe(false);
+        expect(candidate.api.route).toBeNull();
+        const walked = lastOfPath.api.kind === "history" || lastOfPath.api.kind === "self_loop";
+        expect(lastOfPath.api.target).toBe(walked ? candidate.api.gene : candidate.api.entry_gene);
+        expect(result.evidence.some((r) => r.gene === candidate.api.gene && !r.votes)).toBe(true);
+      } else expect(lastOfPath.api.target).toBe(candidate.api.gene);
     }
   });
 

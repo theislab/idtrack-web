@@ -543,3 +543,24 @@ describe("a gene that answers nothing, in miniature", () => {
     }
   });
 });
+
+describe("a candidate that only rows that do not vote name", () => {
+  it("is drawn by no branch: its path stops at the gene read, and no step to its gene is invented", () => {
+    let seen = 0;
+    for (const { result } of conversions()) {
+      const lineage = lineageOf(result);
+      if (!lineage) continue;
+      const steps = result.path?.steps ?? [];
+      result.candidates.forEach((c, index) => {
+        const last = steps[c.path[c.path.length - 1] ?? -1];
+        const stops = c.links.length === 0 && last !== undefined && last.target !== c.gene;
+        if (!stops) return;
+        seen += 1;
+        expect(c.best).toBe(false);
+        expect(lineage.candidates.some((drawn) => drawn.index === index)).toBe(false);
+      });
+    }
+    // The recorded answers hold such candidates (pig XP_001928592, human XM_001719071 to HGNC Symbol among them).
+    expect(seen).toBeGreaterThan(0);
+  });
+});

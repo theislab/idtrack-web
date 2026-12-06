@@ -411,7 +411,9 @@ function sameEvent(own: PathStep | undefined, ours: PathStep | undefined): own i
 }
 
 /** The other candidates: each parts at the knot of the best path whose event it shares (a split's or a merge's other
- *  id), else after the last step it shares (the release read, where it shares none). */
+ *  id), else after the last step it shares (the release read, where it shares none). A candidate whose path stops at
+ *  the gene read (no voting row names its gene and Ensembl's record does not walk to it: IDTrack's `links` empty) has
+ *  no step to its gene, so none is drawn: the rows that name it are the Decision tab's and the Evidence tab's. */
 function candidatesOf(result: ConversionResult, knots: readonly LineageKnot[], back: boolean): LineageCandidate[] {
   const knotOfStep = new Map<number, string>();
   for (const k of knots) for (const s of k.steps) knotOfStep.set(s, k.key);
@@ -423,6 +425,8 @@ function candidatesOf(result: ConversionResult, knots: readonly LineageKnot[], b
   const out: LineageCandidate[] = [];
   result.candidates.forEach((c, index) => {
     if (index === bestIndex) return;
+    const last = all[c.path[c.path.length - 1] ?? -1];
+    if (!c.links.length && last !== undefined && last.target !== c.gene) return;
     const seq = stepIndices(result, index);
     let shared = 0;
     while (shared < seq.length && seq[shared] === bestSeq[shared]) shared++;
