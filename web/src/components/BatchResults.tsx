@@ -2120,7 +2120,13 @@ function GeneWithNames({
         names.names?.names.has(gene) ? (
           own.length ? (
             <span className="gene-line__names mono">
-              {own.slice(0, 2).join(", ")}
+              {/* Each name whole; the line breaks between names, so that two long names stay in their cell. */}
+              {own.slice(0, 2).map((name, k) => (
+                <Fragment key={name}>
+                  {k ? ", " : ""}
+                  <span className="gene-line__name">{name}</span>
+                </Fragment>
+              ))}
               {own.length > 2 ? " …" : ""}
             </span>
           ) : null
