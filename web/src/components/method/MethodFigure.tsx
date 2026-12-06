@@ -22,6 +22,7 @@ import {
   ACT_GAP_MS,
   ACT_NAMES,
   ACTS,
+  actCautions,
   actLine,
   ANOTHER_RULE,
   lackingLine,
@@ -46,7 +47,7 @@ import { assemblyBands } from "../figure/releases";
 import type { PenControl } from "../figure/usePen";
 import { useWidth } from "../figure/useWidth";
 import { pathKeyOf } from "../path/key";
-import { Link, Mono, Prose } from "../ui";
+import { Link, Mono } from "../ui";
 import { ActThread } from "./ActThread";
 import { ActRows } from "./ActRows";
 import { StageDrawing } from "./StagePlate";
@@ -413,15 +414,15 @@ function ActLine({ result, act }: { result: ConversionResult; act: Stage }) {
   );
 }
 
-/** The warnings of the answer drawn (IDTrack's notes of tone `warning`): each on the surface, by IDTrack's sentence,
- *  with the way to the answer that states it. */
+/** The warnings of the answer drawn (IDTrack's notes of tone `warning`): each kind once on the surface, by its title
+ *  in IDTrack's vocabulary, with the way to the answer that writes every one of them out. */
 function ActCautions({ result, query }: { result: ConversionResult; query: CaseQuery | null }) {
-  const warnings = result.notes.filter((n) => n.tone === "warning");
+  const vocabulary = useVocabulary();
   return (
     <p className="act__cautions">
-      {warnings.map((n) => (
-        <span key={n.code} className="act__caution">
-          <EvidenceGlyph tone="warning" /> <Prose text={n.text} />
+      {actCautions(result, vocabulary).map((title) => (
+        <span key={title} className="act__caution">
+          <EvidenceGlyph tone="warning" /> {title}
           {" · "}
         </span>
       ))}

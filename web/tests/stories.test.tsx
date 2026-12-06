@@ -193,6 +193,9 @@ describe("the journeys' figure", () => {
     for (const j of joined) {
       expect(j.mirror?.model?.backward).toBe(!j.model?.backward);
       expect(rowCountWords(j)).toContain("read both ways");
+      // Where the row holds journeys of a shape, its count is every journey it stands for.
+      if (j.alike?.length || j.mirror?.alike?.length)
+        expect(rowCountWords(j)).toMatch(new RegExp(`^${String(journeysIn([j]))} journeys · `));
     }
     // Every journey is still counted, once.
     expect(journeysIn(rows)).toBe(journeyList(sets).length);

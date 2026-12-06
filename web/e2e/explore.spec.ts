@@ -768,7 +768,8 @@ test("Explore: the journeys drawn are the most convoluted, without their ids at 
           t +
           1 +
           Number(/and (\d+) other journeys? of this shape/.exec(n ?? "")?.[1] ?? 0) +
-          (n?.includes("; read both ways: ") ? 1 : 0),
+          (n?.includes("; read both ways: ") ? 1 : 0) +
+          Number(/with (\d+) other journeys? of its shape/.exec(n ?? "")?.[1] ?? 0),
         0,
       );
     })

@@ -133,11 +133,12 @@ export function journeysIn(list: readonly Journey[]): number {
   return list.reduce((t, j) => t + 1 + (j.alike?.length ?? 0) + (j.mirror ? 1 + (j.mirror.alike?.length ?? 0) : 0), 0);
 }
 
-/** What a row stands for beside its own journey, in words: the journeys of its shape and of its mirror's shape ("3
- *  journeys") and one lineage read from its two ends ("read both ways"). */
+/** What a row stands for beside its own journey, in words: where it holds journeys of its shape or of its mirror's
+ *  shape, every journey it stands for ("4 journeys": its own, its mirror and those of their shapes), and one lineage
+ *  read from its two ends ("read both ways"). */
 export function rowCountWords(j: Journey): string | null {
   const alike = (j.alike?.length ?? 0) + (j.mirror?.alike?.length ?? 0);
-  const parts = [...(alike ? [`${String(alike + 1)} journeys`] : []), ...(j.mirror ? ["read both ways"] : [])];
+  const parts = [...(alike ? [`${String(journeysIn([j]))} journeys`] : []), ...(j.mirror ? ["read both ways"] : [])];
   return parts.length ? parts.join(" · ") : null;
 }
 

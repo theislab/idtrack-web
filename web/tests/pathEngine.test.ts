@@ -413,6 +413,35 @@ describe("a plate of rows in a phone's frame", () => {
   });
 });
 
+describe("a journey lit on its plate", () => {
+  it("writes its lanes' ids: where none stands before its thread, one stands between the marks along it", () => {
+    let rows = 0;
+    for (const organism of SHOWCASE_ORGANISMS) {
+      const lineages = showcaseOf(organism).journeys.flatMap((j) => {
+        const l = j.result ? lineageOf(j.result) : null;
+        return l ? [l] : [];
+      });
+      const bands = bandsOf(organism);
+      // The plate of a wide screen: every row on one rule beside the gutter.
+      const width = 1100;
+      const span = ruleSpan(width);
+      const rule = plateRule(lineages, "row", span.x0, span.x1, bands);
+      if (!rule) continue;
+      for (const [i, lineage] of lineages.entries()) {
+        const options = { scale: "row" as const, width, x0: span.x0, x1: span.x1, bands, shared: rule, rule: false };
+        const lit = layoutPath(lineage, { ...options, labels: true });
+        const name = `${organism} journey ${String(i + 1)}`;
+        if (lineage.lanes.length > 1) {
+          rows++;
+          expect(lit.labels.filter((l) => l.role === "lane").length, name).toBeGreaterThan(0);
+        }
+        expect(faultsOf(lit), name).toEqual([]);
+      }
+    }
+    expect(rows).toBeGreaterThan(0);
+  });
+});
+
 describe("a phone's drawing down the page", () => {
   it("draws the candidates that are not answers in rows at its foot, each with its rank and id, the best first", () => {
     let seen = 0;

@@ -10,6 +10,7 @@ import { holdsStage, showcaseCase, travels } from "../src/lib/method/cases";
 import {
   ACT_GAP_MS,
   ACTS,
+  actCautions,
   actLine,
   actsOf,
   bridgeOf,
@@ -26,7 +27,7 @@ import { DRAW_MAX_MS, penTiming } from "../src/lib/motion";
 import { pythonFloat } from "../src/lib/numbers";
 import { convolution, journeySteps } from "../src/lib/path/steps";
 import { readRelease } from "../src/lib/values";
-import { readVocabulary, titleOf } from "../src/lib/vocabulary";
+import { capitalized, readVocabulary, titleOf } from "../src/lib/vocabulary";
 import { SHOWCASE_ORGANISMS, showcaseOf, vocabularyResponse } from "./fixtures";
 
 /** The answers of a showcase that pass every act: those a play plays first (`playOrder`). */
@@ -263,5 +264,23 @@ describe("idtrack's meanings, read for a person", () => {
   it("take a first sentence for a one-line list", () => {
     expect(firstSentence("One thing. Two things.")).toBe("One thing.");
     expect(firstSentence("No end")).toBe("No end");
+  });
+});
+
+describe("the act's warnings", () => {
+  it("names each kind of warning of an answer once, by its title, never IDTrack's sentence", () => {
+    const titles = new Set([...v.notes.keys()].map((code) => capitalized(titleOf(v, "notes", code))));
+    let several = 0;
+    for (const organism of SHOWCASE_ORGANISMS)
+      for (const result of answersOf(organism)) {
+        const said = actCautions(result, v);
+        const warnings = result.notes.filter((n) => n.tone === "warning");
+        expect(said.length).toBe(new Set(warnings.map((n) => n.code)).size);
+        expect(new Set(said).size).toBe(said.length);
+        for (const words of said) expect(titles).toContain(words);
+        if (warnings.length > said.length) several++;
+      }
+    // Some answers hold several warnings of one kind (a tie's note for each gene): said once.
+    expect(several).toBeGreaterThan(0);
   });
 });

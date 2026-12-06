@@ -1115,11 +1115,12 @@ function laneLabels(ctx: Ctx, labels: Labels, pieces: readonly DrawnPiece[], lan
       knot: null,
       lane: i,
     };
-    // Over or under its thread after its first mark: where a row's id cannot stand before its thread.
-    const along = [
-      { x: at(lanes, i).x0 + 10, y: y - 6, anchor: "start" as const },
-      { x: at(lanes, i).x0 + 10, y: y + 6 + TEXT * 0.75, anchor: "start" as const },
-    ];
+    // Over or under its thread after its first mark, else further along it in steps of 12 px to the thread's end
+    // (between the marks of a dense row): where a row's id cannot stand before its thread.
+    const { x0, x1 } = at(lanes, i);
+    const along: Pick<DrawnLabel, "x" | "y" | "anchor">[] = [];
+    for (let x = x0 + 10; x + textWidth(text) <= Math.max(x1, x0 + 10 + textWidth(text)); x += 12)
+      along.push({ x, y: y - 6, anchor: "start" }, { x, y: y + 6 + TEXT * 0.75, anchor: "start" });
     // A row lit on a plate with a gutter: an id that would reach into the gutter (where the row's own id stands) is
     // written over (or under) its thread after its first mark, or left to the gutter.
     const gutter = ctx.frame.elastic?.x0 ?? 0;

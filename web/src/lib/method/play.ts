@@ -16,7 +16,7 @@ import type { ConversionResult, PathStep } from "../../api/types";
 import { databaseLabel } from "../databases";
 import { groupedInteger, noun, pythonFloat } from "../numbers";
 import { byConvolution, CONVOLUTION_WORDS, ensemblSteps, journeySteps } from "../path/steps";
-import { matchParts, titleOf, type Vocabulary } from "../vocabulary";
+import { capitalized, matchParts, titleOf, type Vocabulary } from "../vocabulary";
 import { travels, type Stage } from "./cases";
 import { rangeText } from "../values";
 
@@ -298,6 +298,13 @@ function answerLine(result: ConversionResult, vocabulary: Vocabulary): Piece[] {
     ),
   );
   return pieces;
+}
+
+/** The warnings of an answer as an act says them (IDTrack's notes of tone `warning`): each kind once, by its title in
+ *  IDTrack's vocabulary (the answer's page writes every one of them out). */
+export function actCautions(result: ConversionResult, vocabulary: Vocabulary): string[] {
+  const codes = new Set(result.notes.filter((n) => n.tone === "warning").map((n) => n.code));
+  return [...codes].map((code) => capitalized(titleOf(vocabulary, "notes", code)));
 }
 
 /** The one line of what happened in this answer at an act, from the api's fields. */
