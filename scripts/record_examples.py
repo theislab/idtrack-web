@@ -91,9 +91,10 @@ OPERATIONS: dict[str, tuple[str, dict[str, str], Any]] = {
 }
 #: The path's own parameters of an example beside the organism, by operationId.
 PATH_PARAMETERS: dict[str, dict[str, str]] = {"gene_page": {"gene": HUMAN_GENE}}
-#: Long answers, trimmed to their first items in the document: the operation, the list (by its path of keys) and how
-#: many items stay.
+#: Long answers, trimmed to their first items in the document: the operation, the list (by its path of keys, ``*`` for
+#: every item of a list on the way) and how many items stay.
 TRIMMED: dict[str, list[tuple[tuple[str, ...], int]]] = {
+    "version": [(("graphs", "*", "crosswalks"), 2)],
     "list_organisms": [(("organisms",), 1), (("names",), 1)],
     "databases_by_release": [(("databases",), 4)],
     "showcase": [(("journeys",), 1), (("cases",), 1)],
@@ -316,13 +317,18 @@ def trimmed(op: str, answer: Any) -> tuple[Any, str | None]:
     data = json.loads(json.dumps(answer))
     notes = []
     for keys, keep in TRIMMED[op]:
-        holder = data
+        holders = [data]
         for key in keys[:-1]:
-            holder = holder[key]
-        total = len(holder[keys[-1]])
-        if total > keep:
-            holder[keys[-1]] = holder[keys[-1]][:keep]
-            notes.append(f"`{'.'.join(keys)}` to its first {keep} of {total} items")
+            holders = [item for h in holders for item in h] if key == "*" else [h[key] for h in holders]
+        totals = []
+        for holder in holders:
+            if holder.get(keys[-1]) is not None and len(holder[keys[-1]]) > keep:
+                totals.append(len(holder[keys[-1]]))
+                holder[keys[-1]] = holder[keys[-1]][:keep]
+        if len(holders) == 1 and totals:
+            notes.append(f"`{'.'.join(keys)}` to its first {keep} of {totals[0]} items")
+        elif totals:
+            notes.append(f"`{'.'.join(keys)}` to their first {keep} items each (of {', '.join(map(str, totals))})")
     return data, ("trimmed: " + ", ".join(notes)) if notes else None
 
 
