@@ -1,5 +1,5 @@
 {
-  "about": "The real human graph (Ensembl 48 to 115, GRCh37 and GRCh38): identifiers for the end-to-end flows, with a very large answer and genes on alternative loci.",
+  "about": "The real human graph (Ensembl 48 to 116, GRCh37 and GRCh38): identifiers for the end-to-end flows, with a very large answer and genes on alternative loci.",
   "organism": "homo_sapiens",
   "symbol": {
     "identifier": "TP53"

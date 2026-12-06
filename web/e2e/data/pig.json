@@ -1,5 +1,5 @@
 {
-  "about": "The real pig graph (Ensembl 56 to 115): identifiers for the end-to-end flows.",
+  "about": "The real pig graph (Ensembl 56 to 116): identifiers for the end-to-end flows. The list that IDTrack's dating dates (dated) is chosen by a stated search of the graph: of its releases from the last back, the first at which the first twelve gene ids of the graph (in natural order), each written with its version listed at that release, make a list the dating calls datable: release 106, dated 98 to 106.",
   "organism": "sus_scrofa",
   "symbol": {
     "identifier": "INS"
@@ -27,18 +27,18 @@
   },
   "batch": ["INS", "GCG", "NOT_A_GENE", "ENSSSCG00000040723.3", "ENSSSCG00000040723", "XP_003123285", "ins", "PDX1"],
   "dated": [
-    "ENSSSCG00000010636",
-    "ENSSSCG00000029075",
-    "ENSSSCG00000030645",
-    "ENSSSCG00000017267",
-    "ENSSSCG00000030997",
-    "ENSSSCG00000003480",
-    "ENSSSCG00000025105",
-    "ENSSSCG00000025713",
-    "ENSSSCG00000017964",
-    "ENSSSCG00000017976",
-    "ENSSSCG00000012634",
-    "ENSSSCG00000019193"
+    "ENSSSCG00000000002.4",
+    "ENSSSCG00000000003.4",
+    "ENSSSCG00000000005.4",
+    "ENSSSCG00000000006.4",
+    "ENSSSCG00000000007.4",
+    "ENSSSCG00000000010.4",
+    "ENSSSCG00000000014.4",
+    "ENSSSCG00000000018.4",
+    "ENSSSCG00000000019.4",
+    "ENSSSCG00000000020.3",
+    "ENSSSCG00000000021.4",
+    "ENSSSCG00000000022.3"
   ],
   "name": "INS",
   "gene": {
