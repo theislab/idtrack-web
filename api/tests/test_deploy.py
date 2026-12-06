@@ -528,7 +528,7 @@ def test_the_examples_of_the_configuration_name_every_setting() -> None:
     assert settings_named(vm) <= known
     lines = vm.read_text(encoding="utf-8").splitlines()
     expected = {"IDTRACK_WEB_SOURCE=directory", "IDTRACK_WEB_DIRECTORY=/srv/store", "IDTRACK_WEB_WORKERS=3"}
-    assert expected | {"IDTRACK_WEB_GRAPH_CACHE_ENTRIES=50000"} <= set(lines)
+    assert expected | {"IDTRACK_WEB_GRAPH_CACHE_ENTRIES=20000", "IDTRACK_WEB_WORKER_MAX_REQUESTS=150000"} <= set(lines)
 
 
 def manifest(published: str, graphs: dict[str, tuple[str, str]]) -> dict[str, Any]:
@@ -678,18 +678,18 @@ def setup_section(number: str) -> str:
 
 
 def test_a_server_set_up_by_any_route_bounds_its_memory(tmp_path: Path) -> None:
-    """The bound of IDTrack's caches that held three workers inside 12 GiB (SETUP.md, 10.7) is the server's default,
-    stated alike in SETUP's table and in both examples; the container is bounded on every route of compose (above), and
-    the service without containers by its unit, at the bound compose gives by default."""
-    assert Settings.graph_cache_entries == 50_000
+    """The bound of IDTrack's caches and the requests after which a worker is renewed, which held three workers inside
+    12 GiB (SETUP.md, 10.7), are the server's defaults, stated alike in SETUP's table and in both examples; the
+    container is bounded on every route of compose (above), and the service without containers by its unit, at the
+    bound compose gives by default."""
+    assert (Settings.graph_cache_entries, Settings.worker_max_requests) == (20_000, 150_000)
     read = load_settings({"IDTRACK_WEB_SOURCE": "directory", "IDTRACK_WEB_DIRECTORY": str(tmp_path)})
-    assert read.graph_cache_entries == Settings.graph_cache_entries
-    for example in (DEPLOY / "idtrack-web.env.example", DEPLOY / "vm" / "idtrack-web.env.example"):
-        stated = re.findall(
-            r"^#? ?IDTRACK_WEB_GRAPH_CACHE_ENTRIES=(\d+)$", example.read_text(encoding="utf-8"), re.MULTILINE
-        )
-        assert stated == ["50000"], example
-    assert "| `IDTRACK_WEB_GRAPH_CACHE_ENTRIES` | `50000` |" in setup_section("6")
+    assert (read.graph_cache_entries, read.worker_max_requests) == (20_000, 150_000)
+    for name, value in (("GRAPH_CACHE_ENTRIES", "20000"), ("WORKER_MAX_REQUESTS", "150000")):
+        for example in (DEPLOY / "idtrack-web.env.example", DEPLOY / "vm" / "idtrack-web.env.example"):
+            text = example.read_text(encoding="utf-8")
+            assert re.findall(rf"^#? ?IDTRACK_WEB_{name}=(\d+)$", text, re.MULTILINE) == [value], (example, name)
+        assert f"| `IDTRACK_WEB_{name}` | `{value}` |" in setup_section("6")
     api = merged(["compose.yaml"])["services"]["api"]
     assert api["mem_limit"] == "${IDTRACK_WEB_API_MEMORY:-12g}"
     assert "\n# IDTRACK_WEB_API_MEMORY=12g\n" in (DEPLOY / "compose.env.example").read_text(encoding="utf-8")
@@ -838,16 +838,20 @@ def test_every_step_that_leaves_the_machine_has_its_proxy() -> None:
 
 
 def test_the_guide_says_what_it_measured_and_where_a_date_comes_from() -> None:
-    """The memory three workers reached is said as it was measured (a rise that had not ended, not a plateau) in every
-    file that states it, and web/DESIGN.md cites it rather than a number of its own; a production failure reaches
+    """The memory three workers reached is said as it was measured (each worker renewed after its requests; never
+    renewed, a rise that had not ended, not a plateau, and the bound it would rise to computed) in every file that
+    states it, and web/DESIGN.md cites it rather than a number of its own; a production failure reaches
     someone (10.1 asks for a watch from outside); a release's date comes with IDTrack (section 3), as 10.11 and
     web/DESIGN.md's "Release dates" say; SETUP's error answer has every key the api's errors have, in their order."""
     stating = [DEPLOY / "compose.yaml", DEPLOY / "vm" / "check.sh", DEPLOY / "idtrack-web.env.example"]
     stating += [DEPLOY / "vm" / "idtrack-web.env.example", DEPLOY / "systemd" / "idtrack-web.service"]
     for path in stating:
         text = path.read_text(encoding="utf-8")
-        assert "settle" not in text and "2 MB a minute at the end" in re.sub(r"\n\s*#\s*", " ", text), path
-    assert "settle" not in setup_section("10.7") and "about 2 MB a minute" in setup_section("10.7")
+        said = re.sub(r"\n\s*#\s*", " ", text)
+        assert "settle" not in text, path
+        assert "IDTRACK_WEB_WORKER_MAX_REQUESTS" in said and "in two hours of load" in said, path
+    sizing = setup_section("10.7")
+    assert "settle" not in sizing and "8.6 MB a minute" in sizing and "= 23.9 GB" in sizing
     design = (REPOSITORY / "web" / "DESIGN.md").read_text(encoding="utf-8")
     state_rule = design[design.index("- **The state rule**") :].split("\n", 1)[0]
     assert "SETUP.md, 10.7" in state_rule and not re.search(r"\d+ %, reads ok|\d+ % of it", state_rule)

@@ -46,8 +46,8 @@ else
     echo "memory: the server's footprint $(( pss / 1048576 )) MiB of its bound $(( limit / 1048576 )) MiB ($share)"
     awk -v h="$hours" 'BEGIN { exit !(h >= 0 && h < 24) }' \
         && problems+=("a worker of the api ended at $last, $hours h ago ($exited since the start): docker compose logs api | grep -i 'SIGKILL\\|exited'")
-    # Three workers, their caches bounded, rose to 0.78 in two hours of load, about 2 MB a minute at the end (SETUP.md,
-    # 10.7): 0.9 is past that.
+    # Three workers, their caches bounded and each renewed after its requests, peaked at 0.79 in two hours of load
+    # (SETUP.md, 10.7): 0.9 is past that.
     awk -v s="$share" 'BEGIN { exit !(s >= 0.9) }' \
         && problems+=("the server uses $share of its memory bound: fewer workers or organisms (SETUP.md, 10.7)")
 fi
