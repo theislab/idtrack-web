@@ -293,5 +293,13 @@
     "query": {
       "id": "ENSSSCG00000050639"
     }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_no_target_split_other_genes",
+    "identifier": "ENSSSCG00000018478.1",
+    "arguments": {
+      "to_database": "HGNC Symbol"
+    }
   }
 ]
