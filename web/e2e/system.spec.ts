@@ -991,10 +991,16 @@ test.describe("tab lists", () => {
             (t) => t.getBoundingClientRect().top >= 0 && t.getBoundingClientRect().bottom <= innerHeight,
           );
           const list = named?.closest('[role="tablist"]');
+          const context = document.querySelector("main [data-tabs-context]");
           return {
             top: list ? Math.round(list.getBoundingClientRect().top) : -1,
+            bottom: list ? Math.round(list.getBoundingClientRect().bottom) : -1,
             scrolled: Math.round(window.scrollY),
             low: Math.round(innerHeight * 0.6),
+            height: innerHeight,
+            // The masthead's edge (the list's `scroll-margin-top`) and where the line the tabs are about stands.
+            edge: list ? Number.parseFloat(getComputedStyle(list).scrollMarginTop) || 0 : 0,
+            context: context ? Math.round(context.getBoundingClientRect().top) : null,
           };
         });
       let last = await place();
@@ -1006,12 +1012,18 @@ test.describe("tab lists", () => {
           return still;
         })
         .toBe(true);
-      const { top, scrolled, low } = last;
+      const { top, bottom, scrolled, low, height, edge, context } = last;
       expect(top, `${path}: a chosen tab in the first screen`).toBeGreaterThanOrEqual(0);
       // The rule (components/v2/overflow.ts, addressedScroll): a list in the upper 60 % of the window at the page's
-      // top keeps the page at its top, its context in view; a lower one is brought up under the masthead.
+      // top keeps the page at its top, its context in view; a lower one is brought up under the masthead, or, where
+      // the line the tabs are about (`data-tabs-context`) and the list fit in the window together, the page stands at
+      // that line with the list under it.
       if (scrolled === 0)
         expect(top, `${path}: at the page's top, the list in its upper 60 %`).toBeLessThanOrEqual(low);
+      else if (context !== null && Math.abs(context - edge) <= 2)
+        expect(bottom, `${path}: at the line the tabs are about, the list under it in the window`).toBeLessThanOrEqual(
+          height,
+        );
       else expect(top, `${path}: brought up, near the top`).toBeLessThan(400);
     }
   });

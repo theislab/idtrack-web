@@ -4,7 +4,9 @@
 // the record, the content, the place, the keys; a shared identifier is the last kind); each row of evidence belongs to
 // one kind (`evidence_kinds`' `statement`). A row names a gene for its kind where it counts (`votes`) and its kind is
 // one a step of a path shows (`evidence_kinds`' `step`; the kinds without one, the nearest place, a part and a record
-// of another database, name no gene by themselves and decide nothing).
+// of another database, name no gene by themselves and decide nothing). The content names, of the genes its counting
+// rows name, the gene or genes with the most votes (each transcript votes once: `Candidate.content`); a counting row to
+// another gene is a vote that gene received, not the content naming it (IDTrack's concepts, the content).
 import type { ConversionResult, EvidenceRow } from "../api/types";
 import type { Vocabulary } from "./vocabulary";
 
@@ -25,6 +27,8 @@ export interface StatementRow {
 
 /** The kind of the last resort, asked only where every other kind is silent. */
 const LAST_KIND = "shared_identifier";
+/** The kind that names the genes with the most of the gene read's transcripts. */
+const CONTENT = "content";
 
 /** Whether a row names its gene for its kind of statement (it counts, and a step of a path shows its kind). */
 export function namesGene(row: EvidenceRow, vocabulary: Vocabulary): boolean {
@@ -52,8 +56,13 @@ export function statementRows(result: ConversionResult, vocabulary: Vocabulary):
     if (list) list.push(row);
     else rowsOf.set(kind, [row]);
   }
-  const named = (rows: readonly EvidenceRow[]) => {
-    const genes = [...new Set(rows.filter((r) => namesGene(r, vocabulary)).map((r) => r.gene))];
+  const votes = new Map(result.candidates.map((c) => [c.gene, c.content?.[0] ?? 0]));
+  const named = (rows: readonly EvidenceRow[], kind: string) => {
+    let genes = [...new Set(rows.filter((r) => namesGene(r, vocabulary)).map((r) => r.gene))];
+    if (kind === CONTENT && genes.length) {
+      const most = Math.max(...genes.map((g) => votes.get(g) ?? 0));
+      genes = genes.filter((g) => (votes.get(g) ?? 0) === most);
+    }
     return [...genes.filter((g) => answer.has(g)), ...genes.filter((g) => !answer.has(g))];
   };
   const decidedBy = result.decided_by;
@@ -63,11 +72,11 @@ export function statementRows(result: ConversionResult, vocabulary: Vocabulary):
       : kinds.includes(decidedBy)
         ? decidedBy
         : decidedBy === "tie"
-          ? (kinds.find((k) => named(rowsOf.get(k) ?? []).length > 0) ?? null)
+          ? (kinds.find((k) => named(rowsOf.get(k) ?? [], k).length > 0) ?? null)
           : null;
   return kinds.map((kind) => {
     const rows = rowsOf.get(kind) ?? [];
-    const genes = named(rows);
+    const genes = named(rows, kind);
     const standing: Standing =
       kind === decided
         ? "decided"

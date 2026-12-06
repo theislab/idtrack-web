@@ -185,6 +185,12 @@ export function StatementTable({ result, context = null }: { result: ConversionR
               </th>
               <td data-label="Genes it names">
                 {row.genes.length ? <Genes genes={row.genes} context={context} /> : ABSENT}
+                {row.kind === "content" && row.genes.length ? (
+                  <span className="compare__votes">
+                    {" "}
+                    · {contentText(result.candidates.find((c) => c.gene === row.genes[0])?.content ?? null)} transcripts
+                  </span>
+                ) : null}
               </td>
               <td className="compare__state" data-label="How it stood">
                 {standingWords(row.standing)}
@@ -211,6 +217,7 @@ function CandidateRow({
   c,
   i,
   place,
+  unvoted,
   geneColumn,
   highlight,
   context,
@@ -220,6 +227,8 @@ function CandidateRow({
   i: number;
   /** The class of the candidate's place against the gene read (null: no row gives one). */
   place: string | null;
+  /** The kinds of the rows that name its gene and do not vote. */
+  unvoted: readonly string[];
   geneColumn: boolean;
   highlight: Highlight;
   context: IdContext;
@@ -272,14 +281,27 @@ function CandidateRow({
         </td>
         <td data-label="Route">{c.route !== null ? <Code table="routes" code={c.route} /> : ABSENT}</td>
         <td data-label="Links" className="cand__links">
-          {c.links.length
-            ? c.links.map((link, j) => (
-                <span key={link}>
+          {c.links.length ? (
+            c.links.map((link, j) => (
+              <span key={link}>
+                {j ? ", " : ""}
+                <Code table="evidenceKinds" code={link} />
+              </span>
+            ))
+          ) : unvoted.length ? (
+            <span className="cand__unvoted">
+              none: only rows that do not vote name it (
+              {unvoted.map((kind, j) => (
+                <span key={kind}>
                   {j ? ", " : ""}
-                  <Code table="evidenceKinds" code={link} />
+                  <Code table="evidenceKinds" code={kind} />
                 </span>
-              ))
-            : ABSENT}
+              ))}
+              )
+            </span>
+          ) : (
+            ABSENT
+          )}
         </td>
         <td className="num" data-label="Content">
           <span className="mono">{contentText(c.content)}</span>
@@ -325,6 +347,13 @@ function Candidates({
     () => new Map(result.candidates.map((c) => [c.gene, placeClassOf(result, c.gene, vocabulary)])),
     [result, vocabulary],
   );
+  // The kinds of the rows that name a candidate's gene and do not vote: what names a candidate without links.
+  const unvoted = useMemo(() => {
+    const kinds = new Map<string, string[]>();
+    for (const r of result.evidence)
+      if (!r.votes) kinds.set(r.gene, [...new Set([...(kinds.get(r.gene) ?? []), r.kind])]);
+    return kinds;
+  }, [result]);
   const rows = useMemo(() => {
     const needle = filter.trim().toLowerCase();
     const all = result.candidates.map((c, i) => ({ c, i }));
@@ -394,8 +423,8 @@ function Candidates({
         <table className="table table--candidates table--cards">
           <caption className="visually-hidden">
             Every target the search reached, the best first as IDTrack lists them: the gene, the gene read, the
-            databases read through, the route and the kinds of evidence that name the gene, its share of the transcripts
-            and where it lies against the gene read.
+            databases read through, the route and the kinds of evidence that name the gene and vote, its share of the
+            transcripts and where it lies against the gene read.
           </caption>
           <thead>
             <tr>
@@ -421,6 +450,7 @@ function Candidates({
               c={c}
               i={i}
               place={places.get(c.gene) ?? null}
+              unvoted={unvoted.get(c.gene) ?? []}
               geneColumn={geneColumn}
               highlight={highlight}
               context={context}

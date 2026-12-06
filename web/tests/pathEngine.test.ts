@@ -8,7 +8,14 @@ import type { ConversionResult, LineagesResponse } from "../src/api/types";
 import { ruleSpan } from "../src/components/figure/gutter";
 import { assemblyBands } from "../src/components/figure/releases";
 import { lifeInFamily, lifeOf, lineageOf } from "../src/lib/path/lineage";
-import { CANDIDATE_CAP, layoutFull, layoutLife, layoutPath, type LayoutOptions } from "../src/lib/path/layout";
+import {
+  CANDIDATE_CAP,
+  layoutFull,
+  layoutLife,
+  layoutPath,
+  plateRule,
+  type LayoutOptions,
+} from "../src/lib/path/layout";
 import { journeySteps } from "../src/lib/path/steps";
 import { conversions, description, fixture, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
 import { faultsOf } from "./pathLayout";
@@ -372,6 +379,40 @@ describe("a row lit on a plate with a gutter", () => {
   });
 });
 
+describe("a plate of rows in a phone's frame", () => {
+  it("holds its rule inside the frame: the rows leave out what a narrow row leaves out, and count it", () => {
+    let leaving = 0;
+    for (const organism of SHOWCASE_ORGANISMS) {
+      const lineages = showcaseOf(organism).journeys.flatMap((j) => {
+        const l = j.result ? lineageOf(j.result) : null;
+        return l ? [l] : [];
+      });
+      const bands = bandsOf(organism);
+      // A phone draws two rows (JourneysFigure's PHONE_ROWS), at the frames of 320 and 390 px windows.
+      for (const width of [288, 358])
+        for (let i = 0; i + 1 < lineages.length; i++) {
+          const rows = lineages.slice(i, i + 2);
+          const rule = plateRule(rows, "row", 0, width, bands);
+          const name = `${organism} journeys ${String(i + 1)}-${String(i + 2)} at ${String(width)} px`;
+          expect(rule, name).not.toBeNull();
+          if (!rule) continue;
+          expect(rule.tight, name).toBe(false);
+          expect(rule.x1, name).toBeLessThanOrEqual(width + 0.5);
+          if (rule.leftOut.length) leaving++;
+          for (const lineage of rows) {
+            const layout = layoutPath(lineage, { scale: "row", width, x0: 0, x1: width, bands, shared: rule });
+            const kept = lineage.knots.filter((k) => !(rule.leftOut.includes(k.kind) && k.lane === k.to));
+            expect(layout.knots.length, name).toBe(kept.length);
+            expect(layout.counted.steps, name).toBe(lineage.knots.length - kept.length);
+            expect(faultsOf(layout), name).toEqual([]);
+          }
+        }
+    }
+    // The showcases hold plates that do not fit whole (the rule is meant for them).
+    expect(leaving).toBeGreaterThan(0);
+  });
+});
+
 describe("a phone's drawing down the page", () => {
   it("draws the candidates that are not answers in rows at its foot, each with its rank and id, the best first", () => {
     let seen = 0;
@@ -541,5 +582,26 @@ describe("a gene that answers nothing, in miniature", () => {
       const xs = card.knots.map((k) => k.x);
       expect(Math.max(...xs) - Math.min(...xs), `card ${String(width)}`).toBeGreaterThan(width / 2);
     }
+  });
+});
+
+describe("a candidate that only rows that do not vote name", () => {
+  it("is drawn by no branch: its path stops at the gene read, and no step to its gene is invented", () => {
+    let seen = 0;
+    for (const { result } of conversions()) {
+      const lineage = lineageOf(result);
+      if (!lineage) continue;
+      const steps = result.path?.steps ?? [];
+      result.candidates.forEach((c, index) => {
+        const last = steps[c.path[c.path.length - 1] ?? -1];
+        const stops = c.links.length === 0 && last !== undefined && last.target !== c.gene;
+        if (!stops) return;
+        seen += 1;
+        expect(c.best).toBe(false);
+        expect(lineage.candidates.some((drawn) => drawn.index === index)).toBe(false);
+      });
+    }
+    // The recorded answers hold such candidates (pig XP_001928592, human XM_001719071 to HGNC Symbol among them).
+    expect(seen).toBeGreaterThan(0);
   });
 });

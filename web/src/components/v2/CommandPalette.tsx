@@ -24,7 +24,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { api, type ShowcaseResponse } from "../../api/client";
+import { api, type ShowcaseQuery, type ShowcaseResponse } from "../../api/client";
 import type { ConversionResult } from "../../api/types";
 import { convertHref, plainConversion } from "../../lib/convertParameters";
 import { isCaseKind } from "../../lib/home/caseKinds";
@@ -398,15 +398,7 @@ function organismCommands(
 }
 
 function caseCommands(
-  cases: readonly {
-    kind: string;
-    query: {
-      identifier: string;
-      from_release?: number | null;
-      to_release?: number | null;
-      final_database?: string | null;
-    };
-  }[],
+  cases: readonly { kind: string; query: ShowcaseQuery }[],
   organism: string,
   showcase: ShowcaseResponse | null,
 ): Command[] {
@@ -421,14 +413,14 @@ function caseCommands(
       identifier: c.query.identifier,
       from: c.query.from_release,
       to: c.query.to_release,
-      db: c.query.final_database,
+      db: c.query.to_database,
     }),
     run: go(
       convertHref(organism, {
         ...plainConversion(c.query.identifier),
         fromRelease: c.query.from_release ?? null,
         toRelease: c.query.to_release ?? null,
-        finalDatabase: c.query.final_database ?? null,
+        finalDatabase: c.query.to_database ?? null,
       }),
     ),
   }));

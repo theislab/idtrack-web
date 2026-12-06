@@ -226,8 +226,9 @@ export interface LayoutOptions {
   allCandidates?: boolean;
   /** The rule drawn (full; a row on a plate shares the plate's). */
   rule?: boolean;
-  /** A rule the drawing shares with others on one plate (`plateRule`). */
-  shared?: Elastic;
+  /** A rule the drawing shares with others on one plate (`plateRule`), and the kinds of mark it leaves out to hold
+   *  it. */
+  shared?: PlateRule;
   /** The device's pixel ratio: lines placed on whole device pixels. */
   dpr?: number;
 }
@@ -365,17 +366,48 @@ function ruleOf(lineage: Lineage, scale: "row" | "full", x0: number, x1: number,
   return solveRule([lineage], scale, x0, x1, bands);
 }
 
+/** A plate's rule (`plateRule`) and the kinds of mark its rows leave out to hold it. */
+export interface PlateRule extends Elastic {
+  leftOut: readonly KnotKind[];
+}
+
+/** What a row too narrow for its marks leaves out, in turn: nothing; its re-mappings; its re-mappings and the new
+ *  versions of one id (never a step between two ids, a split or a merge). */
+const LEFT_OUT: readonly (readonly KnotKind[])[] = [[], ["loop"], ["loop", "version"]];
+
+/** A lineage without its marks of the kinds `kinds` that stay on one lane. */
+function leaveOut(lineage: Lineage, kinds: readonly KnotKind[]): Lineage {
+  return kinds.length
+    ? { ...lineage, knots: lineage.knots.filter((k) => !(kinds.includes(k.kind) && k.lane === k.to)) }
+    : lineage;
+}
+
 /** The one rule of a plate of rows (Convert's examples, Explore's journeys): the union of their marks, laid out once in
  *  the plate's frame (`ruleSpan`), passed to each row (`PathDrawing`'s `shared`) and drawn once under them
- *  (`PathRule`). */
+ *  (`PathRule`). Where the union does not fit the frame at the least pitch, the rows leave out what a row too narrow
+ *  for its marks leaves out (its re-mappings, then the new versions of one id), each counting them at its end, and
+ *  the rule is laid out from what they keep. */
 export function plateRule(
   lineages: readonly Lineage[],
   scale: "row" | "full",
   x0: number,
   x1: number,
   bands?: readonly Band[],
-): Elastic | null {
-  return lineages.length ? solveRule(lineages, scale, x0, x1, bands) : null;
+): PlateRule | null {
+  if (!lineages.length) return null;
+  let rule: PlateRule | null = null;
+  for (const leftOut of LEFT_OUT) {
+    const el = solveRule(
+      lineages.map((l) => leaveOut(l, leftOut)),
+      scale,
+      x0,
+      x1,
+      bands,
+    );
+    rule = { ...el, leftOut };
+    if (!el.tight) break;
+  }
+  return rule;
 }
 
 /** The one elastic rule of one or more lineages (a plate's), the releases' widths solved for the pitch it comes to. */
@@ -493,14 +525,20 @@ export function layoutPath(lineage: Lineage, options: LayoutOptions): PathLayout
   if (options.scale === "mini") return layoutMini(lineage, options);
   if (options.scale === "row") {
     // A row too narrow for its marks leaves out the re-mappings, then the new versions of one id (never a step
-    // between two ids, a split or a merge), and counts them at its end.
-    let layout = layoutWide(lineage, options, rowGaps(lineage));
-    for (const kinds of [["loop"], ["loop", "version"]] as KnotKind[][]) {
-      if (!layout.tight || options.shared) break;
-      const kept = { ...lineage, knots: lineage.knots.filter((k) => !(kinds.includes(k.kind) && k.lane === k.to)) };
-      layout = layoutWide(kept, options, rowGaps(lineage));
-      layout.counted.steps = lineage.knots.length - kept.knots.length;
-    }
+    // between two ids, a split or a merge), and counts them at its end; a row on a plate leaves out what the plate's
+    // rule left out.
+    const fit = (kinds: readonly KnotKind[]) => {
+      const kept = leaveOut(lineage, kinds);
+      const drawn = layoutWide(kept, options, rowGaps(lineage));
+      drawn.counted.steps = lineage.knots.length - kept.knots.length;
+      return drawn;
+    };
+    let layout = fit(options.shared?.leftOut ?? []);
+    if (!options.shared)
+      for (const kinds of LEFT_OUT.slice(1)) {
+        if (!layout.tight) break;
+        layout = fit(kinds);
+      }
     const left = layout.counted.steps;
     if (left > 0) {
       const text = `+${String(left)} ${left === 1 ? "step" : "steps"}`;

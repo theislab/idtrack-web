@@ -34,6 +34,7 @@ import {
   type LayoutOptions,
   type PathLayout,
   type PathScale,
+  type PlateRule,
 } from "../../lib/path/layout";
 import type { Elastic } from "../../lib/path/elastic";
 import type { Highlight } from "../../lib/highlight";
@@ -86,7 +87,7 @@ export interface PathDrawingProps {
   /** The answer's shared highlight: its lit step rings its knot, its lit candidate is drawn strong. */
   highlight?: Highlight;
   /** A row on a plate draws on the plate's shared rule (`plateRule`) and without a rule of its own. */
-  shared?: Elastic;
+  shared?: PlateRule;
   /** The rule starts at the plate's gutter (full: always; a row beside its id and kind in the gutter). */
   gutter?: boolean;
   /** The drawing in the context's ink (a case in the palette not in hand), or receding (another row pointed at). */
