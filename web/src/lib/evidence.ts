@@ -97,26 +97,6 @@ export function evidenceOf(result: ConversionResult, vocabulary: Vocabulary = NO
   });
 }
 
-/** A kind of warning of an answer: its code and how many of the answer's notes carry it. */
-export interface WarningKind {
-  code: string;
-  count: number;
-}
-
-/** An answer's warnings by kind: each code of tone "warning" once, in IDTrack's order, with how many notes carry it.
- *  IDTrack writes a note for each gene a tie names; where a page lists warnings in little room (the Method act, a
- *  batch's row and the strip's note) each kind is said once, with its count (`timesOf`). */
-export function warningKinds(notes: readonly Note[]): WarningKind[] {
-  const counts = new Map<string, number>();
-  for (const n of notes) if (n.tone === "warning") counts.set(n.code, (counts.get(n.code) ?? 0) + 1);
-  return [...counts].map(([code, count]) => ({ code, count }));
-}
-
-/** A count after a title where it is more than one (" × 9"), as the Decision counts the kinds of row. */
-export function timesOf(count: number): string {
-  return count > 1 ? ` × ${String(count)}` : "";
-}
-
 /** The number of warnings: an answer without any is shown as plainly converted. */
 export function warningCount(marks: readonly EvidenceMark[]): number {
   return marks.filter((m) => m.tone === "warning").length;

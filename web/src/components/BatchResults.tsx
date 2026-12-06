@@ -86,7 +86,8 @@ import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { readDraft, writeDraft, isText } from "../lib/drafts";
 import { authorityOf } from "../lib/symbols";
 import { citationOf } from "../lib/answerProvenance";
-import { limitationAt, LIMITATION_OF, timesOf, warningKinds } from "../lib/evidence";
+import { limitationAt, LIMITATION_OF } from "../lib/evidence";
+import { timesOf, warningKinds } from "../lib/warnings";
 import { BatchThreads, ThreadsRule } from "./BatchThreads";
 import { assemblyBands } from "./figure/releases";
 import {

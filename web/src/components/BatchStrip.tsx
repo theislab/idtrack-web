@@ -22,7 +22,7 @@ import {
 } from "../lib/batchStrip";
 import type { BatchRow } from "../lib/batchTable";
 import { useDrawAlong } from "../lib/drawAlong";
-import { timesOf, warningKinds } from "../lib/evidence";
+import { timesOf, warningKinds } from "../lib/warnings";
 import { usePhone } from "../lib/usePhone";
 import { light, litKey, unlight, useLitKey } from "../lib/lit";
 import { capitalized, titleOf } from "../lib/vocabulary";

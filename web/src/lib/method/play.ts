@@ -14,7 +14,7 @@
 import type { ShowcaseQuery, ShowcaseResponse } from "../../api/client";
 import type { ConversionResult, PathStep } from "../../api/types";
 import { databaseLabel } from "../databases";
-import { timesOf, warningKinds } from "../evidence";
+import { timesOf, warningKinds } from "../warnings";
 import { groupedInteger, noun, pythonFloat } from "../numbers";
 import { byConvolution, CONVOLUTION_WORDS, ensemblSteps, journeySteps } from "../path/steps";
 import { capitalized, matchParts, titleOf, type Vocabulary } from "../vocabulary";
