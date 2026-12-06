@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import idtrack
 import pytest
 import yaml
 
@@ -617,16 +618,10 @@ def test_the_maintenance_page_links_the_documentation_where_the_setting_says(tmp
         assert maintenance_page(tmp_path, wrong).returncode == 2, wrong
 
 
-def version_of(text: str) -> tuple[int, ...]:
-    """Return a version ``0.1.2`` as ``(0, 1, 2)``."""
-    return tuple(int(n) for n in text.split("."))
-
-
 def test_setup_deploys_a_release_that_holds_its_files() -> None:
     """Sections 10 to 12 of SETUP.md deploy one release, named alike in every command and in compose.env.example's
-    image; every file of deploy/ they use is in this tree, and in that release's tag where the tag exists here. The
-    release is this tree's version or, before its tag exists, the next one, the release this tree becomes (the
-    release's tag is set on the tree whose version it carries)."""
+    image: this tree's version (api/pyproject.toml), whose tag is set on the tree that carries it. Every file of
+    deploy/ they use is in this tree, and in that release's tag where the tag exists here."""
     setup = (REPOSITORY / "SETUP.md").read_text(encoding="utf-8")
     deploying = setup[setup.index("\n## 10. ") : setup.index("\n## 13. ")]
     commands = "\n".join(line for line in deploying.splitlines() if line.lstrip().startswith("$ "))
@@ -655,8 +650,8 @@ def test_setup_deploys_a_release_that_holds_its_files() -> None:
         capture_output=True,
         check=False,
     )
+    assert release == tree.group(1), f"SETUP.md deploys {tag}, not this tree's version {tree.group(1)}"
     if found.returncode == 0:
-        assert release == tree.group(1), f"SETUP.md deploys {tag}, an earlier release than this tree's {tree.group(1)}"
         listed = subprocess.run(
             ["git", "-C", str(REPOSITORY), "ls-tree", "-r", "--name-only", tag, "deploy/"],
             capture_output=True,
@@ -664,8 +659,6 @@ def test_setup_deploys_a_release_that_holds_its_files() -> None:
             check=True,
         ).stdout.split()
         assert [p for p in paths if p not in listed and not any(f.startswith(p + "/") for f in listed)] == [], tag
-    else:
-        assert version_of(release) >= version_of(tree.group(1)), (release, tree.group(1))
 
 
 def setup_section(number: str) -> str:
@@ -707,12 +700,13 @@ def test_the_graph_files_are_checked_against_the_release_s_own_sums(tmp_path: Pa
     lines = (DEPLOY / "graphs.sha256").read_text(encoding="utf-8").splitlines()
     sums = {}
     for line in lines:
-        found = re.fullmatch(r"([0-9a-f]{64})  graph_([a-z]+_[a-z]+)_assembly\w+_min\d+_max115\.npz", line)
+        found = re.fullmatch(r"([0-9a-f]{64})  graph_([a-z]+_[a-z]+)_assembly\w+_min\d+_max(\d+)\.npz", line)
         assert found, line
-        sums[found[2]] = found[1]
+        sums[found[2]] = (found[1], int(found[3]))
     assert len(sums) == len(lines) == 5
     example = json.loads((REPOSITORY / "data" / "manifest.example.json").read_text(encoding="utf-8"))
-    assert sums == {g["organism"]: g["file"]["sha256"] for g in example["graphs"]}
+    assert sums == {g["organism"]: (g["file"]["sha256"], g["snapshot_release"]) for g in example["graphs"]}
+    sums = {organism: sha for organism, (sha, _) in sums.items()}
     section = setup_section("10.4")
     assert "$ sha256sum -c /opt/idtrack-web/deploy/graphs.sha256\n" in section
     assert "$(awk '{print $2}' /opt/idtrack-web/deploy/graphs.sha256)" in section and "SHA256SUMS" not in section
@@ -744,6 +738,34 @@ def test_the_graph_files_are_checked_against_the_release_s_own_sums(tmp_path: Pa
     assert f"homo_sapiens: {sums['homo_sapiens']}, a graph file of this release\n" in done.stdout
     assert f"check: the graph of sus_scrofa ({other}) is not a graph file of this release" in done.stdout
     assert "homo_sapiens (" not in done.stdout
+
+
+def test_the_graphs_are_fetched_where_the_pinned_idtrack_publishes_them() -> None:
+    """Every graph file of deploy/graphs.sha256 is in the catalogue of the IDTrack the api pins, with the same SHA-256,
+    and the folder of its address there is the one the deployment fetches it from and offers it at:
+    IDTRACK_WEB_GRAPHS_URL of both examples and SETUP.md's download (sections 7 and 10.4), so that the page and
+    IDTrack's catalogue cannot drift apart."""
+    catalogue = json.loads(
+        (Path(idtrack.__file__).parent / "default_config" / "released_graphs.json").read_text(encoding="utf-8")
+    )
+    entries = {g["file"]: g for g in catalogue["graphs"]}
+    folders = set()
+    for line in (DEPLOY / "graphs.sha256").read_text(encoding="utf-8").splitlines():
+        sha, name = line.split("  ")
+        assert entries[name]["sha256"] == sha, name
+        assert entries[name]["addresses"], name
+        for address in entries[name]["addresses"]:
+            assert address.endswith(f"/{name}"), address
+            folders.add(address.removesuffix(name))
+    assert len(folders) == 1, folders
+    (folder,) = folders
+    for example in (DEPLOY / "idtrack-web.env.example", DEPLOY / "vm" / "idtrack-web.env.example"):
+        text = example.read_text(encoding="utf-8")
+        assert re.findall(r"^IDTRACK_WEB_GRAPHS_URL=(\S+)$", text, re.MULTILINE) == [folder], example
+    section = setup_section("10.4")
+    assert f"$ u={folder.rstrip('/')}\n" in section
+    assert f"idtrack-web.env:IDTRACK_WEB_GRAPHS_URL={folder}\n" in section
+    assert f"`{folder}<file>`" in setup_section("7")
 
 
 def test_the_daily_check_alarms_on_a_killed_worker_never_on_a_recycled_one(tmp_path: Path) -> None:

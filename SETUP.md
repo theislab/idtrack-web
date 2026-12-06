@@ -194,38 +194,38 @@ idtrack/<graph format>/<organism>/<sha256>.lineages.json the lineages of each gr
 idtrack/<graph format>/<organism>/<sha256>.crosswalks.json IDTrack's manifest of a graph's crosswalk files, as the release wrote it (where published with them)
 ```
 
-The manifest (`data/manifest.schema.json`, layout 2; an example, the manifest of the five organisms' graphs in format 6 that IDTrack 0.1.3 reads, as `idtrack-web publish` wrote it: `data/manifest.example.json`) lists per organism the graph file's key, SHA-256 and size, its lineages file's key, SHA-256 and size, the key, SHA-256 and size of its crosswalk manifest where it was published with one (`crosswalks`, else `null`), the snapshot release, the graph's content digest and the IDTrack version and commit that built it. `<graph format>` is IDTrack's graph file format (6 for IDTrack 0.1.0 to 0.1.3, 7 for IDTrack 0.2.0; `/api/v1/version` reports it as `graph_format_version`): an IDTrack that reads another format reads another manifest, so a format change never breaks running servers.
+The manifest (`data/manifest.schema.json`, layout 2; an example, the manifest of the five organisms' graphs in format 7 that IDTrack 0.2.0 reads, published with their crosswalk files, as `idtrack-web publish` wrote it: `data/manifest.example.json`) lists per organism the graph file's key, SHA-256 and size, its lineages file's key, SHA-256 and size, the key, SHA-256 and size of its crosswalk manifest where it was published with one (`crosswalks`, else `null`), the snapshot release, the graph's content digest and the IDTrack version and commit that built it. `<graph format>` is IDTrack's graph file format (6 for IDTrack 0.1.0 to 0.1.3, 7 for IDTrack 0.2.0; `/api/v1/version` reports it as `graph_format_version`): an IDTrack that reads another format reads another manifest, so a format change never breaks running servers.
 
-**Where graphs come from.** IDTrack builds them (`idtrack.API.build`, from Ensembl's public data). The graphs of the five organisms of IDTrack's organism table in graph format 6 (Ensembl releases up to 115, the graphs IDTrack 0.1.0 to 0.1.3 is measured on: their conversions are the same in these versions) are published as the assets of this repository's release `v0.1.3`, under the names IDTrack gives them, at `https://github.com/theislab/idtrack-web/releases/download/v0.1.3/<file>` (the address `IDTRACK_WEB_GRAPHS_URL` of `deploy/idtrack-web.env.example` names, so that the Build tab offers each file), with `SHA256SUMS` beside them; `deploy/graphs.sha256` holds the same sums in the tag. Each was built by IDTrack 0.1.3 as the api's lock installs it (commit `ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd`) and carries the content digest of the graph the benchmarks measured:
+**Where graphs come from.** IDTrack builds them (`idtrack.API.build`, from Ensembl's public data). IDTrack 0.2.0 publishes the graphs of the twelve organisms of its organism table in graph format 7 (Ensembl releases up to 116) as the assets of its release `v0.2.0`, under the names it gives them, at `https://github.com/theislab/idtrack/releases/download/v0.2.0/<file>`, with `SHA256SUMS` beside them and each organism's crosswalk files (below); its catalogue (`idtrack fetch`) gives each file that address, and `IDTRACK_WEB_GRAPHS_URL` of `deploy/idtrack-web.env.example` names the same folder, so that the Build tab offers each file from where IDTrack publishes it (this repository's release carries no copy). This web app serves five of them; `deploy/graphs.sha256` holds their sums in the tag. Each was built by IDTrack 0.2.0 at the commit the api's lock installs (`7ea44181a65e1b706a25b6e181894c89a6656409`) and carries the content digest of the graph the benchmarks measure:
 
 | File | Bytes | Content digest |
 | --- | ---: | --- |
-| `graph_homo_sapiens_assembly38_min48_max115.npz` | 155,632,271 | `f922779314f8a27dd1d1a7a4f24e7b6a316fa7fb8f7b071f3d66857095682cfb` |
-| `graph_mus_musculus_assembly39_min48_max115.npz` | 100,943,092 | `a0663af01bd72b7785c06a69de0eadb7cfc4bf5faa27d8a328fec22a9bf963fc` |
-| `graph_sus_scrofa_assembly111_min56_max115.npz` | 40,236,982 | `80bda9b3bb224243664e8b35d2ea602255b02b4dd39abb22e982f7aa2aff62df` |
-| `graph_macaca_mulatta_assembly10_min48_max115.npz` | 34,028,525 | `19866fe1699f8de855226a1f8fbf4dc97c4c6e912bc21095ea1a708f289668fa` |
-| `graph_macaca_fascicularis_assembly6_min91_max115.npz` | 22,454,067 | `881d8af7db843120b8bdbb8c9c503089a449f5694dd321baf06c1233ebf9cccc` |
+| `graph_homo_sapiens_assembly38_min48_max116.npz` | 225,736,380 | `0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828` |
+| `graph_mus_musculus_assembly39_min48_max116.npz` | 150,903,968 | `7f1027680a911512eb35ce33a635fb49400e32671eee457c6c004d119acb6dca` |
+| `graph_sus_scrofa_assembly111_min56_max116.npz` | 51,614,869 | `09d6124037ca8b84f68666980bf873302c7b0c44548c03d646c55e50c729d4fe` |
+| `graph_macaca_mulatta_assembly10_min48_max116.npz` | 43,191,263 | `bd5c781757fcd5c20aebaaea4c67771b2b57f6534bfc91cf603881f1d7e99fd0` |
+| `graph_macaca_fascicularis_assembly6_min91_max116.npz` | 28,395,019 | `e9d47bd87f73e88674e806079f59bb9943c29a31c7c49db1059af37892585318` |
 
-353,294,937 bytes in all (0.35 GB). To check a downloaded file, compare its SHA-256 with the release's and let IDTrack read it, check its record and compute its content digest again (`verified`, exit status 0):
+499,841,499 bytes in all (0.50 GB). To check a downloaded file, compare its SHA-256 with the release's and let IDTrack read it, check its record and compute its content digest again (`verified`, exit status 0; run on the release's file with the pinned IDTrack):
 
 ```console
 $ sha256sum -c deploy/graphs.sha256          # in a checkout of the tag, with the files in the current folder
-graph_homo_sapiens_assembly38_min48_max115.npz: OK
+graph_homo_sapiens_assembly38_min48_max116.npz: OK
 ...
-$ idtrack verify graph_sus_scrofa_assembly111_min56_max115.npz
-format and record: ok (sus_scrofa, releases 56 to 115)
-content digest: ok (80bda9b3bb224243664e8b35d2ea602255b02b4dd39abb22e982f7aa2aff62df)
+$ idtrack verify graph_sus_scrofa_assembly111_min56_max116.npz
+format and record: ok (sus_scrofa, releases 56 to 116)
+content digest: ok (09d6124037ca8b84f68666980bf873302c7b0c44548c03d646c55e50c729d4fe)
 verified
 ```
 
-To build a file again, from Ensembl's public files (section 10.4 gives each build's time, memory and tables): `pip install idtrack==0.1.3`, then `idtrack build <organism> 115 --repository <folder>` (with `IDTRACK_ENSEMBL_ACCESS=https` where Ensembl's MySQL ports are closed). The file it writes records its own build date, so its bytes and SHA-256 are its own, but `idtrack info` and `idtrack verify` must give the content digest of the table above; another digest is another graph.
+To build a file again, from Ensembl's public files (section 10.4 gives each build's time, memory and tables): `pip install idtrack==0.2.0`, then `idtrack build <organism> 116 --repository <folder>` (with `IDTRACK_ENSEMBL_ACCESS=https` where Ensembl's MySQL ports are closed). The file it writes records its own build date, so its bytes and SHA-256 are its own, but `idtrack info` and `idtrack verify` must give the content digest of the table above; another digest is another graph.
 
 **A release of graphs**, in this order, each step with its check:
 
-1. **The graph files.** Each organism's graph is built by the IDTrack the api pins (above) and named as IDTrack names it. Check: `idtrack verify <file>` ends with `verified` and gives the content digest the benchmarks measured.
-2. **The crosswalk files.** For each organism served, IDTrack's `tools/make_crosswalks.py`, from a checkout of IDTrack at the pinned commit, writes the release's whole tables from that organism's graph file: `--pairs consecutive`, `--all-ids-pairs` with the pairs IDTrack's `tools/README.md` names ("A release's crosswalks"), `--formats tsv,parquet`, `--out <folder>`. Every file and each `crosswalk_<organism>_manifest.json` are uploaded beside the graph files, into the folder `IDTRACK_WEB_GRAPHS_URL` names, and the store is published with `--crosswalks <folder>` (below, and 10.4). Check: publishing lists each organism's `<sha256>.crosswalks.json` as `written` or `kept` and refuses nothing; `GET /api/v1/version` gives each graph's `crosswalks` with a `download` address for every file; and the files fetched from those addresses pass `sha256sum -c` against the list the Build tab copies (`SHA256SUMS`).
-3. **The release's assets.** The graph files with their `SHA256SUMS` beside them, and the same sums in `deploy/graphs.sha256` of the tag. Check: `sha256sum -c deploy/graphs.sha256` in a checkout of the tag, with the files fetched from the release, gives `OK` for each.
-4. **The store.** Published from the release's files (below; on the machine, 10.4). Check: `idtrack-web check-data` prints each graph with its lineages file and its crosswalk manifest, and exits 0.
+1. **The graph files.** Each organism's graph is built by the IDTrack the api pins (above), named as IDTrack names it and attached to IDTrack's release (IDTrack's `SETUP.md`, Release). Check: `idtrack verify <file>` ends with `verified` and gives the content digest the benchmarks measured.
+2. **The crosswalk files.** For each organism served, IDTrack's `tools/make_crosswalks.py`, from a checkout of IDTrack at the pinned commit, writes the release's whole tables from that organism's graph file: `--pairs consecutive`, `--all-ids-pairs` with the pairs IDTrack's `tools/README.md` names ("A release's crosswalks"), `--formats tsv,parquet`, `--out <folder>`. Every file and each `crosswalk_<organism>_manifest.json` are attached to IDTrack's release beside the graph files, the folder `IDTRACK_WEB_GRAPHS_URL` names, and the store is published with `--crosswalks <folder>` (below, and 10.4). Check: publishing lists each organism's `<sha256>.crosswalks.json` as `written` or `kept` and refuses nothing; `GET /api/v1/version` gives each graph's `crosswalks` with a `download` address for every file; and the files fetched from those addresses pass `sha256sum -c` against the list the Build tab copies (`SHA256SUMS`).
+3. **The sums in this repository.** The sums of the graph files this web app serves, as `SHA256SUMS` of IDTrack's release gives them, in `deploy/graphs.sha256` of this repository's tag; each file's address there is the one IDTrack's catalogue gives it (`api/tests/test_deploy.py` checks both against the pinned IDTrack's catalogue). Check: `sha256sum -c deploy/graphs.sha256` in a checkout of the tag, with the files fetched from IDTrack's release, gives `OK` for each.
+4. **The store.** Published from the release's files and their crosswalk files (below; on the machine, 10.4). Check: `idtrack-web check-data` prints each graph with its lineages file and its crosswalk manifest, and exits 0.
 
 **Publish a release** (one graph per organism; each file is loaded with IDTrack first, so a file that is not a graph of this IDTrack's format is refused):
 
@@ -318,7 +318,7 @@ The master loads every graph once and forks the workers, which share its memory 
 
 The first place IDTrack's web app runs: a production virtual machine at Helmholtz (16 GB, 8 vCPU, a 50 GB disk, Ubuntu 26.04 LTS), its security updates automatic with reboots in a weekly window (Thursday night), about 10 GB of disk a month to grow into, no backup, reached from outside by https only. Docker Engine runs the image and Caddy (`deploy/compose.yaml` and the overrides of `deploy/vm/`); the graphs are a folder store on its disk (R2, section 7, works as well). Sections 11 (the Hetzner node) and 12 (without containers) are the alternatives.
 
-The release deployed is `v0.1.3`, whose tag holds this section's files (`api/tests/test_deploy.py` checks it). Every command was run as written on Ubuntu 26.04.1 LTS (the cloud image of 2026-11-08, kernel 7.0.0-43) in a virtual machine of this size under KVM, by an administrator with `sudo`, from a clone of the release's tree in place of GitHub's; the outputs are what it printed. What could not be run there is said where it applies and listed in 10.12.
+Every command names the release it deploys, `v0.2.0`, the version of `api/pyproject.toml`, whose tag holds this section's files (`api/tests/test_deploy.py` checks both). The commands and the files of `deploy/` were rehearsed on Ubuntu 26.04.1 LTS (the cloud image of 2026-11-08, kernel 7.0.0-43) in a virtual machine of this size under KVM, by an administrator with `sudo`, from a clone of the release's tree in place of GitHub's, on the web app's version 0.1.3; an output shown is what that rehearsal printed where it does not depend on the release (the machine's own programs, the host's files of `deploy/vm/`, which this release keeps), and else a run of this release on a node of a shared compute cluster, which says so. What depends on the machine and the release together (the image's size and build time, the times of a start, a publication, a reboot or an update on the machine, the server's footprint the daily check reads) is measured at the deployment of each release and not stated here. What could not be run there is said where it applies and listed in 10.12.
 
 ### 10.1 What to ask the machine's administrators
 
@@ -342,7 +342,7 @@ Docker's repository carries Ubuntu 26.04 ("resolute"; [Docker's instructions](ht
 - curl run with `sudo` (the key of Docker's repository below, the graph files of 10.4): `sudo env https_proxy=<proxy> curl ...`;
 - git, for the clone of 10.3 and the fetch of 10.11, once git is installed: `sudo git config --system http.proxy <proxy>`;
 - Docker's pulls: `"proxies": {"http-proxy": "<proxy>", "https-proxy": "<proxy>"}` in `/etc/docker/daemon.json` after 10.3's `install_host.sh docker`, which keeps it, then `sudo systemctl restart docker`;
-- the image's build (10.3) and the weekly refresh (10.8): `HTTPS_PROXY=<proxy>`, `HTTP_PROXY=<proxy>` and `NO_PROXY=localhost` in `/etc/idtrack-web/proxy.env`, which the refresh reads, and the build by hand as `sudo env $(cat /etc/idtrack-web/proxy.env) deploy/build_image.sh 0.1.3 docker`;
+- the image's build (10.3) and the weekly refresh (10.8): `HTTPS_PROXY=<proxy>`, `HTTP_PROXY=<proxy>` and `NO_PROXY=localhost` in `/etc/idtrack-web/proxy.env`, which the refresh reads, and the build by hand as `sudo env $(cat /etc/idtrack-web/proxy.env) deploy/build_image.sh 0.2.0 docker`;
 - a graph's build (10.4): `-e HTTPS_PROXY=<proxy> -e https_proxy=<proxy>` on its `docker run` (Docker's proxies serve its pulls, not a container's requests);
 - Caddy is given no proxy: behind one, Let's Encrypt (way (a) of 10.5) cannot be reached; take way (b) or (c).
 
@@ -374,7 +374,7 @@ Docker starts at boot, and with it every container whose restart policy says so 
 
 ```console
 $ sudo git clone https://github.com/theislab/idtrack-web.git /opt/idtrack-web
-$ cd /opt/idtrack-web && sudo git checkout v0.1.3
+$ cd /opt/idtrack-web && sudo git checkout v0.2.0
 $ sudo deploy/vm/install_host.sh docker
 /etc/docker/daemon.json: set live-restore, log-driver, log-opts
 installed /etc/systemd/journald.conf.d/idtrack-web.conf
@@ -382,44 +382,47 @@ installed /etc/docker/daemon.json
 install_host: docker installed
 $ sudo docker info --format 'live-restore={{.LiveRestoreEnabled}} log-driver={{.LoggingDriver}}'
 live-restore=true log-driver=json-file
-$ sudo deploy/build_image.sh 0.1.3 docker
+$ sudo deploy/build_image.sh 0.2.0 docker
 ...
-#25 naming to docker.io/library/idtrack-web:0.1.3 done
+#25 naming to docker.io/library/idtrack-web:0.2.0 done
 $ sudo docker images idtrack-web
 IMAGE               ID             DISK USAGE   CONTENT SIZE   EXTRA
-idtrack-web:0.1.3   3534ce4a7b38        538MB          128MB
+idtrack-web:0.2.0   <id>           <size>       <size>
 ```
 
-`deploy/vm/install_host.sh` installs every file the machine runs outside the containers, in four parts: `docker` here, `site` (10.4), `updates` (10.8), `check` (10.10), all four at each update (10.11); `--check` compares them with the checkout, as the daily check does. `docker` bounds the system journal (10.9) and sets, keeping every other key the machine has, three keys of `/etc/docker/daemon.json`: `live-restore` (measured: `systemctl restart docker` took 1.2 s, no container restarted, 4 health checks in a row failed of one every 0.2 s through Caddy) and a bound on every container's log (five files of 20 MB). The build took 73 s; its context holds no secret (`.dockerignore`), and the api's stage copies the api alone. Where the build's hosts are closed (10.1), build elsewhere and copy: `docker save idtrack-web:0.1.3 | gzip | ssh <machine> 'gunzip | sudo docker load'`.
+`deploy/vm/install_host.sh` installs every file the machine runs outside the containers, in four parts: `docker` here, `site` (10.4), `updates` (10.8), `check` (10.10), all four at each update (10.11); `--check` compares them with the checkout, as the daily check does. `docker` bounds the system journal (10.9) and sets, keeping every other key the machine has, three keys of `/etc/docker/daemon.json`: `live-restore` (measured: `systemctl restart docker` took 1.2 s, no container restarted, 4 health checks in a row failed of one every 0.2 s through Caddy) and a bound on every container's log (five files of 20 MB). The build's time and the image's size are measured at the deployment (`sudo docker images idtrack-web`; the disk they take, 10.9); its context holds no secret (`.dockerignore`), and the api's stage copies the api alone. Where the build's hosts are closed (10.1), build elsewhere and copy: `docker save idtrack-web:0.2.0 | gzip | ssh <machine> 'gunzip | sudo docker load'`.
 
 - **Other address ranges** (10.1): `"default-address-pools": [{"base": "<range>/16", "size": 24}]` in `/etc/docker/daemon.json`, then `sudo systemctl restart docker`; the compose network's in `deploy/.env` (`IDTRACK_WEB_SUBNET`, `IDTRACK_WEB_SUBNET6`). Rehearsed with a pool of `10.213.0.0/16` set before `install_host.sh`: it was kept, and Docker's bridge took `10.213.0.0/24`.
 - **Behind an outbound proxy** (10.1): Docker's pulls, the build and the refresh are given it as 10.2 says.
 
 ### 10.4 The graphs and the configuration
 
-The graphs are published into a folder store on the machine, from the graph files of the release: its assets on GitHub, each checked against `deploy/graphs.sha256`, the release's sums in its own tag, so that a file is checked against the release checked out and not against a list fetched beside it (the daily check compares the files the server runs with it too, 10.10):
+The graphs are published into a folder store on the machine, from the graph files of IDTrack's release that the api pins (section 3): the assets of IDTrack's release `v0.2.0` on GitHub, the addresses IDTrack's catalogue gives them (`idtrack fetch`), each checked against `deploy/graphs.sha256`, the sums of the files this release serves in its own tag, so that a file is checked against the release checked out and not against a list fetched beside it (the daily check compares the files the server runs with it too, 10.10). The same release carries each organism's crosswalk files (section 7), fetched beside the graphs by the names its crosswalk manifest lists:
 
 ```console
 $ sudo install -d -m 755 /srv/idtrack-web/store /srv/idtrack-web/incoming && cd /srv/idtrack-web/incoming
-$ u=https://github.com/theislab/idtrack-web/releases/download/v0.1.3
+$ u=https://github.com/theislab/idtrack/releases/download/v0.2.0
 $ for f in $(awk '{print $2}' /opt/idtrack-web/deploy/graphs.sha256); do sudo curl -fsSLO "$u/$f"; done
 $ sha256sum -c /opt/idtrack-web/deploy/graphs.sha256
-graph_homo_sapiens_assembly38_min48_max115.npz: OK
+graph_homo_sapiens_assembly38_min48_max116.npz: OK
 ...
-graph_sus_scrofa_assembly111_min56_max115.npz: OK
+graph_sus_scrofa_assembly111_min56_max116.npz: OK
+$ for o in $(awk '{print $2}' /opt/idtrack-web/deploy/graphs.sha256 | sed -E 's/^graph_(.+)_assembly.*/\1/'); do sudo curl -fsSLO "$u/crosswalk_${o}_manifest.json"; done
+$ for f in $(python3 -c "import glob, json; print(' '.join(e['file'] for m in sorted(glob.glob('crosswalk_*_manifest.json')) for e in json.load(open(m))['files']))"); do sudo curl -fsSLO "$u/$f"; done
 $ sudo docker run --rm --user 0:0 -v /srv/idtrack-web/incoming:/incoming:ro -v /srv/idtrack-web/store:/srv/store \
-    idtrack-web:0.1.3 publish --directory /srv/store $(printf -- '--graph /incoming/%s ' graph_*.npz)
+    idtrack-web:0.2.0 publish --directory /srv/store --crosswalks /incoming $(printf -- '--graph /incoming/%s ' graph_*.npz)
 {
   "target": "folder /srv/store",
   "done": {
-    "idtrack/6/homo_sapiens/7d3094b04f39e9d4f1235b459cd386e092df7f28fb2f8e019dd9733a1a927b03.npz": "copied",
-    "idtrack/6/homo_sapiens/9d86f7f6ec4a39fca96c296e5e475bcf4d26466b7a1203f8b093c19489137a0f.lineages.json": "written",
+    "idtrack/7/homo_sapiens/9caa0292304ba0d0af0a7ab54f6632d9e6be545bcdc15aa78aef31d9ff8b4395.npz": "copied",
+    "idtrack/7/homo_sapiens/22709b329201ba3901bdf1b6518613cd575ec41529d832e45d26ac9702a13587.lineages.json": "written",
+    "idtrack/7/homo_sapiens/fa9f78f3f17a72a61b9161deba677bf7f8ef42ab32e9cbf06673f4647f0e06f8.crosswalks.json": "written",
     ...
 $ sudo du -sh /srv/idtrack-web/store
-357M	/srv/idtrack-web/store
+497M	/srv/idtrack-web/store
 ```
 
-It took 78 s for the five graphs: each is loaded and checked by IDTrack, and the lineages of its gene ids are written beside it (section 7). Where the release attaches crosswalk files beside its graphs (IDTrack 0.2.0 on), fetch them into `incoming/` too (every `crosswalk_<organism>_*` of the organisms served, the manifests among them) and add `--crosswalks /incoming` to the `publish` command: each graph's crosswalk manifest is checked against the graph and against every file it lists, and stored beside the graph (section 7); the files stay where the release publishes them, the folder `IDTRACK_WEB_GRAPHS_URL` names. The store is written readable by every user, as the server (uid 10001) reads it; publishing as the image's own user cannot read files of mode 600 (`PermissionError`). `incoming/` may be emptied once published: the store holds each graph whole, and publishing again reads it there (10.11). Where GitHub's assets cannot be reached (10.1), fetch the files on another machine and copy them into `incoming/`; the same check holds. For R2: section 7, and `IDTRACK_WEB_SOURCE=s3`.
+Each graph is loaded and checked by IDTrack, and the lineages of its gene ids are written beside it; each graph's crosswalk manifest is checked against the graph and against every file it lists (600 files for the five), and stored beside the graph (section 7); the files themselves stay where the release publishes them, the folder `IDTRACK_WEB_GRAPHS_URL` names. The output above is of this release's api and IDTrack publishing the release's files on a node of a shared compute cluster (83 s for the five, their crosswalk files checked); the time on the machine is measured at the deployment. The store is written readable by every user, as the server (uid 10001) reads it; publishing as the image's own user cannot read files of mode 600 (`PermissionError`). `incoming/` may be emptied once published: the store holds each graph whole, and publishing again reads it there (10.11). Where GitHub's assets cannot be reached (10.1), fetch the files on another machine and copy them into `incoming/`; the same check holds. For R2: section 7, and `IDTRACK_WEB_SOURCE=s3`.
 
 Two files hold the configuration, on the machine only (`.gitignore` keeps them out of git) and readable by root only:
 
@@ -434,16 +437,16 @@ idtrack-web.env:IDTRACK_WEB_DIRECTORY=/srv/store
 idtrack-web.env:IDTRACK_WEB_WORKERS=3
 idtrack-web.env:IDTRACK_WEB_GRAPH_CACHE_ENTRIES=20000
 idtrack-web.env:IDTRACK_WEB_WORKER_MAX_REQUESTS=150000
-idtrack-web.env:IDTRACK_WEB_GRAPHS_URL=https://github.com/theislab/idtrack-web/releases/download/v0.1.3/
+idtrack-web.env:IDTRACK_WEB_GRAPHS_URL=https://github.com/theislab/idtrack/releases/download/v0.2.0/
 idtrack-web.env:IDTRACK_WEB_ANALYTICS_ID=G-FYKLWNJBVK
-.env:IDTRACK_WEB_IMAGE=idtrack-web:0.1.3
+.env:IDTRACK_WEB_IMAGE=idtrack-web:0.2.0
 .env:IDTRACK_WEB_DOMAIN=<domain>
 .env:IDTRACK_WEB_STORE=/srv/idtrack-web/store
 .env:COMPOSE_FILE=compose.yaml:vm/compose.vm.yaml:vm/compose.institute-cert.yaml
 .env:IDTRACK_WEB_TLS_DIR=/etc/idtrack-web/tls
 ```
 
-`deploy/vm/idtrack-web.env.example` is this machine's: the store mounted at `/srv/store`, three workers and the bound of their caches (10.7), the address of the release's graph files (the Build tab's download) and the analytics id; every other setting keeps its default (`deploy/idtrack-web.env.example` lists them, section 6 explains them). Compose reads `deploy/.env` by itself (the image, the domain, the store, and in `COMPOSE_FILE` the overrides of `deploy/vm/`), so every command is the same short one, run from `deploy/`. `compose.yaml` bounds the api at 12 GiB (`IDTRACK_WEB_API_MEMORY` of `.env`) and Caddy at 1 GiB (10.7), and `vm/compose.vm.yaml` gives Caddy the maintenance page; each way to the certificate (10.5) tells the api which it is (`https_route` of `/api/v1/version`, which the privacy page reads). Without IPv6, add `:vm/compose.ipv4-only.yaml` to `COMPOSE_FILE`.
+`deploy/vm/idtrack-web.env.example` is this machine's: the store mounted at `/srv/store`, three workers and the bound of their caches (10.7), the address of the graph files and crosswalk files of IDTrack's release (the Build tab's downloads) and the analytics id; every other setting keeps its default (`deploy/idtrack-web.env.example` lists them, section 6 explains them). Compose reads `deploy/.env` by itself (the image, the domain, the store, and in `COMPOSE_FILE` the overrides of `deploy/vm/`), so every command is the same short one, run from `deploy/`. `compose.yaml` bounds the api at 12 GiB (`IDTRACK_WEB_API_MEMORY` of `.env`) and Caddy at 1 GiB (10.7), and `vm/compose.vm.yaml` gives Caddy the maintenance page; each way to the certificate (10.5) tells the api which it is (`https_route` of `/api/v1/version`, which the privacy page reads). Without IPv6, add `:vm/compose.ipv4-only.yaml` to `COMPOSE_FILE`.
 
 Then the maintenance page, its links to IDTrack's documentation at `IDTRACK_WEB_DOCS_URL` of `idtrack-web.env` (run it again when that setting changes):
 
@@ -453,22 +456,22 @@ $ cd /opt/idtrack-web && sudo deploy/vm/install_host.sh site
 install_host: site installed
 ```
 
-**Building a graph instead of downloading it.** Where the release's files cannot be had at all, the image's IDTrack builds each graph from Ensembl's public files over https (`ftp.ensembl.org`, `rest.ensembl.org`); the checkout of 10.3 is needed either way. A built graph is the release's graph (its content digest) in a file of its own bytes (the file records the build's date), so the daily check names it as a file the release does not hold until the release's file replaces it (10.10). What one build takes, from tables already on disk, by IDTrack's measures (its documentation, "Performance"):
+**Building a graph instead of downloading it.** Where the release's files cannot be had at all, the image's IDTrack builds each graph from Ensembl's public files over https (`ftp.ensembl.org`, `rest.ensembl.org`); the checkout of 10.3 is needed either way. A built graph is the release's graph (its content digest) in a file of its own bytes (the file records the build's date), so the daily check names it as a file the release does not hold until the release's file replaces it (10.10). What one build of IDTrack 0.2.0 takes from Ensembl's tables already on disk, measured on a node of a shared compute cluster on two cores (IDTrack's documentation, "Performance"):
 
 | Graph | Time | Peak memory | Ensembl's tables on disk |
 | --- | --- | --- | --- |
-| Human | 2 h 16 to 2 h 35 | 6.8 to 9.6 GB | at most 9.1 GB |
-| Mouse | 40 to 60 min | 4.6 to 5.5 GB | at most 3.2 GB |
-| Pig | 13 to 20 min | 1.8 to 2.6 GB | at most 1.1 GB |
-| Rhesus macaque | 14 to 23 min | 1.7 to 2.4 GB | at most 1.3 GB |
-| Crab-eating macaque | 8 to 10 min | 1.1 to 1.7 GB | 0.24 GB |
+| Human | 3 h 26 min | 17.1 GB | 9.8 GB |
+| Mouse | 1 h 35 min | 11.5 GB | 3.3 GB |
+| Pig | 31 min | 3.7 GB | 1.2 GB |
+| Rhesus macaque | 29 min | 3.5 GB | 1.3 GB |
+| Crab-eating macaque | 12 min | 1.9 GB | 0.42 GB |
 
-The download of the tables comes on top: the cynomolgus graph took 670 s here from nothing, with the content digest of the served graph. One graph is built at a time, its container bounded at 11 GB (the human build's peak and room to spare), and never beside the api: 16 GB hold the api's 12 GiB or a build, not both, so a running api is stopped first (`sudo docker compose stop api` in `deploy/`; the maintenance page meanwhile) and started again once the graphs are published (`sudo docker compose up -d`). The tables (up to 15 GB for the five) are removed once the graph is moved; a later build fetches them again:
+The download of the tables comes on top, at the speed of the machine's network (measured at the deployment). The human graph's build needs more memory than this machine has: build it on a machine of at least 20 GB (`pip install idtrack==0.2.0`, then `idtrack build homo_sapiens 116 --repository <folder>`) and copy the file into `incoming/`. The others are built one at a time, the container bounded at 13 GB (the mouse build's peak and room to spare), and never beside the api: 16 GB hold the api's 12 GiB or a build, not both, so a running api is stopped first (`sudo docker compose stop api` in `deploy/`; the maintenance page meanwhile) and started again once the graphs are published (`sudo docker compose up -d`). The tables (at most 3.3 GB at once, the mouse's) are removed once the graph is moved; a later build fetches them again:
 
 ```console
 $ sudo install -d -m 755 /srv/idtrack-web/build
-$ sudo docker run --rm --user 0:0 --memory 11g --memory-swap 11g -e IDTRACK_ENSEMBL_ACCESS=https \
-    -v /srv/idtrack-web/build:/build --entrypoint idtrack idtrack-web:0.1.3 build macaca_fascicularis 115 --repository /build
+$ sudo docker run --rm --user 0:0 --memory 13g --memory-swap 13g -e IDTRACK_ENSEMBL_ACCESS=https \
+    -v /srv/idtrack-web/build:/build --entrypoint idtrack idtrack-web:0.2.0 build macaca_fascicularis 116 --repository /build
 $ sudo mv /srv/idtrack-web/build/graph_*.npz /srv/idtrack-web/incoming/      # then publish as above
 $ sudo rm -r /srv/idtrack-web/build
 ```
@@ -512,7 +515,7 @@ $ curl -sI http://<domain>/ | head -n 1
 HTTP/1.1 308 Permanent Redirect
 ```
 
-`up -d` returns once the api is healthy (Caddy waits for it): on the first `up -d`, which also fetches Caddy's image, it returned after 139 s; the container's check, every 5 s until the api is ready (`start_interval`), sees it within 5 s. Neither container runs as root (the api as `idtrack-web`, uid 10001; Caddy, what the internet talks to, as uid 10002, whose volumes the one-off `caddy-volumes` gives it before each start), and both run with a read-only root file system, no new privileges and no capability (`deploy/compose.yaml`).
+`up -d` returns once the api is healthy (Caddy waits for it), after the api's start (section 9: 95 s for the five graphs with three workers on a node of a shared compute cluster; the time on the machine, with the first fetch of Caddy's image, is measured at the deployment); the container's check, every 5 s until the api is ready (`start_interval`), sees it within 5 s. Neither container runs as root (the api as `idtrack-web`, uid 10001; Caddy, what the internet talks to, as uid 10002, whose volumes the one-off `caddy-volumes` gives it before each start), and both run with a read-only root file system, no new privileges and no capability (`deploy/compose.yaml`).
 
 Where the domain has an `AAAA` record, check that an IPv6 visitor reaches the api as itself (the compose network holds IPv6, so Caddy sees the visitor's own address, and its allowances are those of its `/64`). From a machine with IPv6:
 
@@ -599,7 +602,7 @@ Each file holds the conversions a second, their p50 / p95 / p99, the batches' p5
 
 ### 10.8 Reboots, updates and the images' refresh
 
-The service comes back by itself after every reboot: Docker starts at boot, and both containers restart `unless-stopped` (an administrator's `docker compose stop` or `down`). Measured: after the reboot window's own reboot, SSH answered after 14.7 s and the site after 196.5 s (the machine boots in 9.7 s; the rest is the api loading the graphs, Caddy answering `503` meanwhile).
+The service comes back by itself after every reboot: Docker starts at boot, and both containers restart `unless-stopped` (an administrator's `docker compose stop` or `down`). After a reboot SSH answers first and the site once the api has loaded the graphs, Caddy answering `503` (the maintenance page) meanwhile; the time is measured at the deployment (rehearsed: the machine booted in 9.7 s, and SSH answered after 14.7 s).
 
 Security updates in the night, the weekly window for the reboot they may need, and the weekly refresh of the two images (with `IDTRACK_WEB_UPDATES=institute` in `deploy/.env`, the refresh alone):
 
@@ -624,25 +627,25 @@ $ sudo systemctl start idtrack-web-refresh.service    # once now, likewise
 
 Ubuntu's `unattended-upgrades` installs Ubuntu's security updates and, with `52idtrack-web-unattended-upgrades`, Docker's; it never reboots. Its timer runs at 06:00 UTC, 08:00 in Berlin's summer; `apt-daily-upgrade.conf` moves it to 04:30 to 05:00 Berlin time all year, after the Thursday refresh and reboot window, before the daily check. An update that needs a reboot writes `/run/reboot-required`, and `reboot-if-required.timer` reboots on Thursday between 03:00 and 03:30 Berlin time if and only if that file is there. Rehearsed: `sudo unattended-upgrade -v` installed the 42 packages then pending in 117 s, a new kernel and the C library among them; the window's service rebooted into the new kernel (7.0.0-44); with no reboot pending it does nothing.
 
-What faces the internet is in the two images, which the machine's updates do not reach: Caddy (with Go and its TLS) and the api's base (Debian 13 and Python 3.14, with OpenSSL and the C library). `deploy/vm/refresh_images.sh`, on Thursday night between 02:00 and 02:30 Berlin time, pulls Caddy's newest 2.11 release, builds the api's image again from the checked-out release on the newest base (`--pull`), and recreates only a container whose image changed (when nothing changed: 3 to 4 s, nothing recreated; when the api's changed, about 2.5 minutes of the maintenance page within the window). It first tags the images the containers run as `idtrack-web:<version>-previous` and `caddy:2.11-previous`; if the new ones are not healthy within 400 s, it starts those again and fails, which raises the alert of 10.10. Rehearsed with an api image whose command exits 1: the previous images ran healthy again 143 s after the refresh began (the maintenance page meanwhile, until Caddy's next check of the api), and the alert named it; the way back by hand (10.12) gave the site back in 157 s. It refuses to build when the checkout is not the release `deploy/.env` runs. The packages of the api's environment are those of the release's lock file: their fixes come with a new version (10.11).
+What faces the internet is in the two images, which the machine's updates do not reach: Caddy (with Go and its TLS) and the api's base (Debian 13 and Python 3.14, with OpenSSL and the C library). `deploy/vm/refresh_images.sh`, on Thursday night between 02:00 and 02:30 Berlin time, pulls Caddy's newest 2.11 release, builds the api's image again from the checked-out release on the newest base (`--pull`), and recreates only a container whose image changed (when nothing changed: 3 to 4 s, nothing recreated; when the api's changed, the maintenance page for the api's start, within the window). It first tags the images the containers run as `idtrack-web:<version>-previous` and `caddy:2.11-previous`; if the new ones are not healthy within 400 s, it starts those again and fails, which raises the alert of 10.10. Rehearsed with an api image whose command exits 1: the previous images ran healthy again (the maintenance page meanwhile, until Caddy's next check of the api), and the alert named it; so did the way back by hand (10.12). It refuses to build when the checkout is not the release `deploy/.env` runs. The packages of the api's environment are those of the release's lock file: their fixes come with a new version (10.11).
 
 ### 10.9 Disk
 
-The 50 GB disk is far from full, and every part that grows is bounded, so the 10 GB the machine allows each month are not used: once every bound is reached (in a few weeks), the service holds at most about 11 GB and grows no further. Measured on the machine: the fresh system used 2.3 GB of 48 GB, and everything of 10.2 to 10.10 in place 5.9 GB (2.07 GB of it Docker's build cache).
+The 50 GB disk is far from full, and every part that grows is bounded, so the 10 GB the machine allows each month are not used: once every bound is reached (in a few weeks), the service grows no further. Rehearsed: the fresh system used 2.3 GB of 48 GB. The images and Docker's build cache depend on the release and are measured at the deployment (`sudo docker system df`).
 
 | What | Measured | Bound |
 | --- | --- | --- |
 | The system, Docker Engine and its packages | 2.7 GB (0.4 GB of it Ubuntu's downloaded packages, `/var/cache/apt`) | Ubuntu's packages cleaned weekly (`AutocleanInterval`), old kernels removed (`Remove-Unused-Kernel-Packages`) |
-| The graph store, `/srv/idtrack-web/store` | 357 MB for the five graphs and their lineages files | A release of graphs adds about 0.36 GB (nothing is ever replaced); `sudo python3 deploy/prune_store.py /srv/idtrack-web/store` lists what the two newest releases do not name (a release is its set of graph files, so publishing it again is not a new one), `--delete` removes it: 0.72 GB |
-| The images | 538 MB (the api's), 92 MB (Caddy's) | Each with the one it replaced at the last refresh (`-previous`, the way back); an update removes the version before's (10.11): 1.3 GB, 1.8 GB while an update runs |
-| Docker's build cache | 2.07 GB after the first build | What the builds of the last ten days used (`docker builder prune -f --filter until=240h`, after each update and each refresh): the cache of two builds, about 3.2 GB |
+| The graph store, `/srv/idtrack-web/store` | 520 MB for the five graphs of release 116, their lineages files and crosswalk manifests (section 7; the files of 10.4 published on a node of a compute cluster) | A release of graphs adds about 0.52 GB (nothing is ever replaced); `sudo python3 deploy/prune_store.py /srv/idtrack-web/store` lists what the two newest releases do not name (a release is its set of graph files, so publishing it again is not a new one), `--delete` removes it: about 1.04 GB |
+| The images | the api's and Caddy's, measured at the deployment (`sudo docker images`) | Each with the one it replaced at the last refresh (`-previous`, the way back); an update removes the version before's (10.11): four images, six while an update runs |
+| Docker's build cache | measured at the deployment, after the first build (`sudo docker system df`) | What the builds of the last ten days used (`docker builder prune -f --filter until=240h`, after each update and each refresh): the cache of two builds |
 | Caddy's access and error logs | 2.1 KB per request (one line per request, its headers included) | A file a day in Caddy's volume (`/data/logs`), rolled at 100 MB, six earlier files kept, compressed with gzip: a line is deleted at most seven days after it was written, as the site's privacy page says; at most 0.7 GB for each of the two logs |
 | The containers' logs | 200 bytes per request in the api's log (without the client's address); Caddy's own messages | Five files of 20 MB per container (`deploy/compose.yaml`, `logging`; and for every container, `deploy/vm/docker-daemon.json`): 200 MB in all, about 500,000 requests of the api's log |
 | The system journal | 16 MB | 1 GB, at least 5 GB left free, 3 months (`deploy/vm/journald.conf`, installed in 10.3); 4 GB without it |
 | Caddy's certificates and state | 72 KB | |
-| A graph's build, `/srv/idtrack-web/build` (10.4, only where the release's files cannot be had) | Ensembl's tables while it runs: up to 15 GB for the five graphs | Removed once its graph is moved: 0 after |
+| A graph's build, `/srv/idtrack-web/build` (10.4, only where the release's files cannot be had) | Ensembl's tables while it runs: at most 3.3 GB (the mouse's; the human graph is built on a larger machine) | Removed once its graph is moved: 0 after |
 
-The worst case, every bound reached at once: the system 2.7 GB, the images 1.8 GB, the build cache 3.2 GB, the store of two releases 0.72 GB, Caddy's logs 1.4 GB, the containers' logs 0.2 GB, the journal 1 GB: about 11 GB of the 48 GB, with 37 GB free (22 GB while graphs are built, 10.4).
+The worst case, every bound reached at once: the system 2.7 GB, the store of two releases 1.04 GB, Caddy's logs 1.4 GB, the containers' logs 0.2 GB, the journal 1 GB: about 6.3 GB of the 48 GB, and the images and the build cache of two builds beside them (measured at the deployment); a graph's build adds at most 3.3 GB while it runs (10.4).
 
 **No backup: what lives only on this machine.** All of it can be made again from this section, but for:
 
@@ -653,7 +656,7 @@ The worst case, every bound reached at once: the system 2.7 GB, the images 1.8 G
 
 ### 10.10 The daily check and its alert
 
-`deploy/vm/check.sh` reads the service, its workers and memory, the disk, the updates, the images' refresh, the host's files, the certificate, Caddy's logs and `security.txt`, and ends with `check: ok`, or with each problem and exit status 1: the api not healthy; a worker ended in the last 24 hours (only the memory bound or a crash ends one: `workers_exited`, `last_worker_exit_at` of `/api/v1/status`); the server at 90 % of its memory bound (10.7's two hours of load ended at 78 %); a graph file the server runs that `deploy/graphs.sha256` does not name (10.4); a stop by the kernel at a memory bound in the last 24 hours, across a reboot; the disk 80 % full; a timer or Docker not enabled; no completed run of the security updates for three days; a reboot pending for more than eight days; a host file that is not the checkout's (`install_host.sh --check`); a container on an older image than its tag names; images not refreshed for 30 days; a certificate within 14 days of its end; a log file of Caddy older than seven days, or a line of Caddy's own log naming a client; a `security.txt` not served or expiring within 30 days (each build writes one a year ahead: a site not updated for eleven months needs a new version, 10.11). `idtrack-web-check.timer` runs it at 08:00 Berlin time; when it or the weekly refresh fails, `idtrack-web-alert@.service` (`deploy/vm/alert.sh`) writes the problems to the journal at priority `err`, to a notice every administrator sees at login until a check passes, and to `IDTRACK_WEB_ALERT_EMAIL` of `deploy/.env` where the machine can send mail (10.1).
+`deploy/vm/check.sh` reads the service, its workers and memory, the disk, the updates, the images' refresh, the host's files, the certificate, Caddy's logs and `security.txt`, and ends with `check: ok`, or with each problem and exit status 1: the api not healthy; a worker ended in the last 24 hours (only the memory bound or a crash ends one: `workers_exited`, `last_worker_exit_at` of `/api/v1/status`); the server at 90 % of its memory bound (10.7's two hours of load peaked at 79 %); a graph file the server runs that `deploy/graphs.sha256` does not name (10.4); a stop by the kernel at a memory bound in the last 24 hours, across a reboot; the disk 80 % full; a timer or Docker not enabled; no completed run of the security updates for three days; a reboot pending for more than eight days; a host file that is not the checkout's (`install_host.sh --check`); a container on an older image than its tag names; images not refreshed for 30 days; a certificate within 14 days of its end; a log file of Caddy older than seven days, or a line of Caddy's own log naming a client; a `security.txt` not served or expiring within 30 days (each build writes one a year ahead: a site not updated for eleven months needs a new version, 10.11). `idtrack-web-check.timer` runs it at 08:00 Berlin time; when it or the weekly refresh fails, `idtrack-web-alert@.service` (`deploy/vm/alert.sh`) writes the problems to the journal at priority `err`, to a notice every administrator sees at login until a check passes, and to `IDTRACK_WEB_ALERT_EMAIL` of `deploy/.env` where the machine can send mail (10.1).
 
 ```console
 $ cd /opt/idtrack-web && sudo deploy/vm/install_host.sh check
@@ -661,8 +664,8 @@ $ sudo /opt/idtrack-web/deploy/vm/check.sh
 == machine: 7.0.0-43-generic, up since 2026-11-28 22:09:19
 ...
 == workers and memory
-workers: 3 of 3 alive; 0 ended since the server started (the last: -)
-memory: the server's footprint 5008 MiB of its bound 12288 MiB (0.408)
+workers: 3 of 3 alive; 0 killed since the server started (the last: -); 0 replaced after their requests
+memory: the server's footprint <n> MiB of its bound 12288 MiB (<share>)
 the kernel's stops for want of memory in the last 24 h: 0
 ...
 == updates and reboots
@@ -711,7 +714,7 @@ With the api started again, the check passed and the notice was gone. So were th
   $ sudo docker builder prune -f --filter until=240h
   ```
 
-  The store is published again from the graph files it holds, so that their lineages files and manifest are what the new version reads (a graph published with crosswalk files keeps them only where `--crosswalks` is given again, with the release's crosswalk files fetched into `incoming/` as in 10.4: the store holds their manifest but not the files, which publishing checks again) (a server started on files it does not read refuses them, 10.12; rehearsed: 76 s, the graphs kept and their manifest written anew); a version that reads another graph format publishes its own graphs instead (10.4). The api restarts: about 2.5 minutes of the maintenance page. The weekly refresh builds the release checked out, so the checkout and `IDTRACK_WEB_IMAGE` change together.
+  The store is published again from the graph files it holds, so that their lineages files and manifest are what the new version reads (a graph published with crosswalk files keeps them only where `--crosswalks` is given again, with the release's crosswalk files fetched into `incoming/` as in 10.4: the store holds their manifest but not the files, which publishing checks again) (a server started on files it does not read refuses them, 10.12; rehearsed: the graphs kept and their manifest written anew); a version that reads another graph format publishes its own graphs instead (10.4). The api restarts: the maintenance page for the api's start. The weekly refresh builds the release checked out, so the checkout and `IDTRACK_WEB_IMAGE` change together.
 - **A new release of graphs** comes with a new version of the web app, whose `deploy/graphs.sha256` names its files and whose `api/idtrack_web_api/showcase_data/` holds each graph's showcase searched on it (section 3; without it a graph serves an empty showcase): update as above, with its files fetched, checked and published into the store as in 10.4 in place of publishing the store again; once the server runs it, `deploy/prune_store.py` (10.9) frees what the two newest releases do not name, and the throughput by number of workers is measured on the machine and entered in 10.7 (its steps).
 - **A release's date**: it comes with IDTrack (section 3, "A release IDTrack's table does not date"), so with a new version of the web app that pins it, deployed as above; no graph is built or published for it.
 - **A setting**: edit `idtrack-web.env` or `.env`, then `sudo docker compose up -d` (it recreates what changed); after `IDTRACK_WEB_DOCS_URL`, `sudo deploy/vm/install_host.sh site` first.
@@ -727,7 +730,7 @@ With the api started again, the check passed and the notice was gone. So were th
 | The api's log: `The lineages file of <organism> that the manifest names cannot be used (...)` | The lineages file is missing or damaged: publish the store again (10.11) |
 | `sudo docker compose ps` shows the api `Restarting (2)`; its log: `idtrack/7/<organism>/<sha256>.lineages.json is a lineages file of layout 1; this server reads layout 2, whose values mean something else; publish the graphs again (idtrack-web publish).` | The store was published by an earlier version, whose lineages files mean something else: publish it again with the running version's image (10.11), then `sudo docker compose restart api` |
 | Caddy answers `502`, its log says `cannot assign requested address` | Caddy ran out of local ports for its connections to the api (one per request, each held 60 s by TCP afterwards; measured at 560 requests a second without the remedy): `deploy/compose.yaml` sets `net.ipv4.tcp_tw_reuse` and a wider port range in Caddy's container, and `deploy/systemd/60-idtrack-web.conf` on a machine without containers (section 12) |
-| Caddy answers `503` (its maintenance page) for about 2.5 minutes after a start, an update, a refresh that changed the api's image, or a reboot | The api is loading the graphs (10.7); `sudo docker compose ps` shows `health: starting` |
+| Caddy answers `503` (its maintenance page) for the api's start (section 9) after a start, an update, a refresh that changed the api's image, or a reboot | The api is loading the graphs (section 9); `sudo docker compose ps` shows `health: starting` |
 | A notice at login, `*** idtrack-web on <machine>: idtrack-web-check.service failed at ... ***`, with the problems | The daily check found them (10.10); `sudo journalctl -u idtrack-web-check` gives the whole check; the notice goes once `sudo /opt/idtrack-web/deploy/vm/check.sh` passes |
 | `refresh: deploy/.env runs 'idtrack-web:<version>', but /opt/idtrack-web has '...' checked out` | The checkout and `IDTRACK_WEB_IMAGE` disagree: finish the update (10.11) |
 | The alert: `refresh: the new images did not start, and the site runs on the previous ones again` | A new base or Caddy release gave an image that was not healthy; the previous images run again (10.8). What the new one said: `sudo journalctl -u idtrack-web-refresh`; next week's refresh tries again |
@@ -752,12 +755,12 @@ Not rehearsed: the institute's DNS, firewall and reverse proxy themselves (way (
 2. **The image**, built where the repository is (or in CI) and copied to the node, or built on the node:
 
    ```console
-   $ git checkout v0.1.3 && deploy/build_image.sh 0.1.3 docker          # or podman
+   $ git checkout v0.2.0 && deploy/build_image.sh 0.2.0 docker          # or podman
    ...
-   Successfully tagged localhost/idtrack-web:0.1.3          (podman's words; Docker prints `naming to ...idtrack-web:0.1.3`)
+   Successfully tagged localhost/idtrack-web:0.2.0          (podman's words; Docker prints `naming to ...idtrack-web:0.2.0`)
    ```
-   The image (538 MB on the virtual machine of section 10, 10.3) holds the api and its environment and the built frontend (section 14.8); no graph and no credential. Its default command is `idtrack-web serve`, as user `idtrack-web` (uid 10001), with a health check on `/api/v1/health`.
-3. **Configuration** on the node, never in git: `cp deploy/idtrack-web.env.example deploy/idtrack-web.env`, fill in the R2 read token (or `IDTRACK_WEB_SOURCE=directory` with the store mounted from `IDTRACK_WEB_STORE`); `cp deploy/compose.env.example deploy/.env`, set `IDTRACK_WEB_IMAGE`, `IDTRACK_WEB_DOMAIN` and `COMPOSE_FILE=compose.yaml` (the overrides of `deploy/vm/` are the virtual machine's); `chmod 600 deploy/idtrack-web.env deploy/.env`. Docker's settings of section 10.3 (`deploy/vm/docker-daemon.json`) suit the node as well, and so do the bounds of `compose.yaml` (the api at 12 GiB, its caches at 50,000 entries: 10.7; a node of another size: `IDTRACK_WEB_API_MEMORY` in `deploy/.env`, about three quarters of its memory).
+   The image (its size measured at the deployment, 10.3) holds the api and its environment and the built frontend (section 14.8); no graph and no credential. Its default command is `idtrack-web serve`, as user `idtrack-web` (uid 10001), with a health check on `/api/v1/health`.
+3. **Configuration** on the node, never in git: `cp deploy/idtrack-web.env.example deploy/idtrack-web.env`, fill in the R2 read token (or `IDTRACK_WEB_SOURCE=directory` with the store mounted from `IDTRACK_WEB_STORE`); `cp deploy/compose.env.example deploy/.env`, set `IDTRACK_WEB_IMAGE`, `IDTRACK_WEB_DOMAIN` and `COMPOSE_FILE=compose.yaml` (the overrides of `deploy/vm/` are the virtual machine's); `chmod 600 deploy/idtrack-web.env deploy/.env`. Docker's settings of section 10.3 (`deploy/vm/docker-daemon.json`) suit the node as well, and so do the bounds of `compose.yaml` (the api at 12 GiB, its caches at 20,000 entries and its workers renewed after 150,000 requests: 10.7; a node of another size: `IDTRACK_WEB_API_MEMORY` in `deploy/.env`, about three quarters of its memory).
 4. **Start**:
 
    ```console
@@ -774,18 +777,18 @@ Verified on 2026-11-24 with IDTrack 0.1.0 (a record of that day, not repeated fo
 
 ## 12. Deploy without containers
 
-The server under systemd and Caddy from its own package, on Ubuntu 26.04 (run as written on a fresh machine of section 10's size, as an administrator with `sudo`; 5 to 6 minutes from the first command to the site answering):
+The server under systemd and Caddy from its own package, on Ubuntu 26.04 (rehearsed as written on a fresh machine of section 10's size, as an administrator with `sudo`, as section 10 says):
 
 ```console
 $ sudo apt-get update && sudo apt-get install -y git curl ca-certificates xz-utils gnupg debian-keyring debian-archive-keyring apt-transport-https
 $ sudo useradd --system --home-dir /opt/idtrack-web --shell /usr/sbin/nologin idtrack-web
 $ sudo install -d -m 755 /opt/idtrack-web /srv/idtrack-web/store
 $ curl -LsSf https://astral.sh/uv/0.11.28/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh
-$ sudo git clone https://github.com/theislab/idtrack-web.git /opt/idtrack-web/src && cd /opt/idtrack-web/src && sudo git checkout v0.1.3
+$ sudo git clone https://github.com/theislab/idtrack-web.git /opt/idtrack-web/src && cd /opt/idtrack-web/src && sudo git checkout v0.2.0
 $ cd /opt/idtrack-web/src/api && sudo env UV_PROJECT_ENVIRONMENT=/opt/idtrack-web/venv UV_PYTHON_INSTALL_DIR=/opt/idtrack-web/python \
     uv sync --locked --no-dev --no-editable
 $ /opt/idtrack-web/venv/bin/python -c "import sys, idtrack, idtrack_web_api; print(sys.version.split()[0], idtrack.__version__, idtrack_web_api.__version__)"
-3.14.4 0.1.2 0.1.2                    (the rehearsal of 2026-11-27, on 0.1.2; the release prints 0.1.3 0.1.3)
+3.14.<n> 0.2.0 0.2.0                  (Ubuntu's Python 3.14, then the versions of IDTrack and of the api: the release's)
 ```
 
 uv takes the Python 3.14 of Ubuntu 26.04 (`/usr/bin/python3.14`, which every user can run); `UV_PYTHON_INSTALL_DIR` keeps a Python uv would download in `/opt`, where the service can read it, and not in root's home. The frontend is built once with Node 24.22.3 (section 14.1; Ubuntu's own Node is 22) and copied to the folder the unit serves:
@@ -819,7 +822,7 @@ $ curl -s https://<domain>/api/v1/health
 {"status":"ok","organisms":["homo_sapiens","macaca_fascicularis","macaca_mulatta","mus_musculus","sus_scrofa"]}
 ```
 
-Caddy comes from Caddy's own repository: Ubuntu 26.04's package (Caddy 2.6.2) refuses `deploy/Caddyfile` (`unrecognized subdirective request_buffers`). The kernel settings of `60-idtrack-web.conf` are those the compose file gives Caddy's container (local ports reused after a closed connection, a wider range of them): without them Caddy answers `502` past about 470 requests a second, since the api closes every connection. The drop-in `caddy-idtrack-web.conf` gives Caddy the domain, the api's address on this machine (`IDTRACK_WEB_UPSTREAM=127.0.0.1:8000`, in place of the compose service `api`) and the folder of its access and error logs (`IDTRACK_WEB_LOG_DIR=/var/log/caddy`, which Caddy's package makes; seven days kept, as in a container); the Caddy files of section 10.5 serve the same way (for (b), with the certificate's paths in their `tls` line). The unit runs the server as `idtrack-web` with a read-only system and a writable cache folder only, the built frontend from `/opt/idtrack-web/web` (`IDTRACK_WEB_STATIC_DIR`), and restarts it after any exit (`Restart=always`); both services are enabled at boot. Measured there: the service answered 130 s after `enable --now` (two workers, five graphs) and the site 167 s after a reboot; a worker stopped with `SIGKILL` (as the kernel stops one for want of memory) was replaced by the server while the service stayed up (`OOMPolicy=continue`), and the server itself stopped so was started again by systemd, answering 154 s later. The unit bounds the server's memory as `deploy/compose.yaml` bounds the container's (10.7): 12 GiB, no swap (`MemoryMax=12G`, `MemorySwapMax=0`), so the kernel stops a worker, never the machine's other processes; on a machine of another size, `sudo systemctl set-property idtrack-web MemoryMax=<about three quarters of its memory>` (applied at once, kept across reboots). The api's log goes to a journal of its own, five files of 20 MB at most as in a container (`journald@idtrack-web.conf`; `sudo journalctl --namespace=idtrack-web -u idtrack-web`; rehearsed: 20,000 lines in a second all kept, none in the system journal). The security updates, the reboot window and the system journal's bounds of section 10 apply (their files of `deploy/vm/`, installed where `install_host.sh` lists them); the images' refresh and the daily check of section 10 read the containers and do not apply: read `systemctl status idtrack-web caddy` instead, and update Caddy, whose repository the unattended upgrades do not name, by hand (`sudo apt-get update && sudo apt-get install --only-upgrade caddy`).
+Caddy comes from Caddy's own repository: Ubuntu 26.04's package (Caddy 2.6.2) refuses `deploy/Caddyfile` (`unrecognized subdirective request_buffers`). The kernel settings of `60-idtrack-web.conf` are those the compose file gives Caddy's container (local ports reused after a closed connection, a wider range of them): without them Caddy answers `502` past about 470 requests a second, since the api closes every connection. The drop-in `caddy-idtrack-web.conf` gives Caddy the domain, the api's address on this machine (`IDTRACK_WEB_UPSTREAM=127.0.0.1:8000`, in place of the compose service `api`) and the folder of its access and error logs (`IDTRACK_WEB_LOG_DIR=/var/log/caddy`, which Caddy's package makes; seven days kept, as in a container); the Caddy files of section 10.5 serve the same way (for (b), with the certificate's paths in their `tls` line). The unit runs the server as `idtrack-web` with a read-only system and a writable cache folder only, the built frontend from `/opt/idtrack-web/web` (`IDTRACK_WEB_STATIC_DIR`), and restarts it after any exit (`Restart=always`); both services are enabled at boot. The service answers once the api has started (section 9; the time on the machine is measured at the deployment). Rehearsed there: a worker stopped with `SIGKILL` (as the kernel stops one for want of memory) was replaced by the server while the service stayed up (`OOMPolicy=continue`), and the server itself stopped so was started again by systemd. The unit bounds the server's memory as `deploy/compose.yaml` bounds the container's (10.7): 12 GiB, no swap (`MemoryMax=12G`, `MemorySwapMax=0`), so the kernel stops a worker, never the machine's other processes; on a machine of another size, `sudo systemctl set-property idtrack-web MemoryMax=<about three quarters of its memory>` (applied at once, kept across reboots). The api's log goes to a journal of its own, five files of 20 MB at most as in a container (`journald@idtrack-web.conf`; `sudo journalctl --namespace=idtrack-web -u idtrack-web`; rehearsed: 20,000 lines in a second all kept, none in the system journal). The security updates, the reboot window and the system journal's bounds of section 10 apply (their files of `deploy/vm/`, installed where `install_host.sh` lists them); the images' refresh and the daily check of section 10 read the containers and do not apply: read `systemctl status idtrack-web caddy` instead, and update Caddy, whose repository the unattended upgrades do not name, by hand (`sudo apt-get update && sudo apt-get install --only-upgrade caddy`).
 
 ## 13. Troubleshooting
 
@@ -829,7 +832,7 @@ Caddy comes from Caddy's own repository: Ubuntu 26.04's package (Caddy 2.6.2) re
 | `idtrack-web: Unknown variables (a misspelling?): IDTRACK_WEB_WORKER. Known: ...` | A misspelt variable |
 | `idtrack-web: idtrack/7/manifest.json cannot be read from the bucket ...: NoSuchKey (...)` | Nothing published for this graph format; publish (section 7), or set `IDTRACK_WEB_MANIFEST_KEY` |
 | `idtrack-web: idtrack/7/<organism>/<sha>.npz: the SHA-256 of <path> is ...; the manifest says ...` | A damaged file: in a folder store, copy it again; in a bucket, the object was replaced behind the publisher's back: publish again |
-| `idtrack-web: The manifest ... lists graphs of format version 2; this IDTrack reads format version 6.` | Graphs built by another IDTrack; publish graphs built by this one |
+| `idtrack-web: The manifest ... lists graphs of format version 6; this IDTrack reads format version 7.` | Graphs built by another IDTrack; publish graphs built by this one |
 | `... is not the graph the manifest names: {...}` | The manifest and the file disagree (organism, snapshot, digest): publish again |
 | `The manifest ... is of layout 1, which names no lineages file of each graph; this server reads layout 2. ...` | A store published before lineages files: publish the graphs again (section 7) |
 | `The lineages file of <organism> that the manifest names cannot be used (...)` | The lineages file is missing or damaged: publish the graphs again (section 7) |
