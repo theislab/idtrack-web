@@ -190,7 +190,8 @@ describe("words that follow the result", () => {
     showEntry(entry);
     const asked = String(entry.query["to_database"]);
     const reached = document.querySelector(".answer__reached")?.textContent ?? "";
-    expect(reached).toMatch(/, an Ensembl gene$/);
+    // One gene reached or a tie of several, each said as what was reached, never with a symbol.
+    expect(reached).toMatch(/(, an Ensembl gene|, Ensembl genes)$/);
     expect(reached).not.toContain("(");
     const others = document.querySelector(".answer__other-genes")?.textContent ?? "";
     expect(others).not.toContain(`${asked}: ENSG`);

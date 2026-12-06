@@ -127,10 +127,8 @@ const terms = (list: readonly Entry[]) =>
   new Map<string, Term>(list.map((t) => [t.code, { meaning: t.meaning, title: t.title }]));
 
 export function readVocabulary(data: VocabularyResponse): Vocabulary {
-  // A table the answer does not hold (an answer recorded before the api served it) is read as empty: its codes are
-  // shown spaced, as every code is where the vocabulary is not read.
   const tables = Object.fromEntries(
-    Object.entries(TABLES).map(([table, key]) => [table, terms((data[key] as readonly Entry[] | undefined) ?? [])]),
+    Object.entries(TABLES).map(([table, key]) => [table, terms(data[key] as readonly Entry[])]),
   ) as Record<TermTable, Map<string, Term>>;
   return {
     state: "done",

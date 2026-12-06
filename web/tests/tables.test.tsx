@@ -132,7 +132,12 @@ describe("the batch's counts", () => {
       else expect(key).toBe(DECIDED_UNSTATED);
       // IDTrack names a tie as what decided it where the kind of statement that spoke first names several genes; a tie
       // of the readings of a string or of a range's releases, or of several ids of one gene, keeps the kind that spoke.
-      if (key === "tie") expect(row.result.status).toBe("tie");
+      // A tie of genes none of which has an id in the database asked is no answer there (`no_target`, its note says so).
+      if (key === "tie")
+        expect(
+          row.result.status === "tie" ||
+            (row.result.status === "no_target" && row.result.notes.some((n) => n.code === "no_id_in_final_database")),
+        ).toBe(true);
     }
     expect(rows.some((row) => decidedKey(row) === "tie")).toBe(true);
     expect(rows.some((row) => decidedKey(row) === DECIDED_NO_ANSWER)).toBe(true);
