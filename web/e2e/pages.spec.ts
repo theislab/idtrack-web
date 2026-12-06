@@ -193,9 +193,11 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   const toggle = page.getByRole("button", { name: /^Filter and sort/ });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await toggle.click();
+  // A status's chip is in the group of the statuses: a code of another table may have the same title (IDTrack's
+  // status `tie` and its `decided_by` `tie`, each a chip of its own group).
   for (const [status, n] of counts) {
     const chip = page
-      .locator(".batch-tools__filters")
+      .getByRole("group", { name: "Show the rows by status" })
       .getByRole("button", { name: new RegExp(`^${statusTitle(status)}`, "i") });
     await chip.click();
     await expect(rows).toHaveCount(n);

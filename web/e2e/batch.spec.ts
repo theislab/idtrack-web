@@ -266,6 +266,7 @@ interface Answered {
   read_at: { first: number; last: number } | null;
   to_release: number;
   decided_by: string | null;
+  agreement: string | null;
   tie: boolean;
   candidates: { best: boolean }[];
   notes: { code: string; tone: string }[];
@@ -442,11 +443,15 @@ test("the table says once what holds for every row: each status's mark and word,
     await page.getByRole("button", { name: /^Filter and sort/ }).click();
     await expect(page.locator(".batch-tools")).toContainText("Decided by");
   }
-  // A row without a warning says at most nine words at 1440 px: its place, its identifier, its gene and name, what
-  // decided it, what it shares.
+  // A row without a warning says at most nine words at 1440 px besides what decided it: its place, its identifier, its
+  // status, its gene and name, what it shares. What decided it says IDTrack's title of `decided_by` and, under it, the
+  // agreement's title, and no word more.
+  const decidedTitles = await titlesOf(request, "decided_by");
+  const agreementTitles = await titlesOf(request, "agreements");
+  const wordsOf = (text: string) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
   for (const [i, r] of results.entries()) {
     if (warned(r)) continue;
-    const text = await page
+    const { rest, decidedText } = await page
       .locator(`tbody[data-row="${String(i)}"] > tr`)
       .first()
       .evaluate((e) => {
@@ -457,10 +462,26 @@ test("the table says once what holds for every row: each status's mark and word,
             : n.nodeType === 3
               ? (n.textContent ?? "")
               : [...n.childNodes].map(visible).join(" ");
-        return visible(e);
+        const cells = [...e.children];
+        return {
+          rest: cells
+            .filter((c) => !c.classList.contains("b-decided"))
+            .map(visible)
+            .join(" "),
+          decidedText: cells
+            .filter((c) => c.classList.contains("b-decided"))
+            .map(visible)
+            .join(" "),
+        };
       });
-    const words = text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
-    expect(words.length, text).toBeLessThanOrEqual(9);
+    expect(wordsOf(rest).length, rest).toBeLessThanOrEqual(9);
+    const decidedWords = r.decided_by
+      ? [
+          decidedTitles.get(r.decided_by) ?? r.decided_by.replace(/_/g, " "),
+          r.agreement ? (agreementTitles.get(r.agreement) ?? r.agreement.replace(/_/g, " ")) : "",
+        ].join(" ")
+      : "";
+    expect(wordsOf(decidedText), decidedText).toEqual(wordsOf(decidedWords));
   }
   // No caption under the table: how to read it heads Filter and sort.
   await expect(page.locator(".batch-table > .fig-caption")).toHaveCount(0);
@@ -804,7 +825,7 @@ test("one filter: a count's Show lights its chip, and the download offers the ro
   const sheet = page.waitForEvent("download");
   await page.getByRole("button", { name: /^Download for a spreadsheet/ }).click();
   const first = readFileSync(await (await sheet).path(), "utf8").split("\n")[0] ?? "";
-  expect(first.startsWith("index,line,identifier")).toBe(true);
+  expect(first.startsWith("index,line,query,read_as,match,read_at,status")).toBe(true);
   const notes = page.waitForEvent("download");
   await page.getByRole("button", { name: /^Notes \(\.txt\)/ }).click();
   expect((await notes).suggestedFilename()).toMatch(/_notes\.txt$/);

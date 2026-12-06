@@ -1792,6 +1792,15 @@ th[aria-sort] .sort-state {
   overflow-wrap: anywhere;
 }
 
+/* In a table an identifier never breaks (`.table .mono`); a gene's names break between the names, each kept whole. */
+.table .gene-line__names.mono {
+  white-space: normal;
+}
+
+.gene-line__name {
+  white-space: nowrap;
+}
+
 .batch-others {
   margin-top: 3px;
   color: var(--ink-2);
