@@ -6,6 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { boxesOf, convertUrl, data, expectAccessible, isPhone, shot, waitForResult } from "./helpers";
 
 const gene = data.gene?.identifier ?? "";
+const graphOf = process.env["E2E_DATA"] ?? "pig";
 const pageOf = (id: string) => `/organisms/${data.organism}/genes/${encodeURIComponent(id)}`;
 
 interface Life {
@@ -29,11 +30,16 @@ async function drawn(page: Page): Promise<void> {
 
 /** What the first screen holds of the page's own content (the masthead and the footer apart), as the first-sight
  *  counting rule counts it (as e2e/api.spec.ts): its words, its numbers (a drawing's own labels apart) and its
- *  controls; its boxes are `boxesOf`'s. */
-async function firstScreen(page: Page): Promise<{ words: number; numbers: number; controls: number }> {
-  return page.evaluate(() => {
+ *  controls; its boxes are `boxesOf`'s. `until`: a selector whose top ends what is counted (none: the window's foot). */
+async function firstScreen(
+  page: Page,
+  until: string | null = null,
+): Promise<{ words: number; numbers: number; controls: number }> {
+  return page.evaluate((until) => {
     const root = document.querySelector("main") ?? document.body;
-    const seen = (r: DOMRect) => r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0;
+    const bound = until ? document.querySelector(until)?.getBoundingClientRect().top : undefined;
+    const foot = Math.min(innerHeight, bound ?? innerHeight);
+    const seen = (r: DOMRect) => r.width > 0 && r.height > 0 && r.top < foot && r.bottom > 0;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     let words = 0;
     let numbers = 0;
@@ -53,7 +59,7 @@ async function firstScreen(page: Page): Promise<{ words: number; numbers: number
       ...root.querySelectorAll("a[href], button, summary, input, select, textarea, [tabindex='0']"),
     ].filter((e) => !e.closest("header.mast, footer.foot") && seen(e.getBoundingClientRect())).length;
     return { words, numbers, controls };
-  });
+  }, until);
 }
 
 test.beforeEach(() => {
@@ -87,7 +93,10 @@ test("a gene's page: its head and its life on the first screen, Ensembl's events
   });
   if (info.project.name.endsWith("light")) {
     const phone = isPhone(info);
-    const counts = await firstScreen(page);
+    // The limits are measured on the cut graph's gene, with the versions' table beginning inside the window; on a real
+    // graph the gene's figure is as tall as its events, so how much of the table the window holds depends on the gene:
+    // there the first sight counted is the head and the figure (DESIGN.md, "The first sight is the head and the figure").
+    const counts = await firstScreen(page, graphOf === "cut" ? null : "section[aria-labelledby=gene-versions]");
     const boxes = await boxesOf(page, "main");
     expect(counts.words).toBeLessThanOrEqual(phone ? 70 : 125);
     expect(counts.numbers).toBeLessThanOrEqual(phone ? 8 : 16);
@@ -130,7 +139,8 @@ test("a gene id of an answer opens its page", async ({ page }) => {
 test("an id the graph does not hold: the api's message and the conversion of the string instead", async ({
   page,
 }, info) => {
-  for (const asked of [`${gene.slice(0, -5)}99999`, data.name]) {
+  // An id of the gene's form with every digit a 9 (the highest of its form: no graph holds it yet), and a name.
+  for (const asked of [gene.replace(/\d/g, "9"), data.name]) {
     const answer = await page.request.get(`/api/v1/organisms/${data.organism}/genes/${encodeURIComponent(asked)}`);
     expect(answer.status()).toBe(400);
     const { error } = (await answer.json()) as { error: { code: string; message: string } };

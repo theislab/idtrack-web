@@ -242,8 +242,11 @@ test("Play runs only on a press, act after act, within 14 s by its own timing; a
   expect(whole, `the play's whole length (${lengths.join(", ")} ms of draws)`).toBeLessThanOrEqual(14_000);
   // At the end the transport stands at rest; another answer that fits the rule is offered where there is one.
   await expect(transport.getByRole("button", { name: "Play", exact: true })).toBeVisible({ timeout: 5000 });
-  const order = playOrder(await showcaseOf(page, data.organism));
-  await expect(page.getByRole("button", { name: "Play another journey" })).toHaveCount(order.length > 1 ? 1 : 0);
+  // (Where no answer passes every act, each act plays its own case and no other journey is offered.)
+  const showcase = await showcaseOf(page, data.organism);
+  const order = playOrder(showcase);
+  const offered = playable(showcase).length > 0 && order.length > 1;
+  await expect(page.getByRole("button", { name: "Play another journey" })).toHaveCount(offered ? 1 : 0);
   await expectAccessible(page);
 });
 

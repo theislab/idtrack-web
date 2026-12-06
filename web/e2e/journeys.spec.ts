@@ -23,8 +23,14 @@ async function showcaseOf(page: Page, organism: string): Promise<ShowcaseRespons
 function conversionsAsked(page: Page): string[] {
   const asked: string[] = [];
   page.on("request", (r) => {
-    if (/\/api\/v1\/organisms\/[^/]+\/convert(\?|$)/.test(r.url()) && !r.url().includes("allow_bridges=false"))
-      asked.push(r.url());
+    if (!/\/api\/v1\/organisms\/[^/]+\/convert(\?|$)/.test(r.url())) return;
+    // A life: the identifier converted at the one release it is read at, without inference (the answer page's request).
+    const query = new URL(r.url()).searchParams;
+    const life =
+      query.get("from_release") !== null &&
+      query.get("from_release") === query.get("to_release") &&
+      query.get("inference") === "false";
+    if (!life) asked.push(r.url());
   });
   return asked;
 }

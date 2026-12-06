@@ -41,8 +41,10 @@ test("a very large answer: the verdict on the first screen, every list bounded, 
   // tab); one candidate's steps at a time (the Path tab, in words).
   await expect(page.locator(".answer__list-ids li")).toHaveCount(6);
   const others = answer.candidates.length - 1;
-  // The best six other candidates drawn at every width (on a phone as rows down the page).
-  await expect(page.locator(".pv__more")).toContainText(`The best 6 of ${String(others)} other candidates are drawn`);
+  // The first six other candidates, in IDTrack's order, drawn at every width (on a phone as rows down the page).
+  await expect(page.locator(".pv__more")).toContainText(
+    `The first 6 of ${String(others)} other candidates, as IDTrack lists them, are drawn`,
+  );
   // The page stays light: a bounded number of elements, with the tab of the drawing open.
   expect(await page.evaluate(() => document.getElementsByTagName("*").length)).toBeLessThan(6000);
   await page.getByRole("radio", { name: "In words" }).click();

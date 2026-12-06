@@ -121,7 +121,10 @@ test("a name another source gives another gene, and a retired id answered by its
   await open(page, "id=ENSG00000199004&from=84");
   await expectWarningLines(page, "id=ENSG00000199004&from=84");
   await page.getByRole("tab", { name: /^Decision/ }).click();
-  await expect(page.locator(".decision__sentence")).toHaveText(/^Decided by .+: ENSG\d+\.\d+\./);
+  // The gene by its id, with the symbol IDTrack gives it where it gives one (its database said to a reader alone).
+  await expect(page.locator(".decision__sentence")).toHaveText(
+    /^Decided by [^:]+: ENSG\d+\.\d+(?: , [^:]+: [\w.-]+)?\. /,
+  );
 });
 
 test("a tie of genes of different entry genes is said as a tie of its genes, a note for each gene", async ({
@@ -491,10 +494,14 @@ test.describe("the verdict's line, its tour and Edit", () => {
     await expect(follow).toBeVisible();
     await follow.click();
     await waitForResult(page);
-    await expect(page).toHaveURL(/id=ENSG00000141510&from=48&to=115/);
+    // Followed to the graph's last release.
+    const { snapshot_release: top } = (await (await page.request.get("/api/v1/organisms/homo_sapiens")).json()) as {
+      snapshot_release: number;
+    };
+    await expect(page).toHaveURL(new RegExp(`id=ENSG00000141510&from=48&to=${String(top)}$`));
     const answer = (await (
       await page.request.get(
-        `/api/v1/organisms/homo_sapiens/convert?identifier=ENSG00000141510&from_release=48&to_release=115`,
+        `/api/v1/organisms/homo_sapiens/convert?identifier=ENSG00000141510&from_release=48&to_release=${String(top)}`,
       )
     ).json()) as { candidates: { best: boolean; history_steps: number }[] };
     expect(answer.candidates.find((c) => c.best)?.history_steps).toBe(19);
