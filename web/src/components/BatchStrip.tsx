@@ -22,6 +22,7 @@ import {
 } from "../lib/batchStrip";
 import type { BatchRow } from "../lib/batchTable";
 import { useDrawAlong } from "../lib/drawAlong";
+import { timesOf, warningKinds } from "../lib/evidence";
 import { usePhone } from "../lib/usePhone";
 import { light, litKey, unlight, useLitKey } from "../lib/lit";
 import { capitalized, titleOf } from "../lib/vocabulary";
@@ -298,7 +299,7 @@ export function BatchStrip({
 function CellNote({ row, symbolOf }: { row: BatchRow; symbolOf: (gene: string) => string | undefined }) {
   const vocabulary = useVocabulary();
   const answer = answerWords(row, symbolOf);
-  const warnings = row.notes.filter((n) => n.tone === "warning");
+  const kinds = warningKinds(row.notes);
   return (
     <>
       <span className="fig-note__title">
@@ -313,9 +314,10 @@ function CellNote({ row, symbolOf }: { row: BatchRow; symbolOf: (gene: string) =
           </>
         ) : null}
       </span>
-      {warnings.map((n, k) => (
-        <span key={`${n.code}|${String(k)}`} className="strip__note-caution">
-          <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", n.code)}
+      {kinds.map(({ code, count }) => (
+        <span key={code} className="strip__note-caution">
+          <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", code)}
+          {timesOf(count)}
         </span>
       ))}
     </>

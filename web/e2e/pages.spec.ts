@@ -116,7 +116,7 @@ interface BatchAnswer {
 
 /** A row of the batch's table against its answer: the gene of its best answer; an answer of several different
  *  identifiers says so under it (`byTarget`: each target's identifiers); its warnings (IDTrack's notes of that tone)
- *  stand in their column by their codes, the first three of them. */
+ *  stand in their column by their codes, each kind once, the first three kinds. */
 async function expectRowAnswer(row: Locator, r: BatchAnswer, byTarget: ReadonlyMap<string, ReadonlySet<string>>) {
   const best = r.candidates.filter((c) => c.best);
   for (const c of best.slice(0, 3)) await expect(row.locator(".b-gene")).toContainText(c.gene);
@@ -127,6 +127,8 @@ async function expectRowAnswer(row: Locator, r: BatchAnswer, byTarget: ReadonlyM
   if (!(await cell.count())) return;
   const shown = await cell.locator(".batch-cautions__item").evaluateAll((els) => els.map((e) => e.dataset["note"]));
   expect(shown).toHaveLength(Math.min(3, warnings.size));
+  // Each kind once (a tie's note for each of its genes is one item with its count).
+  expect(new Set(shown).size).toBe(shown.length);
   for (const code of shown) expect(warnings.has(code ?? "")).toBe(true);
 }
 

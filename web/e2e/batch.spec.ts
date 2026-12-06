@@ -427,13 +427,18 @@ test("the table says once what holds for every row: each status's mark and word,
       : "";
     if (r.status === "converted") expect(seen.toLowerCase()).toBe(`●${title}${read}`.toLowerCase());
     else expect(seen.toLowerCase()).toContain(title.toLowerCase());
-    // A row with a warning shows it by IDTrack's title of the note, the first three of them in IDTrack's order.
+    // A row with a warning shows each kind once by IDTrack's title of the note, with its count where IDTrack writes
+    // it more than once (a tie's note for each of its genes: "tie × 9"), the first three kinds in IDTrack's order.
     const shown = page.locator(`tbody[data-row="${String(i)}"] td.b-evidence li[data-note]`);
-    const warnings = r.notes.filter((n) => n.tone === "warning").slice(0, 3);
-    await expect(shown).toHaveCount(warnings.length);
-    for (const [k, n] of warnings.entries()) {
-      await expect(shown.nth(k)).toHaveAttribute("data-note", n.code);
-      await expect(shown.nth(k)).toContainText(notes.get(n.code) ?? n.code);
+    const warnings = r.notes.filter((n) => n.tone === "warning");
+    const kinds = [...new Set(warnings.map((n) => n.code))].slice(0, 3);
+    await expect(shown).toHaveCount(kinds.length);
+    for (const [k, code] of kinds.entries()) {
+      const count = warnings.filter((n) => n.code === code).length;
+      await expect(shown.nth(k)).toHaveAttribute("data-note", code);
+      await expect(shown.nth(k)).toHaveText(`${notes.get(code) ?? code}${count > 1 ? ` × ${String(count)}` : ""}`, {
+        ignoreCase: true,
+      });
     }
   }
   // A column whose every cell would be empty is not drawn; its name stays in Filter and sort.

@@ -268,19 +268,23 @@ describe("idtrack's meanings, read for a person", () => {
 });
 
 describe("the act's warnings", () => {
-  it("names each kind of warning of an answer once, by its title, never IDTrack's sentence", () => {
-    const titles = new Set([...v.notes.keys()].map((code) => capitalized(titleOf(v, "notes", code))));
+  it("names each kind of warning of an answer once, by its title with its count, never IDTrack's sentence", () => {
     let several = 0;
     for (const organism of SHOWCASE_ORGANISMS)
       for (const result of answersOf(organism)) {
         const said = actCautions(result, v);
         const warnings = result.notes.filter((n) => n.tone === "warning");
-        expect(said.length).toBe(new Set(warnings.map((n) => n.code)).size);
-        expect(new Set(said).size).toBe(said.length);
-        for (const words of said) expect(titles).toContain(words);
-        if (warnings.length > said.length) several++;
+        const codes = [...new Set(warnings.map((n) => n.code))];
+        // Each kind once, in IDTrack's order, its count after its title where IDTrack writes it more than once.
+        expect(said).toEqual(
+          codes.map((code) => {
+            const count = warnings.filter((n) => n.code === code).length;
+            return `${capitalized(titleOf(v, "notes", code))}${count > 1 ? ` × ${String(count)}` : ""}`;
+          }),
+        );
+        if (warnings.length > codes.length) several++;
       }
-    // Some answers hold several warnings of one kind (a tie's note for each gene): said once.
+    // Some answers hold several warnings of one kind (a tie's note for each gene): said once, with the count.
     expect(several).toBeGreaterThan(0);
   });
 });

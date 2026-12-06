@@ -86,7 +86,7 @@ import { useLimits, useVocabulary } from "../lib/vocabularyContext";
 import { readDraft, writeDraft, isText } from "../lib/drafts";
 import { authorityOf } from "../lib/symbols";
 import { citationOf } from "../lib/answerProvenance";
-import { limitationAt, LIMITATION_OF } from "../lib/evidence";
+import { limitationAt, LIMITATION_OF, timesOf, warningKinds } from "../lib/evidence";
 import { BatchThreads, ThreadsRule } from "./BatchThreads";
 import { assemblyBands } from "./figure/releases";
 import {
@@ -2240,8 +2240,8 @@ function Row({
     [onSize, row.index, open],
   );
   const vocabulary = useVocabulary();
-  const warnings = row.notes.filter((n) => n.tone === "warning");
-  const facts = row.notes.length - warnings.length;
+  const kinds = warningKinds(row.notes);
+  const facts = row.notes.filter((n) => n.tone !== "warning").length;
   const warning = titleOf(vocabulary, "noteTones", "warning");
   return (
     <tbody
@@ -2322,22 +2322,24 @@ function Row({
           </td>
         ) : null}
         {showEvidence ? (
-          <td className={`b-evidence ${warnings.length ? "" : "is-absent"}`} data-label={`${capitalized(warning)}s`}>
-            {warnings.length ? (
+          <td className={`b-evidence ${kinds.length ? "" : "is-absent"}`} data-label={`${capitalized(warning)}s`}>
+            {kinds.length ? (
               <ul className="batch-cautions" aria-label={`${capitalized(warning)}s of ${r.query_id}`}>
-                {warnings.slice(0, 3).map((n, k) => (
-                  // IDTrack may repeat a code (a tie's note for each of its genes): the place keeps the keys apart.
-                  <li key={`${n.code}|${String(k)}`} className="batch-cautions__item" data-note={n.code}>
+                {/* Each kind once, with its count where IDTrack writes it more than once (a tie's note for each of
+                    its genes): "tie × 9", as the Method act says them. */}
+                {kinds.slice(0, 3).map(({ code, count }) => (
+                  <li key={code} className="batch-cautions__item" data-note={code} data-count={count}>
                     {/* The one glyph of a warning, as the verdict and the Evidence tab draw it. */}
-                    <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", n.code)}
+                    <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", code)}
+                    {timesOf(count)}
                   </li>
                 ))}
-                {warnings.length > 3 ? (
-                  <li className="batch-cautions__more">and {warnings.length - 3} more in the opened row</li>
+                {kinds.length > 3 ? (
+                  <li className="batch-cautions__more">and {kinds.length - 3} more in the opened row</li>
                 ) : null}
               </ul>
             ) : null}
-            {warnings.length ? null : (
+            {kinds.length ? null : (
               <span className="muted">
                 <span aria-hidden="true">{ABSENT}</span>
                 <span className="visually-hidden">

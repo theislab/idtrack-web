@@ -411,6 +411,38 @@ describe("the batch's figure", () => {
     expect(screen.getByLabelText("Beside each gene")).toBeTruthy();
   });
 
+  it("says each kind of a row's warnings once, with its count, three kinds at most", () => {
+    const results = batch("sus_scrofa");
+    render(
+      <OrganismsProvider>
+        <VocabularyContext.Provider value={vocabulary}>
+          <BatchResults description={description("sus_scrofa")} answer={answerOf(results, null)} />
+        </VocabularyContext.Provider>
+      </OrganismsProvider>,
+    );
+    let several = 0;
+    results.forEach((r, i) => {
+      const warnings = r.notes.filter((n) => n.tone === "warning");
+      const codes = [...new Set(warnings.map((n) => n.code))];
+      const cell = document.querySelector(`tbody[data-row="${String(i)}"] .b-evidence`);
+      const items = [...(cell?.querySelectorAll<HTMLElement>(".batch-cautions__item") ?? [])];
+      expect(items.map((e) => e.dataset["note"])).toEqual(codes.slice(0, 3));
+      items.forEach((item, k) => {
+        const code = codes[k] ?? "";
+        const count = warnings.filter((n) => n.code === code).length;
+        // The title, then " × n" where IDTrack writes the kind for several genes (a tie's note for each of them).
+        expect(item.textContent.trim()).toBe(
+          `${titleOf(vocabulary, "notes", code)}${count > 1 ? ` × ${String(count)}` : ""}`,
+        );
+      });
+      const more = cell?.querySelector(".batch-cautions__more")?.textContent ?? "";
+      expect(more).toBe(codes.length > 3 ? `and ${String(codes.length - 3)} more in the opened row` : "");
+      if (warnings.length > codes.length) several++;
+    });
+    // The list holds a tie, whose note IDTrack writes for each of its genes.
+    expect(several).toBeGreaterThan(0);
+  });
+
   it("states the server's time from its header", () => {
     const results = batch("sus_scrofa");
     render(
