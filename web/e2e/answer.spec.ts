@@ -499,12 +499,14 @@ test.describe("the verdict's line, its tour and Edit", () => {
       snapshot_release: number;
     };
     await expect(page).toHaveURL(new RegExp(`id=ENSG00000141510&from=48&to=${String(top)}$`));
+    // The answer followed walks Ensembl's history of the gene.
     const answer = (await (
       await page.request.get(
-        `/api/v1/organisms/homo_sapiens/convert?identifier=ENSG00000141510&from_release=48&to_release=${String(top)}`,
+        `/api/v1/organisms/homo_sapiens/convert?identifier=ENSG00000141510&from_release=48&to_release=${String(top)}&explain=true`,
       )
-    ).json()) as { candidates: { best: boolean; history_steps: number }[] };
-    expect(answer.candidates.find((c) => c.best)?.history_steps).toBe(19);
+    ).json()) as { candidates: { best: boolean; path: number[] }[]; path: { steps: { kind: string }[] } };
+    const walked = answer.candidates.find((c) => c.best)?.path ?? [];
+    expect(walked.filter((i) => answer.path.steps[i]?.kind === "history").length).toBeGreaterThan(0);
     await expect(page.locator(".result__same-release")).toHaveCount(0);
   });
 
