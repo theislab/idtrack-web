@@ -8,7 +8,14 @@ import type { ConversionResult, LineagesResponse } from "../src/api/types";
 import { ruleSpan } from "../src/components/figure/gutter";
 import { assemblyBands } from "../src/components/figure/releases";
 import { lifeInFamily, lifeOf, lineageOf } from "../src/lib/path/lineage";
-import { CANDIDATE_CAP, layoutFull, layoutLife, layoutPath, type LayoutOptions } from "../src/lib/path/layout";
+import {
+  CANDIDATE_CAP,
+  layoutFull,
+  layoutLife,
+  layoutPath,
+  plateRule,
+  type LayoutOptions,
+} from "../src/lib/path/layout";
 import { journeySteps } from "../src/lib/path/steps";
 import { conversions, description, fixture, SHOWCASE_ORGANISMS, showcaseOf } from "./fixtures";
 import { faultsOf } from "./pathLayout";
@@ -369,6 +376,40 @@ describe("a row lit on a plate with a gutter", () => {
       for (const l of layout.labels.filter((x) => x.role === "lane"))
         expect(l.box.x0, `${a.name}: ${l.text}`).toBeGreaterThanOrEqual(span.x0);
     }
+  });
+});
+
+describe("a plate of rows in a phone's frame", () => {
+  it("holds its rule inside the frame: the rows leave out what a narrow row leaves out, and count it", () => {
+    let leaving = 0;
+    for (const organism of SHOWCASE_ORGANISMS) {
+      const lineages = showcaseOf(organism).journeys.flatMap((j) => {
+        const l = j.result ? lineageOf(j.result) : null;
+        return l ? [l] : [];
+      });
+      const bands = bandsOf(organism);
+      // A phone draws two rows (JourneysFigure's PHONE_ROWS), at the frames of 320 and 390 px windows.
+      for (const width of [288, 358])
+        for (let i = 0; i + 1 < lineages.length; i++) {
+          const rows = lineages.slice(i, i + 2);
+          const rule = plateRule(rows, "row", 0, width, bands);
+          const name = `${organism} journeys ${String(i + 1)}-${String(i + 2)} at ${String(width)} px`;
+          expect(rule, name).not.toBeNull();
+          if (!rule) continue;
+          expect(rule.tight, name).toBe(false);
+          expect(rule.x1, name).toBeLessThanOrEqual(width + 0.5);
+          if (rule.leftOut.length) leaving++;
+          for (const lineage of rows) {
+            const layout = layoutPath(lineage, { scale: "row", width, x0: 0, x1: width, bands, shared: rule });
+            const kept = lineage.knots.filter((k) => !(rule.leftOut.includes(k.kind) && k.lane === k.to));
+            expect(layout.knots.length, name).toBe(kept.length);
+            expect(layout.counted.steps, name).toBe(lineage.knots.length - kept.length);
+            expect(faultsOf(layout), name).toEqual([]);
+          }
+        }
+    }
+    // The showcases hold plates that do not fit whole (the rule is meant for them).
+    expect(leaving).toBeGreaterThan(0);
   });
 });
 
