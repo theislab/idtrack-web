@@ -954,7 +954,13 @@ def gunicorn_options(settings: Settings, monitor: Any = None, limiter: Any = Non
             if answered:
                 log.info("Exiting: %d searches still in the queue answered 503 server_busy.", answered)
 
+    recycling = (
+        {"max_requests": settings.worker_max_requests, "max_requests_jitter": settings.worker_max_requests // 10}
+        if settings.worker_max_requests
+        else {}
+    )
     return {
+        **recycling,
         "child_exit": child_exit,
         "on_exit": on_exit,
         "bind": f"{settings.host}:{settings.port}",

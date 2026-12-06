@@ -23,9 +23,10 @@ echo "api restarts by its restart policy since it was created: ${restarts:-?}"
 docker stats --no-stream --format 'table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'
 
 echo "== workers and memory"
-# The server's own reading (/api/v1/status): a worker ends only when it is killed (the kernel's bound on memory, or
-# a crash), and the server's footprint (PSS summed) against the bound it runs under (IDTRACK_WEB_API_MEMORY of
-# deploy/.env, 12 GiB by default: compose.yaml).
+# The server's own reading (/api/v1/status): the workers killed (workers_exited: the kernel's bound on memory, the
+# master's timeout, a crash), the alarm; apart from them, the workers the server replaced after their requests
+# (workers_recycled, IDTRACK_WEB_WORKER_MAX_REQUESTS), no alarm; and the server's footprint (PSS summed) against the
+# bound it runs under (IDTRACK_WEB_API_MEMORY of deploy/.env, 12 GiB by default: compose.yaml).
 status="$(docker compose exec -T api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/api/v1/status', timeout=4).read().decode())" 2>/dev/null)"
 reading="$(python3 -c '
 import json, sys
@@ -35,18 +36,18 @@ last = s["last_worker_exit_at"]
 hours = (datetime.now(timezone.utc) - datetime.fromisoformat(last.replace("Z", "+00:00"))).total_seconds() / 3600 if last else -1
 m = s["memory"]
 share = m["pss_bytes"] / m["limit_bytes"] if m["pss_bytes"] and m["limit_bytes"] else -1
-print(s["workers_alive"], s["workers_configured"], s["workers_exited"], last or "-", round(hours, 1), m["pss_bytes"] or 0, m["limit_bytes"] or 0, round(share, 3))
+print(s["workers_alive"], s["workers_configured"], s["workers_exited"], s["workers_recycled"], last or "-", round(hours, 1), m["pss_bytes"] or 0, m["limit_bytes"] or 0, round(share, 3))
 ' <<< "$status" 2>/dev/null)"
 if [[ -z "$reading" ]]; then
     problems+=("/api/v1/status could not be read")
 else
-    read -r alive configured exited last hours pss limit share <<< "$reading"
-    echo "workers: $alive of $configured alive; $exited ended since the server started (the last: $last)"
+    read -r alive configured exited recycled last hours pss limit share <<< "$reading"
+    echo "workers: $alive of $configured alive; $exited killed since the server started (the last: $last); $recycled replaced after their requests"
     echo "memory: the server's footprint $(( pss / 1048576 )) MiB of its bound $(( limit / 1048576 )) MiB ($share)"
     awk -v h="$hours" 'BEGIN { exit !(h >= 0 && h < 24) }' \
         && problems+=("a worker of the api ended at $last, $hours h ago ($exited since the start): docker compose logs api | grep -i 'SIGKILL\\|exited'")
-    # Three workers, their caches bounded, rose to 0.78 in two hours of load, about 2 MB a minute at the end (SETUP.md,
-    # 10.7): 0.9 is past that.
+    # Three workers, their caches bounded and each renewed after its requests, peaked at 0.79 in two hours of load
+    # (SETUP.md, 10.7): 0.9 is past that.
     awk -v s="$share" 'BEGIN { exit !(s >= 0.9) }' \
         && problems+=("the server uses $share of its memory bound: fewer workers or organisms (SETUP.md, 10.7)")
 fi

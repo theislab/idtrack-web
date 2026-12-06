@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from idtrack_web_api.config import ConfigError, Settings, load_s3_access, load_settings
+from idtrack_web_api.server import gunicorn_options
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -45,6 +46,7 @@ def test_every_variable(tmp_path: Path) -> None:
         "IDTRACK_WEB_SEARCH_STATES": "100000",
         "IDTRACK_WEB_BATCH_MAX": "50",
         "IDTRACK_WEB_JOIN_MAX": "20",
+        "IDTRACK_WEB_WORKER_MAX_REQUESTS": "1000",
         "IDTRACK_WEB_IDENTIFIER_MAX_LENGTH": "100",
         "IDTRACK_WEB_BODY_MAX_BYTES": "65536",
         "IDTRACK_WEB_RESPONSE_MAX_BYTES": "1000000",
@@ -65,6 +67,13 @@ def test_every_variable(tmp_path: Path) -> None:
     )
     assert (s.search_seconds, s.request_seconds, s.queue_max, s.log_level) == (12.5, 30.0, 8, "DEBUG")
     assert (s.batch_max, s.join_max) == (50, 20)
+    assert s.worker_max_requests == 1000
+    # Gunicorn's own recycling: a worker stops after its requests (up to a tenth more, drawn for each worker), and the
+    # master forks a fresh one; 0 asks for none.
+    options = gunicorn_options(s)
+    assert (options["max_requests"], options["max_requests_jitter"]) == (1000, 100)
+    never = gunicorn_options(load_settings({**environ, "IDTRACK_WEB_WORKER_MAX_REQUESTS": "0"}))
+    assert "max_requests" not in never and "max_requests_jitter" not in never
     shown = s.public()
     assert shown["s3_secret_access_key"] == "<set>" and shown["s3_access_key_id"] == "<set>"
     assert "s3cr3t" not in repr(s) and "s3cr3t" not in str(shown)

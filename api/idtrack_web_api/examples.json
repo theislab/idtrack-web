@@ -191,6 +191,7 @@
      "workers_configured": 1,
      "workers_alive": 1,
      "workers_exited": 0,
+     "workers_recycled": 0,
      "last_worker_exit_at": null,
      "master": {
       "started_at": "2026-12-05T22:13:52.295Z",
