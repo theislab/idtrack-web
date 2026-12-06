@@ -2325,8 +2325,9 @@ function Row({
           <td className={`b-evidence ${warnings.length ? "" : "is-absent"}`} data-label={`${capitalized(warning)}s`}>
             {warnings.length ? (
               <ul className="batch-cautions" aria-label={`${capitalized(warning)}s of ${r.query_id}`}>
-                {warnings.slice(0, 3).map((n) => (
-                  <li key={n.code} className="batch-cautions__item" data-note={n.code}>
+                {warnings.slice(0, 3).map((n, k) => (
+                  // IDTrack may repeat a code (a tie's note for each of its genes): the place keeps the keys apart.
+                  <li key={`${n.code}|${String(k)}`} className="batch-cautions__item" data-note={n.code}>
                     {/* The one glyph of a warning, as the verdict and the Evidence tab draw it. */}
                     <EvidenceGlyph tone="warning" /> {titleOf(vocabulary, "notes", n.code)}
                   </li>
@@ -2686,8 +2687,8 @@ function Detail({
       <WhyLine result={r} note={why} />
       {notes.length ? (
         <ul className="batch-detail__evidence">
-          {notes.map((n) => (
-            <NoteLine key={n.code} note={n} />
+          {notes.map((n, k) => (
+            <NoteLine key={`${n.code}|${String(k)}`} note={n} />
           ))}
         </ul>
       ) : null}
