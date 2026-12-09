@@ -15,7 +15,7 @@ commit, every section and title), so that a change of the pin fails there until 
 from __future__ import annotations
 
 #: The document: IDTrack's ``docs/limitations.rst`` at the documentation commit the pages quote.
-DOCUMENT = "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst"
+DOCUMENT = "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst"
 
 #: Every section of the document by its anchor, with its title, in the document's order.
 SECTIONS: dict[str, str] = {
@@ -26,6 +26,9 @@ SECTIONS: dict[str, str] = {
     "numbers-that-several-numbering-schemes-share": "Numbers that several numbering schemes share",
     "a-version-written-with-a-leading-zero": "A version written with a leading zero",
     "an-id-that-ensembl-moves-to-another-place": "An id that Ensembl moves to another place",
+    "an-id-whose-transcripts-another-gene-holds-as-much-as-the-id-itself": (
+        "An id whose transcripts another gene holds as much as the id itself"
+    ),
     "an-id-with-two-lives": "An id with two lives",
     "an-id-that-is-a-transcript-at-some-releases-and-a-translation-at-others": (
         "An id that is a transcript at some releases and a translation at others"
@@ -33,10 +36,13 @@ SECTIONS: dict[str, str] = {
     "a-transcript-id-read-at-another-release-than-the-one-asked": (
         "A transcript id read at another release than the one asked"
     ),
+    "a-protein-id-that-ensembl-replaced-by-another-gene-s-protein": (
+        "A protein id that Ensembl replaced by another gene's protein"
+    ),
     "a-symbol-of-the-name-authority-can-answer-another-gene": "A symbol of the name authority can answer another gene",
     "a-name-that-another-source-gives-another-gene": "A name that another source gives another gene",
-    "a-name-in-one-letter-case-that-another-gene-s-link-spells-so": (
-        "A name in one letter case that another gene's link spells so"
+    "a-name-in-one-letter-case-that-another-gene-s-link-gives-exactly-so": (
+        "A name in one letter case that another gene's link gives exactly so"
     ),
     "symbols-typed-in-small-letters-where-symbols-are-written-in-capitals": (
         "Symbols typed in small letters where symbols are written in capitals"

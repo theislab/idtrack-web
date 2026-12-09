@@ -110,7 +110,7 @@ export type paths = {
     };
     /**
      * The month Ensembl published each of its releases, as IDTrack states it
-     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was written at: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`.
+     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was written at: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`.
      */
     get: operations["list_releases"];
     put?: never;
@@ -640,7 +640,7 @@ export type components = {
       final_confidence: number | null;
       /**
        * Path
-       * @description With `explain`: the indices of `ExplainedPath.steps` from the identifier to `gene`, in order; empty otherwise.
+       * @description With `explain`: the indices of `ExplainedPath.steps` from the identifier to the gene it was read as (`entry_gene`) and on to `gene`, in order: Ensembl's record walked to it, the steps through a shared identifier, or one step of the strongest kind of its voting rows that a step shows (`EvidenceKind.step`). A candidate reached by none of these, such as one that only rows that do not vote name (`links` is empty), has the steps to `entry_gene` alone; `ConversionResult.evidence_of` gives the rows that name it. Empty without `explain`.
        */
       path: number[];
       /**
@@ -650,12 +650,12 @@ export type components = {
       final_path: number[];
       /**
        * Route
-       * @description What the candidate rests on, a key of `routes` of `GET /api/v1/vocabulary` (`route_of` of `links`); `null` where the engine did not state it.
+       * @description What the candidate rests on, a key of `routes` of `GET /api/v1/vocabulary` (`route_of` of `links`); `null` where `links` is empty.
        */
       route: ("same_id" | "gene_record" | "transcript_record" | "inferred") | null;
       /**
        * Links
-       * @description The kinds of the evidence that names the candidate's gene (keys of `evidence_kinds` of `GET /api/v1/vocabulary`: the kinds of its rows of `ConversionResult.evidence` that count), each once, the strongest first; empty where the engine did not state them (then `route` is `null`).
+       * @description The kinds of the rows of `ConversionResult.evidence` that name the candidate's gene and vote (keys of `evidence_kinds` of `GET /api/v1/vocabulary`), each once, the strongest first. Empty where only rows that do not vote name it: a transcript whose record leads to several ids or whose id has several holders, a holder that lies apart or across the mitochondrial genome and a nuclear sequence, a gene that only overlaps the place, a step of the record across the two genomes (then `route` is `null`). Such a candidate is never part of the best answer.
        */
       links: (
         | "same_id"
@@ -731,7 +731,7 @@ export type components = {
       final_database: string | null;
       /**
        * Candidates
-       * @description Every target reached, ranked, the best first and marked.
+       * @description Every target reached: the answer's first and marked, then the others by the strongest kind of statement that names them.
        */
       candidates: components["schemas"]["Candidate"][];
       /**
@@ -812,7 +812,7 @@ export type components = {
       no_target_genes: string[];
       /**
        * Other Readings
-       * @description The other readings of the string, each with its reason (a key of `reading_reasons` of `GET /api/v1/vocabulary`) and the genes it would answer: those read by the same step, whose candidates are part of the answer (`same_step`); those a rule of name resolution set aside (`idtrack.graph.TheGraph.readings`); its meanings at other releases only, with those releases (`other_release`: without a release given, every meaning the graph holds of the string, `idtrack.dating.read_by_meanings`); and the forms a spreadsheet or a Greek letter made (`spreadsheet_date`, `greek_letter`). Only `same_step` changes the answer.
+       * @description The other readings of the string, each with its reason (a key of `reading_reasons` of `GET /api/v1/vocabulary`) and the genes it would answer: those read by the same step, whose candidates are part of the answer (`same_step`); those a rule of name resolution set aside (`idtrack.graph.TheGraph.readings`); its meanings at other releases only, with those releases (`other_release`: without a release given, every meaning the graph holds of the string, `idtrack.dating.read_by_meanings`); and the forms a spreadsheet or a Greek letter made (`spreadsheet_date`, `greek_letter`). Only `same_step` changes the answer; a reading beside the answer whose search needs more than its budget is listed without genes (`not_followed`).
        */
       other_readings: components["schemas"]["OtherReading"][];
       /**
@@ -2892,6 +2892,7 @@ export type components = {
         | "other_release"
         | "other_release_same_gene"
         | "other_reading"
+        | "other_reading_not_followed"
         | "also_read_same_step"
         | "spreadsheet_date"
         | "greek_letter"
@@ -3044,6 +3045,7 @@ export type components = {
         | "symbol_without_case"
         | "make_unique_suffix"
         | "other_release"
+        | "not_followed"
         | "unversioned_database"
         | "same_step"
         | "synonym_of_another_gene"
@@ -3051,12 +3053,12 @@ export type components = {
         | "greek_letter";
       /**
        * Genes
-       * @description The genes of the best answer that a conversion of this reading gives (the same target release and arguments), ascending; empty when it gives none.
+       * @description The genes of the best answer that a conversion of this reading gives (the same target release and arguments), ascending; empty when it gives none, and for a reading of reason `not_followed`, whose conversion was not finished.
        */
       genes: string[];
       /**
        * Releases
-       * @description For a reading of reason `other_release`, the releases at which the string has this meaning, ascending; empty otherwise.
+       * @description For a meaning of other releases (reason `other_release`, or `not_followed` where such a meaning was not followed), the releases at which the string has this meaning, ascending; empty otherwise.
        */
       releases: number[];
     };

@@ -63,6 +63,7 @@ LIMITATIONS: dict[str, tuple[str, ...]] = {
         "numbers-that-several-numbering-schemes-share",
         "single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",
     ),
+    "other_reading_not_followed": (),
     "also_read_same_step": (),
     "spreadsheet_date": (),
     "greek_letter": (),

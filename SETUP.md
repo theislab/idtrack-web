@@ -33,11 +33,11 @@ Every check passed.
 
 ## 3. The IDTrack commit
 
-The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version (`tag = "v<version>"`); until IDTrack's tag of the next version exists, the source names that version's commit (`rev`): the api now pins commit `7ea44181a65e1b706a25b6e181894c89a6656409`, the code of IDTrack 0.2.0, before its tag:
+The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version (`tag = "v<version>"`); until IDTrack's tag of the next version exists, the source names that version's commit (`rev`): the api now pins commit `f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9`, the code of IDTrack 0.2.0, before its tag:
 
 ```toml
 [tool.uv.sources]
-idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "7ea44181a65e1b706a25b6e181894c89a6656409" }
+idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9" }
 ```
 
 The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`. A release of the api and the frontend (`version` of `api/pyproject.toml` and `web/package.json`) pins IDTrack's tag of that version, `tag = "v<version>"`, and `/api/v1/version` reports the IDTrack that answers (`idtrack_version` `0.1.3`, `idtrack_commit`). The lock holds the commit the source named when it was locked (for a tag, the commit the tag named then: `ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd` for `v0.1.3`), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack release:
@@ -196,7 +196,7 @@ idtrack/<graph format>/<organism>/<sha256>.crosswalks.json IDTrack's manifest of
 
 The manifest (`data/manifest.schema.json`, layout 2; an example, the manifest of the five organisms' graphs in format 7 that IDTrack 0.2.0 reads, published with their crosswalk files, as `idtrack-web publish` wrote it: `data/manifest.example.json`) lists per organism the graph file's key, SHA-256 and size, its lineages file's key, SHA-256 and size, the key, SHA-256 and size of its crosswalk manifest where it was published with one (`crosswalks`, else `null`), the snapshot release, the graph's content digest and the IDTrack version and commit that built it. `<graph format>` is IDTrack's graph file format (6 for IDTrack 0.1.0 to 0.1.3, 7 for IDTrack 0.2.0; `/api/v1/version` reports it as `graph_format_version`): an IDTrack that reads another format reads another manifest, so a format change never breaks running servers.
 
-**Where graphs come from.** IDTrack builds them (`idtrack.API.build`, from Ensembl's public data). IDTrack 0.2.0 publishes the graphs of the twelve organisms of its organism table in graph format 7 (Ensembl releases up to 116) as the assets of its release `v0.2.0`, under the names it gives them, at `https://github.com/theislab/idtrack/releases/download/v0.2.0/<file>`, with `SHA256SUMS` beside them and each organism's crosswalk files (below); its catalogue (`idtrack fetch`) gives each file that address, and `IDTRACK_WEB_GRAPHS_URL` of `deploy/idtrack-web.env.example` names the same folder, so that the Build tab offers each file from where IDTrack publishes it (this repository's release carries no copy). This web app serves five of them; `deploy/graphs.sha256` holds their sums in the tag. Each was built by IDTrack 0.2.0 at the commit the api's lock installs (`7ea44181a65e1b706a25b6e181894c89a6656409`) and carries the content digest of the graph the benchmarks measure:
+**Where graphs come from.** IDTrack builds them (`idtrack.API.build`, from Ensembl's public data). IDTrack 0.2.0 publishes the graphs of the twelve organisms of its organism table in graph format 7 (Ensembl releases up to 116) as the assets of its release `v0.2.0`, under the names it gives them, at `https://github.com/theislab/idtrack/releases/download/v0.2.0/<file>`, with `SHA256SUMS` beside them and each organism's crosswalk files (below); its catalogue (`idtrack fetch`) gives each file that address, and `IDTRACK_WEB_GRAPHS_URL` of `deploy/idtrack-web.env.example` names the same folder, so that the Build tab offers each file from where IDTrack publishes it (this repository's release carries no copy). This web app serves five of them; `deploy/graphs.sha256` holds their sums in the tag. Each was built by IDTrack 0.2.0 at commit `7ea44181a65e1b706a25b6e181894c89a6656409`, whose code of building the commit the api's lock installs (`f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9`) holds unchanged and whose catalogue names their sums, and carries the content digest of the graph the benchmarks measure:
 
 | File | Bytes | Content digest |
 | --- | ---: | --- |
@@ -911,7 +911,7 @@ The answer's evidence cites the known limitations of IDTrack in IDTrack's own wo
 
 ```console
 $ npm run limitations:check      # CI runs it: the file must be what IDTrack's page at the pinned commit gives
-src/generated/limitations.json matches idtrack ac7fd5875dbc (26 items)
+src/generated/limitations.json matches idtrack f37b9dd5efa0 (33 items)
 $ npm run limitations            # after a change of the idtrack commit (section 3), then commit the file
 $ npm run limitations -- --from <checkout of idtrack> [--docs-commit <sha>]   # the same from a local checkout, offline
 ```

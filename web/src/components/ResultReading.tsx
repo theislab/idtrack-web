@@ -528,8 +528,8 @@ export const ReadingPanel = memo(function ReadingPanel({
   );
 });
 
-/** The other nodes the identifier was read as, with what they would answer (each gene a link to its page) and why each
- *  is reported. */
+/** The other nodes the identifier was read as, with what they would answer (each gene a link to its page; a dash for a
+ *  reading whose search was not followed, which answers nothing known) and why each is reported. */
 export function OtherReadings({ result, organism }: { result: ConversionResult; organism: string }) {
   const vocabulary = useVocabulary();
   if (!result.other_readings.length) return null;
@@ -577,7 +577,9 @@ export function OtherReadings({ result, organism }: { result: ConversionResult; 
                           <GeneId organism={organism} id={gene} />
                         </span>
                       ))
-                    : "no gene"}
+                    : reading.reason === "not_followed"
+                      ? ABSENT
+                      : "no gene"}
                 </td>
                 <td data-label="At releases">
                   {reading.releases.length ? <Mono>{releaseRanges(reading.releases)}</Mono> : ABSENT}

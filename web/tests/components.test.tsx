@@ -443,6 +443,19 @@ describe("The Reading tab", () => {
     });
   });
 
+  it("shows no answer for a reading whose search was not followed, rather than saying it answers no gene", () => {
+    const answer = first("with other readings", (r) => r.other_readings.length > 0);
+    const [another] = answer.result.other_readings;
+    if (!another) throw new Error("no other reading");
+    const reading = { ...another, reason: "not_followed" as const, genes: [] };
+    show(answer, { other_readings: [reading] });
+    openTab("Reading");
+    const table = screen.getByRole("region", { name: "Other readings of the identifier" });
+    const row = within(table).getAllByRole("row")[1];
+    expect(row?.textContent ?? "").toContain(titleOf(vocabulary, "readingReasons", "not_followed"));
+    expect(row?.querySelector('[data-label="Its answer"]')?.textContent).toBe(ABSENT);
+  });
+
   it("lists every link through a shared identifier the search considered: the taken and the refused each one flat fold", () => {
     const answer = first(
       "with links through a shared identifier taken and refused",

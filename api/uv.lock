@@ -709,7 +709,7 @@ wheels = [
 [[package]]
 name = "idtrack"
 version = "0.2.0"
-source = { git = "https://github.com/theislab/idtrack.git?rev=7ea44181a65e1b706a25b6e181894c89a6656409#7ea44181a65e1b706a25b6e181894c89a6656409" }
+source = { git = "https://github.com/theislab/idtrack.git?rev=f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9#f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9" }
 dependencies = [
     { name = "h5py" },
     { name = "networkx" },
@@ -759,7 +759,7 @@ requires-dist = [
     { name = "boto3", specifier = ">=1.40" },
     { name = "fastapi", specifier = ">=0.120" },
     { name = "gunicorn", specifier = ">=27" },
-    { name = "idtrack", git = "https://github.com/theislab/idtrack.git?rev=7ea44181a65e1b706a25b6e181894c89a6656409" },
+    { name = "idtrack", git = "https://github.com/theislab/idtrack.git?rev=f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9" },
     { name = "pydantic", specifier = ">=2.12" },
     { name = "starlette", specifier = ">=0.48" },
     { name = "uvicorn", specifier = ">=0.38" },
