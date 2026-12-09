@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -13,6 +12,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+import idtrack
 import jsonschema
 import pytest
 from idtrack.graph import GRAPH_FORMAT_VERSION
@@ -81,17 +81,31 @@ def test_manifest_round_trip_and_example(tmp_path: Path) -> None:
 
 
 def test_the_example_manifest_names_the_graphs_of_this_release() -> None:
-    """data/manifest.example.json is valid against data/manifest.schema.json, and each graph it names was built by the
-    IDTrack this release pins: the app's own version (the three repositories carry one) and the commit api/uv.lock
-    holds, so that the files it describes are the ones a reader of the Build tab can build again from public code."""
+    """data/manifest.example.json is valid against data/manifest.schema.json, was published by this release's api
+    with the IDTrack it pins (the app's own version: the three repositories carry one), and each graph it names is
+    a graph the pinned IDTrack publishes: its catalogue lists the file's SHA-256 and content digest for the organism
+    and release, built by IDTrack of this version at the commit the graph records, so that the files it describes
+    are the ones a reader of the Build tab can fetch, check and build again from public code."""
     example = json.loads((API_ROOT.parent / "data" / "manifest.example.json").read_text(encoding="utf-8"))
     schema = json.loads((API_ROOT.parent / "data" / "manifest.schema.json").read_text(encoding="utf-8"))
     jsonschema.Draft202012Validator(schema).validate(example)
-    lock = (API_ROOT / "uv.lock").read_text(encoding="utf-8")
-    pinned = re.search(r'source = \{ git = "https://github\.com/theislab/idtrack\.git\?[^"#]*#([0-9a-f]{40})" \}', lock)
-    assert pinned
+    catalogue = json.loads(
+        (Path(idtrack.__file__).parent / "default_config" / "released_graphs.json").read_text(encoding="utf-8")
+    )
+    published = {
+        g["sha256"]: (g["organism"], g["snapshot_release"], g["digest"], g["built_by"], g["built_commit"])
+        for g in catalogue["graphs"]
+    }
     assert example["publisher"] == f"idtrack-web-api {__version__}, IDTrack {__version__}"
-    assert {(g["idtrack_version"], g["idtrack_commit"]) for g in example["graphs"]} == {(__version__, pinned[1])}
+    for graph in example["graphs"]:
+        assert published.get(graph["file"]["sha256"]) == (
+            graph["organism"],
+            graph["snapshot_release"],
+            graph["content_digest"],
+            graph["idtrack_version"],
+            graph["idtrack_commit"],
+        ), graph["organism"]
+        assert graph["idtrack_version"] == __version__, graph["organism"]
 
 
 @pytest.mark.parametrize(

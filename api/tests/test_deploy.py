@@ -812,8 +812,9 @@ def test_the_daily_check_alarms_on_a_killed_worker_never_on_a_recycled_one(tmp_p
 
 def test_a_graph_build_is_bounded_and_leaves_no_tables() -> None:
     """SETUP.md, 10.4: the build of a graph gives each graph's time, peak memory and tables from IDTrack's measures,
-    runs in a container bounded above every peak it lists (swap included), never beside the api, and removes its
-    tables after the move; 10.9 counts the build's folder."""
+    runs in a container bounded above the peak of every graph built on the machine (swap included), never beside
+    the api, and removes its tables after the move; a graph whose peak the bound does not hold is said to be built
+    on a larger machine; 10.9 counts the build's folder."""
     section = setup_section("10.4")
     commands = re.sub(r"\\\n\s+", " ", section)
     build = re.search(
@@ -822,8 +823,12 @@ def test_a_graph_build_is_bounded_and_leaves_no_tables() -> None:
     assert build is not None
     memory = re.search(r"--memory (\d+)g --memory-swap (\d+)g", build[1])
     assert memory is not None and memory[1] == memory[2]
-    rows = re.findall(r"^\| [A-Z][\w -]+ \| [^|]+ \| ([\d.]+) to ([\d.]+) GB \| [^|]+ \|$", section, re.MULTILINE)
-    assert len(rows) == 5 and max(float(high) for _, high in rows) < int(memory[1])
+    rows = re.findall(r"^\| ([A-Z][\w -]+) \| [^|]+ \| ([\d.]+) GB \| [^|]+ \|$", section, re.MULTILINE)
+    assert len(rows) == 5
+    elsewhere = [graph for graph, peak in rows if float(peak) >= int(memory[1])]
+    assert len(elsewhere) < len(rows)
+    for graph in elsewhere:
+        assert f"The {graph.lower()} graph's build needs more memory than this machine has: build it on" in section
     assert "sudo docker compose stop api" in section and "never beside the api" in section
     moved = commands.index("$ sudo mv /srv/idtrack-web/build/graph_*.npz")
     assert commands.index("$ sudo rm -r /srv/idtrack-web/build\n") > moved
