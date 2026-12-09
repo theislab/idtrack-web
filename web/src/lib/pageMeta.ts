@@ -54,7 +54,7 @@ export const PAGE_META: Record<string, PageMeta> = {
       "IDTrack's HTTP API: every endpoint, its parameters and answers, with examples that run and a console.",
   },
   "/method": {
-    description: "How IDTrack reads, follows, ranks and answers a gene identifier, and how accurate its answers are.",
+    description: "How IDTrack reads, follows, decides and answers a gene identifier, and how accurate its answers are.",
   },
   "/legal": {
     description:
@@ -100,7 +100,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   answer: {
     description:
-      "A gene identifier converted by IDTrack, with every candidate ranked and the path that led to the answer.",
+      "A gene identifier converted by IDTrack, with what decided the answer, every candidate and the path that led to it.",
     noindex: true,
   },
   none: { description: "No page of IDTrack's web app has this address.", noindex: true },

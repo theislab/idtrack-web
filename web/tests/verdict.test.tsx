@@ -158,7 +158,7 @@ describe("the verdict's sentence", () => {
     const result = show(first((r) => r.tie && new Set(r.answer_genes).size > 1 && !r.no_target));
     const genes = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene)).size;
     expect(text(".answer__sentence")).toBe(
-      `The evidence cannot rank these ${String(genes)} genes: IDTrack returns ${genes === 2 ? "both" : "all"} together and chooses none.`,
+      `No statement chooses among these ${String(genes)} genes: IDTrack returns ${genes === 2 ? "both" : "all"} together and chooses none.`,
     );
   });
 });

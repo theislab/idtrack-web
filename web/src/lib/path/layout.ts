@@ -916,7 +916,7 @@ interface CountLabel {
   y: number;
 }
 
-/** The candidates drawn (full): the best-ranked six (every one where all are asked), a tie's other answers among them. */
+/** The candidates drawn (full): the first six in IDTrack's order (every one where all are asked), a tie's other answers among them. */
 function drawnCandidates(ctx: Ctx): LineageCandidate[] {
   if (!ctx.full) return [];
   // Down the page a tie's other answers are drawn (they are answers, on every width); the other candidates counted.
@@ -1538,7 +1538,7 @@ function downOf(lineage: Lineage, options: LayoutOptions, top: number): PathLayo
 }
 
 /** The candidates down the page that are not a tie's answers: a row each at the drawing's foot, under everything, the
- *  best-ranked first (its open square, its rank and id), at most six unless all are asked, then "+n more
+ *  first in IDTrack's order (its open square, its rank and id), at most six unless all are asked, then "+n more
  *  candidates". */
 function footCandidates(lineage: Lineage, options: LayoutOptions, width: number, top: number, dpr: number) {
   const others = lineage.candidates.filter((c) => !c.tie);

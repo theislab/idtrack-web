@@ -8,7 +8,7 @@ import { limitationAt, type Limitation } from "./evidence";
 export interface NoTarget {
   /** The genes of the best answer: those the absence of an id is stated for. */
   best: string[];
-  /** The other genes reached, ranked below: their ids in the database were not looked up. */
+  /** The other genes reached, listed below: their ids in the database were not looked up. */
   others: string[];
   /** IDTrack's limitation on a split gene converted to an external database, where IDTrack states the change as a
    *  split (`change`; else null): its title and its section of the documentation. */
@@ -31,9 +31,9 @@ export function noTargetOf(result: ConversionResult): NoTarget | null {
   };
 }
 
-/** The genes of the best answer in words: "the best-ranked gene" or "the genes of the best answer". */
+/** The genes of the best answer in words: "the gene of the best answer" or "the genes of the best answer". */
 export function bestWords(best: readonly string[]): string {
-  return best.length === 1 ? "the best-ranked gene" : "the genes of the best answer";
+  return best.length === 1 ? "the gene of the best answer" : "the genes of the best answer";
 }
 
 /** The identifier schemes of databases idtrack's graphs do not hold, by their published forms (UniProt's accession

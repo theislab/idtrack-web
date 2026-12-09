@@ -171,7 +171,7 @@ describe("the verdict's sentences", () => {
     const result = showEntry(first((r) => r.tie && new Set(r.answer_genes).size > 1 && !r.no_target));
     const genes = new Set(result.candidates.filter((c) => c.best).map((c) => c.gene)).size;
     expect(text(".answer__sentence")).toBe(
-      `The evidence cannot rank these ${String(genes)} genes: IDTrack returns ${genes === 2 ? "both" : "all"} together and chooses none.`,
+      `No statement chooses among these ${String(genes)} genes: IDTrack returns ${genes === 2 ? "both" : "all"} together and chooses none.`,
     );
     // The tie is said by the status and this sentence: not again over the answer, not by the vocabulary's meaning.
     expect(text(".answer__count")).not.toMatch(/tie/);

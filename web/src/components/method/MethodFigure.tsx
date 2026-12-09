@@ -317,7 +317,7 @@ function drawingSummary(result: ConversionResult, act: Stage): string {
   return `The answer to ${result.query_id} from release ${readAtText(result)} to ${String(result.to_release)}, at the act ${ACT_NAMES[act]}.`;
 }
 
-/** The plate: the drawing of the answer at the act in hand (its step lit, Rank's runner-up strong) and its signature
+/** The plate: the drawing of the answer at the act in hand (its step lit, Decide's runner-up strong) and its signature
  *  line, its Key the drawing's own marks. */
 function StagePlateView({
   drawn,

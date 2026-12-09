@@ -15,7 +15,7 @@ export interface ActPlace {
   until: string | null;
   /** The api's step the act is about (an index of `path.steps`), lit while the act stands; null where none. */
   step: number | null;
-  /** The candidate drawn strong (its place in `candidates`): Rank's runner-up. */
+  /** The candidate drawn strong (its place in `candidates`): Decide's runner-up. */
   candidate: number | null;
 }
 

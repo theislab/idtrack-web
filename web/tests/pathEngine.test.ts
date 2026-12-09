@@ -344,7 +344,7 @@ describe("the labels of a full drawing across the page", () => {
       );
       bridges += through.size;
       written += layout.labels.filter((l) => l.role === "through").length;
-      // The best-ranked candidate nearest the path: rows ordered by rank away from it.
+      // The first candidate nearest the path: rows in the candidates' order away from it.
       const rows = [...layout.candidates].sort((p, q) => p.rank - q.rank).map((c) => c.y);
       const away = lineageOf(a.result)?.back ? 1 : -1;
       rows.forEach((y, i) => {

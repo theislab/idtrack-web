@@ -1,6 +1,6 @@
 // The verdict of a result: what IDTrack answered, how sure it is and why, in the result's own words; its actions (copy
 // the answer or its link, cite it in a drawer, and under "More" the answer as a file, its provenance, the api's
-// request); and, for the answer's Record tab, the facts and the anatomy (read, walked, ranked, answered).
+// request); and, for the answer's Record tab, the facts and the anatomy (read, walked, decided, answered).
 //
 // The verdict keeps its shape whatever the answer's size: the query, the arrow of releases, the answer and the status
 // stand together on the first screen. An answer of many targets reads as the genes they are ids of (each gene at
@@ -616,7 +616,7 @@ function StatusSentence({
   if (result.tie && genes.length > 1 && !result.no_target) {
     return (
       <span className="answer__status-text">
-        The evidence cannot rank these <Mono>{groupedInteger(genes.length)}</Mono> genes: IDTrack returns{" "}
+        No statement chooses among these <Mono>{groupedInteger(genes.length)}</Mono> genes: IDTrack returns{" "}
         {genes.length === 2 ? "both" : "all"} together and chooses none.
       </span>
     );
@@ -1068,7 +1068,7 @@ function OtherGraphs({ result, organism }: { result: ConversionResult; organism:
   );
 }
 
-/** The other genes a result without an id in the database asked for reached, ranked below: idtrack takes the target
+/** The other genes a result without an id in the database asked for reached, listed below: idtrack takes the target
  *  from the best answer only, so their ids were not looked up; each is a link that converts it to that database. */
 function OtherGenesReached({
   absent,
@@ -1089,7 +1089,7 @@ function OtherGenesReached({
     <div className="answer__others">
       <p>
         {absent.others.length === 1 ? "1 other gene was" : `${String(absent.others.length)} other genes were`} reached,
-        ranked below; IDTrack takes the target from the best answer only, so{" "}
+        listed below; IDTrack takes the target from the best answer only, so{" "}
         {absent.others.length === 1 ? "its id" : "their ids"} in {databaseLabel(asked)}{" "}
         {absent.others.length === 1 ? "was" : "were"} not looked up. Each converts to {databaseLabel(asked)} on a press:
       </p>

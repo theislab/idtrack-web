@@ -2663,7 +2663,7 @@ function PathLink({ row, organism, request }: { row: BatchRow; organism: string;
 }
 
 /** Everything the result holds beyond its row: the way to its path, IDTrack's notes, what decided the answer, how
- *  it was read, its route and change, the other rows it shares an answer with, every candidate in rank order with its
+ *  it was read, its route and change, the other rows it shares an answer with, every candidate in IDTrack's order with its
  *  names and its route. */
 function Detail({
   row,
@@ -2784,7 +2784,7 @@ function Detail({
       {r.candidates.length ? (
         <TableFrame label={`The candidates of ${r.query_id}`} className="batch-detail__candidates">
           <table className="table table--compact table--batch-candidates">
-            <caption className="visually-hidden">The candidates of {r.query_id}, ranked</caption>
+            <caption className="visually-hidden">The candidates of {r.query_id}, in IDTrack's order</caption>
             <thead>
               <tr>
                 <th scope="col" className="num">

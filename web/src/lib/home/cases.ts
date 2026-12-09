@@ -58,7 +58,7 @@ export const KIND_TEXT: Record<CaseKind, KindText> = {
   split: {
     title: "A split",
     concept:
-      "Ensembl recorded one gene becoming several. Every descendant is followed and ranked by IDTrack's criteria in their order, among them the product of Ensembl's scores along its path and, where all else is equal, the gene's annotation; the first is the answer, and the others stay listed with their places.",
+      "Ensembl recorded one gene becoming several. Every descendant is followed; where the record names several genes at the target, the answer is all of them together, since no statement chooses among recorded successors, and each is listed with whether it lies at the old gene's place and how many of the old gene's transcripts it holds.",
     href: "concepts.html#concept-ranking",
   },
   merge: {

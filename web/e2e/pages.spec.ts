@@ -214,7 +214,7 @@ test("a batch's figure: the statuses counted, sorted, filtered, opened to every 
   await expect(rows.first().locator("td").nth(1)).toContainText(sorted[0] ?? "");
   await page.getByLabel("Sort by", { exact: true }).selectOption("order|asc");
 
-  // A row opens to every candidate, ranked as the api ranks them, and links to the conversion with its path.
+  // A row opens to every candidate, in the api's order, and links to the conversion with its path.
   const index = parsed.results.findIndex((r) => r.candidates.length > 0);
   const result = parsed.results[index];
   expect(result).toBeDefined();

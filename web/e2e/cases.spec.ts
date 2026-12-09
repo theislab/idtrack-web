@@ -91,7 +91,7 @@ for (const item of cases) {
     }
     const bestGenes = new Set(answer.candidates.filter((x) => x.best).map((x) => x.gene));
     if (answer.tie && bestGenes.size > 1 && !answer.no_target)
-      expect(answerText).toContain(`The evidence cannot rank these ${String(bestGenes.size)} genes`);
+      expect(answerText).toContain(`No statement chooses among these ${String(bestGenes.size)} genes`);
     const warnings = [...new Set(answer.notes.filter((n) => n.tone === "warning").map((n) => n.code))];
     if (warnings.length) {
       const lines = (await page.locator(".answer__cautions").innerText()).toLowerCase();

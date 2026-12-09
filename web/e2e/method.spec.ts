@@ -149,7 +149,7 @@ test("the play draws the answer its rule chooses, or each act's own case, and op
       ).toHaveAttribute("data-act", act);
       expect((await plateAnimations(page)).count, `${graph.organism} ${act}: nothing plays on arrival`).toBe(0);
       await expect(page.locator("svg.pd--full")).not.toHaveAttribute("data-pen-state", /./);
-      // The act's step is ringed (where it names one), and at Rank the runner-up is drawn strong.
+      // The act's step is ringed (where it names one), and at Decide the runner-up is drawn strong.
       const drawnResult = played?.result ?? showcaseCase(act, showcase, vocabulary)?.result;
       const place = drawnResult ? actPlaces(drawnResult)?.[act] : undefined;
       if (place?.step !== null && place?.step !== undefined)

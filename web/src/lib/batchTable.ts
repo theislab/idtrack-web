@@ -212,7 +212,7 @@ export interface BatchRow {
   care: boolean;
   /** The other rows (by index) whose best answer shares a target with this row's, of another identifier. */
   shared: number[];
-  /** The genes of the candidates below the best (each once, in rank order): the identifier leads to them too. */
+  /** The genes of the candidates below the best (each once, in IDTrack's order): the identifier leads to them too. */
   otherGenes: string[];
   /** What the paths of the best answer crossed, where the result has its paths (null: asked without them). */
   crossed: Crossed | null;
