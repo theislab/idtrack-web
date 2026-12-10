@@ -257,17 +257,6 @@
   max-width: 80ch;
 }
 
-.answer__notes {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-2);
-  font-size: var(--text-sm);
-  display: grid;
-  gap: var(--space-1);
-  max-width: var(--measure-caption);
-}
-
 /* A result whose best answer has no id in the database asked for: the other genes reached, each a link that converts
    it to that database, and idtrack's limitation where the path splits. */
 .answer__others,
@@ -425,11 +414,6 @@ a.anatomy__link:hover {
   color: var(--ink-2);
   line-height: 1.45;
   overflow-wrap: anywhere;
-}
-
-.anatomy__line--quiet {
-  color: var(--ink-3);
-  font-size: var(--text-sm);
 }
 
 .anatomy__go {
@@ -1478,13 +1462,6 @@ a.anatomy__link:hover .anatomy__go {
 
 .answer__hint {
   max-width: var(--measure);
-}
-
-/* A value with more to say (a score cut after six significant digits, a value read from parts): the whole of it a
-   press, a focus or a pointing away, read out in its place. */
-.value-tip .hovercard__trigger {
-  min-height: 0;
-  text-decoration-color: var(--line-strong);
 }
 
 .cand__path {

@@ -20,7 +20,6 @@ import { figureModel } from "../src/lib/explore/figureModel";
 import { isEnsembl } from "../src/lib/databases";
 import { journeyModel, stableRuns } from "../src/lib/home/journeyModel";
 import {
-  alertsOf,
   alikeSets,
   bridgesOf,
   journeyClauses,
@@ -230,8 +229,7 @@ describe("the journeys", () => {
     let alerted = 0;
     for (const j of journeyList(sets)) {
       const alerts = (j.result?.notes ?? []).filter((n) => n.tone === "warning");
-      expect(alertsOf(j, vocabulary)).toEqual(alerts.map((n) => titleOf(vocabulary, "notes", n.code)));
-      for (const a of alertsOf(j, vocabulary)) {
+      for (const a of alerts.map((n) => titleOf(vocabulary, "notes", n.code))) {
         expect(journeyClauses(j, vocabulary)).toContain(`; ${a}`);
         expect(a).not.toContain("`");
       }

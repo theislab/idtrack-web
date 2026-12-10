@@ -325,15 +325,6 @@
   line-height: 1.5;
 }
 
-.method-terms--full > div {
-  grid-template-columns: minmax(10em, 15em) minmax(0, 1fr);
-}
-
-.method-terms--full dt code {
-  font-size: var(--text-2xs);
-  overflow-wrap: anywhere;
-}
-
 /* b: the kinds of history step, each by its mark on a short thread beside what Ensembl recorded; a row of the
    documentation that names several kinds keeps its marks together, each named under it. */
 .method-kinds {
@@ -396,40 +387,6 @@
   .method-kind--group {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-/* d: every criterion in IDTrack's full words, in the order they decide (one press away). */
-.method-criteria {
-  margin: 0;
-  padding-left: 1.6em;
-}
-
-.method-criteria li {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-2) 0;
-  border-top: 1px solid var(--line);
-  font-size: var(--text-sm);
-}
-
-.method-criteria li::marker {
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--ink-3);
-}
-
-.method-criteria__code {
-  font-weight: var(--weight-strong);
-  color: var(--ink-1);
-}
-
-.method-criteria__meaning {
-  color: var(--ink-2);
-}
-
-.method-criteria__fields {
-  font-size: var(--text-sm);
-  color: var(--ink-3);
 }
 
 .method-source {
@@ -580,10 +537,6 @@
   font-size: var(--text-sm);
   line-height: 1.5;
   color: var(--ink-2);
-}
-
-.defined__fields {
-  color: var(--ink-3);
 }
 
 .defined__code {

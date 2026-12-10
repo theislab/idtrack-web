@@ -202,11 +202,6 @@ export function bridgesOf(j: Journey): { id: string; databases: string[] }[] {
     .map((m) => ({ id: m.step.target, databases: m.step.databases.filter((d) => !isEnsembl(d)) }));
 }
 
-/** The warnings of a journey's answer (IDTrack's notes of tone `warning`), by their titles. */
-export function alertsOf(j: Journey, vocabulary: Vocabulary): string[] {
-  return (j.result?.notes ?? []).filter((n) => n.tone === "warning").map((n) => titleOf(vocabulary, "notes", n.code));
-}
-
 /** What a journey's words add after its steps: every warning of its answer by its title, each as a clause, the one of
  *  a shared identifier with the ids the best answer passes through ("; <title> (ENSG…)"), so that a warning stands
  *  wherever the journey is told. */

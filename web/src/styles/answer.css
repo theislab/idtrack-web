@@ -130,16 +130,6 @@
   color: var(--ink-1);
 }
 
-/* A note's row keeps its chevron on its title's first line, on a phone too (it has no count to wrap under it). */
-.evidence-list__note > .expandable__summary {
-  flex-wrap: nowrap;
-  align-items: baseline;
-}
-
-.evidence-list__note > .expandable__summary > .expandable__title {
-  min-width: 0;
-}
-
 /* A folded note is labelled as one, in the quiet ink before its title (a caution is written out and needs none). */
 .evidence-list__kind {
   margin-right: var(--space-1);

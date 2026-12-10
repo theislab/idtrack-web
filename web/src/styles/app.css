@@ -929,14 +929,6 @@ code {
     inset 0 -1px 0 var(--ink-3);
 }
 
-.table .is-decided {
-  box-shadow: inset 2px 0 0 var(--ink-1);
-}
-
-.table thead .is-decided {
-  color: var(--ink-1);
-}
-
 .table--compact th,
 .table--compact td {
   padding: 4px var(--space-3);
@@ -1342,10 +1334,6 @@ code {
 
   .table--cards .num {
     text-align: left;
-  }
-
-  .table--cards .is-decided {
-    box-shadow: inset 2px 0 0 var(--ink-1);
   }
 }
 

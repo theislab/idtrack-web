@@ -266,20 +266,6 @@
 
 /* The step the replay stands on: a sentence first, its ids and values on a quieter line under it. */
 
-/* A value cut for reading, its exact value one press away (a hover card). */
-.replay__exact-button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline dotted;
-  text-decoration-thickness: 1px;
-  text-decoration-color: var(--ink-3);
-  text-underline-offset: 3px;
-  cursor: help;
-}
-
 /* The answer's cautions under the title of the journey up close, as on the verdict. */
 .hero-figure__cautions {
   margin: calc(-1 * var(--space-2)) 0 var(--space-3);

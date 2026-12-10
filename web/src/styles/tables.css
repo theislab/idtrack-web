@@ -1094,16 +1094,6 @@ th[aria-sort] .sort-state {
   margin-left: var(--space-2);
 }
 
-.batch-detail__reasons {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: var(--text-sm);
-  color: var(--ink-2);
-  display: grid;
-  gap: 4px;
-}
-
 .batch-detail__candidates .table-wrap {
   border-color: var(--line);
 }

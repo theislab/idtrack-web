@@ -1,13 +1,7 @@
-// The values of an answer shown by their type: yes or no for a truth value, a dash for a value that is absent (its
-// meaning on focus), numbers as the api wrote them, a candidate's share of the transcripts as IDTrack writes it, a
-// range of releases as its two ends. No spelling of the language that made them.
+// The values of an answer shown by their type: yes or no for a truth value, a dash for a value that is absent, a
+// candidate's share of the transcripts as IDTrack writes it, a range of releases as its two ends, and IDTrack's texts
+// without the spellings of the language that made them.
 import type { Candidate, ConversionResult } from "../api/types";
-
-export interface Shown {
-  text: string;
-  /** What the value means where the text alone does not say it (on focus and hover). */
-  title?: string;
-}
 
 /** A dash for an absent value. */
 export const ABSENT = "—";
@@ -46,21 +40,6 @@ export function readRelease(
 /** A candidate's share of the transcripts, as IDTrack gives it (`content`, `[7, 8]`): "7 of 8". */
 export function contentText(content: Candidate["content"]): string {
   return content ? `${String(content[0])} of ${String(content[1])}` : ABSENT;
-}
-
-/**
- * A field's value of a candidate. `meaning` is the field's text from the api, said on focus where the value is
- * absent; the share of the transcripts (`content`) is written as IDTrack's two counts.
- */
-export function candidateValue(field: string, candidate: Candidate, meaning: string | null = null): Shown {
-  const value: unknown = (candidate as unknown as Record<string, unknown>)[field];
-  if (value === null || value === undefined)
-    return meaning ? { text: ABSENT, title: `Not given. ${prose(meaning)}` } : { text: ABSENT };
-  if (field === "content") return { text: contentText(candidate.content) };
-  if (typeof value === "boolean") return { text: yesNo(value) };
-  if (typeof value === "number") return { text: String(value) };
-  if (Array.isArray(value)) return { text: value.length ? value.map(String).join(", ") : ABSENT };
-  return { text: typeof value === "string" ? value : JSON.stringify(value) };
 }
 
 /** A text of idtrack or the api for reading: code spans kept as they are, the absent value written as "none" and the

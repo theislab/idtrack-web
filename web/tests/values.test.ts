@@ -1,58 +1,19 @@
-// The values of an answer are shown by type: yes or no, a dash for an absent value (its meaning on focus), numbers as
-// the api wrote them, a candidate's share of the transcripts as IDTrack's two counts, and a range of releases as its
-// two ends.
+// The values of an answer are shown by type: a dash for an absent value, a candidate's share of the transcripts as
+// IDTrack's two counts, a range of releases as its two ends, and IDTrack's texts without a language's spellings.
 import { describe, expect, it } from "vitest";
-import type { Candidate } from "../src/api/types";
-import { ABSENT, candidateValue, contentText, prose, rangeText, readRelease, yesNo } from "../src/lib/values";
+import { ABSENT, contentText, prose, rangeText, readRelease } from "../src/lib/values";
 import { conversions } from "./fixtures";
 
-const SPELLINGS = /\b(None|True|False|null|true|false|undefined|NaN)\b/;
-
-describe("candidateValue", () => {
-  const candidates: Candidate[] = conversions().flatMap(({ result }) => result.candidates);
-  const fields = [
-    "authority",
-    "display_name",
-    "display_rank",
-    "final_confidence",
-    "entry_databases",
-    "route",
-    "links",
-    "content",
-  ];
-
-  it("never writes a language's spelling of a value", () => {
-    for (const candidate of candidates) {
-      for (const field of fields) expect(candidateValue(field, candidate, "x").text).not.toMatch(SPELLINGS);
-    }
-  });
-
-  it("writes truth values as yes and no, absent values as a dash with the field's meaning", () => {
-    const candidate = candidates.find((c) => c.content === null);
-    expect(candidate).toBeDefined();
-    if (!candidate) return;
-    expect(candidateValue("authority", candidate).text).toBe(yesNo(candidate.authority));
-    expect(candidateValue("display_name", candidate).text).toBe(yesNo(candidate.display_name));
-    const absent = candidateValue("content", candidate, "`None` where it did not.");
-    expect(absent.text).toBe(ABSENT);
-    expect(absent.title).toContain("none where it did not");
-  });
-
-  it("writes the share of the transcripts as IDTrack's two counts", () => {
-    const candidate = candidates.find((c) => c.content !== null);
+describe("a candidate's share of the transcripts", () => {
+  it("is written as IDTrack's two counts, a dash where IDTrack gives none", () => {
+    const candidate = conversions()
+      .flatMap(({ result }) => result.candidates)
+      .find((c) => c.content !== null);
     expect(candidate).toBeDefined();
     if (!candidate?.content) return;
     const [held, had] = candidate.content;
-    expect(candidateValue("content", candidate).text).toBe(`${String(held)} of ${String(had)}`);
     expect(contentText(candidate.content)).toBe(`${String(held)} of ${String(had)}`);
     expect(contentText(null)).toBe(ABSENT);
-  });
-
-  it("writes a list of codes as they are, comma-separated", () => {
-    const candidate = candidates.find((c) => c.links.length > 1);
-    expect(candidate).toBeDefined();
-    if (!candidate) return;
-    expect(candidateValue("links", candidate).text).toBe(candidate.links.join(", "));
   });
 });
 
