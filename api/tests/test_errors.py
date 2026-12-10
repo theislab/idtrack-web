@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from idtrack_web_api import service
+from idtrack_web_api.adapter import Graph
 from idtrack_web_api.errors import CODES, RETRY
 from idtrack_web_api.graphs import LoadedGraph, Registry, load_graph
 
@@ -291,6 +292,34 @@ def test_request_budget(
     assert error["code"] == "server_busy"
     assert "was not searched" in error["message"] and "fewer" not in error["message"]
     assert response.headers["retry-after"] == "5"
+
+
+def test_a_reading_not_followed_for_want_of_the_request_s_time_is_never_served(
+    make_client: Callable[..., TestClient], check_response: Callable[..., Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """IDTrack lists a reading beside an answer as not followed where its search needs more than its budget; a batch
+    whose request had less time left than a search's budget is refused as out of time rather than serve such an
+    item, and the same item searched with the whole budget is served as IDTrack gives it."""
+    client = make_client(rate_per_minute=0)
+    original = Graph.convert_many
+
+    def not_followed(self: Graph, identifiers: list[str], arguments: Any, budget_seconds: float) -> Any:
+        batch = original(self, identifiers, arguments, budget_seconds)
+        reading = {"graph_id": "X", "match": "exact", "reason": "not_followed", "genes": [], "releases": []}
+        batch.results[0]["other_readings"] = [reading]
+        return batch
+
+    monkeypatch.setattr(Graph, "convert_many", not_followed)
+    monkeypatch.setattr(service, "_remaining", lambda _deadline: 5.0)
+    response = client.post(f"{P}/organisms/pig/convert/batch", json={"identifiers": [GENE]})
+    assert response.status_code == 503
+    error = error_of(response, check_response, BATCH, "post")
+    assert error["code"] == "request_budget_exceeded"
+    assert error["progress"] == {"answered": 0, "of": 1, "items": "identifiers"}
+    monkeypatch.setattr(service, "_remaining", lambda _deadline: 60.0)
+    response = client.post(f"{P}/organisms/pig/convert/batch", json={"identifiers": [GENE]})
+    data = check_response(response, BATCH, "post")
+    assert [r["reason"] for r in data["results"][0]["other_readings"]] == ["not_followed"]
 
 
 def test_queue_full(make_client: Callable[..., TestClient], check_response: Callable[..., Any]) -> None:

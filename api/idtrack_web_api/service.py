@@ -411,8 +411,10 @@ def convert_batch(
         Converted: One result per identifier, and the calls that made them (for the batch's table).
 
     Raises:
-        ApiError: For an input IDTrack refuses, or a request out of time (``request_budget_exceeded``; also when an
-            identifier ran out of time only because the request had less time left than a search's budget).
+        ApiError: For an input IDTrack refuses, or a request out of time (``request_budget_exceeded``; also when a
+            search of an identifier stopped while the request had less time left than a search's budget: its error,
+            or a reading beside its answer that IDTrack lists as not followed, so that no item is served as a
+            shorter search left it because of where it stands in the batch).
     """
     groups = batch_groups(identifiers) if read_copies else [[item] for item in dict.fromkeys(identifiers)]
     options: dict[str, Any] = {}
@@ -438,14 +440,26 @@ def convert_batch(
         except InputRefusedError as problem:
             raise answered(problem, _releases(arguments), "body") from None
         for result in batch.results:
+            if budget < settings.search_seconds and _stopped(result):
+                raise out_of_time(settings, len(done), total)
             error = result.get("error")
             if error is not None:
-                if error.get("type") == SEARCH_BUDGET_ERROR_TYPE and budget < settings.search_seconds:
-                    raise out_of_time(settings, len(done), total)
                 error["code"] = item_error_code(str(error.get("type")))
         done.update(zip(group, batch.results, strict=True))
         batches.append(batch)
     return Converted(results=[done[identifier] for identifier in identifiers], batches=batches, options=options)
+
+
+def _stopped(result: dict[str, Any]) -> bool:
+    """Return whether a search of one item's result stopped on its budget.
+
+    That is the item's error of IDTrack's budget, or a reading beside its answer listed as not followed
+    (``other_readings``, reason ``not_followed``).
+    """
+    error = result.get("error")
+    if error is not None:
+        return bool(error.get("type") == SEARCH_BUDGET_ERROR_TYPE)
+    return any(reading.get("reason") == "not_followed" for reading in result.get("other_readings") or ())
 
 
 def final_databases(graph: LoadedGraph, to_release: int | None) -> list[str]:
