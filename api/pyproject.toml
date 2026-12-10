@@ -1,6 +1,6 @@
 [project]
 name = "idtrack-web-api"
-version = "0.1.3"
+version = "0.2.0"
 description = "The web API of IDTrack: gene identifier conversion through Ensembl releases, served over HTTP."
 requires-python = ">=3.12"
 license = "BSD-3-Clause"
@@ -16,7 +16,7 @@ classifiers = [
 # idtrack is installed from its GitHub repository at one commit: that commit is set in one place, the sources
 # table of uv below (SETUP.md, "The IDTrack commit").
 dependencies = [
-    "idtrack>=0.1.3",
+    "idtrack>=0.2.0",
     "fastapi>=0.120",
     "pydantic>=2.12",
     "starlette>=0.48",

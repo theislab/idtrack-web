@@ -40,15 +40,15 @@ The api depends on IDTrack at one commit of its GitHub repository, set in **one 
 idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9" }
 ```
 
-The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`. A release of the api and the frontend (`version` of `api/pyproject.toml` and `web/package.json`) pins IDTrack's tag of that version, `tag = "v<version>"`, and `/api/v1/version` reports the IDTrack that answers (`idtrack_version` `0.1.3`, `idtrack_commit`). The lock holds the commit the source named when it was locked (for a tag, the commit the tag named then: `ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd` for `v0.1.3`), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack release:
+The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`. A release of the api and the frontend (`version` of `api/pyproject.toml` and `web/package.json`) pins IDTrack's tag of that version, `tag = "v<version>"`, and `/api/v1/version` reports the IDTrack that answers (`idtrack_version` `0.2.0`, `idtrack_commit`). The lock holds the commit the source named when it was locked (for a tag, the commit the tag named then), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack release:
 
 ```console
 $ cd api
 $ # edit the idtrack line of [tool.uv.sources]: `tag = "v<version>"` (and then `version` here and in web/package.json)
 $ uv lock
-Resolved 101 packages in 15.94s
-Updated idtrack v0.1.3.dev0 (1561f256) -> v0.1.3 (ac7fd587)
-Updated idtrack-web-api v0.1.2 -> v0.1.3
+Resolved 101 packages in 126ms
+Updated idtrack v0.2.0 (7ea44181) -> v0.2.0 (f37b9dd5)
+Updated idtrack-web-api v0.1.3 -> v0.2.0
 $ uv sync --locked                                             # then section 5: every test must pass
 $ uv run --no-sync idtrack-web openapi --output openapi.json   # if idtrack's results changed
 $ cd ../web && npm run types                                    # the frontend's types from the new document (section 14.3)
@@ -71,13 +71,13 @@ $ uv sync --locked
 Using CPython 3.14.6                          (a Python 3.14 uv finds, or one it installs)
 Creating virtual environment at: <environment folder>
 ...
- + idtrack==0.1.3 (from git+https://github.com/theislab/idtrack.git@ac7fd5875dbc06ef26c002e04ee7d56abe78c9dd)
- + idtrack-web-api==0.1.3 (from file://<repository>/api)
+ + idtrack==0.2.0 (from git+https://github.com/theislab/idtrack.git@f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9)
+ + idtrack-web-api==0.2.0 (from file://<repository>/api)
 ...
 $ uv run --no-sync idtrack-web --help
 usage: idtrack-web [-h] {serve,check-data,publish,openapi,docs} ...
 $ uv run --no-sync python -c "import idtrack, idtrack_web_api; print('idtrack', idtrack.__version__, '| idtrack-web-api', idtrack_web_api.__version__)"
-idtrack 0.1.3 | idtrack-web-api 0.1.3
+idtrack 0.2.0 | idtrack-web-api 0.2.0
 ```
 
 From an empty environment folder it installs 97 packages, in under a minute from an empty uv cache. `--locked` installs exactly `uv.lock` and fails if `pyproject.toml` and the lock disagree. Never install a package by hand: add it to `pyproject.toml` (`dependencies` for the server, `[dependency-groups] dev` for tests and tools) and run `uv lock`.

@@ -2530,7 +2530,7 @@ export type components = {
       search_seconds: number;
       /**
        * Search States
-       * @description The most search states one identifier's search may expand.
+       * @description The most search states (IDTrack's `budget_states`, steps of work) each search of one identifier may count.
        */
       search_states: number;
       /**
@@ -4894,7 +4894,7 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "api_version": "0.1.3",
+           *       "api_version": "0.2.0",
            *       "openapi": "/api/v1/openapi.json",
            *       "llms_txt": "/llms.txt",
            *       "llms_full_txt": "/llms-full.txt",
@@ -5120,9 +5120,9 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "sampled_at": "2026-12-05T22:15:16.626Z",
-           *       "started_at": "2026-12-05T22:13:52.295Z",
-           *       "uptime_seconds": 84.33047614619136,
+           *       "sampled_at": "2026-12-10T00:02:17.089Z",
+           *       "started_at": "2026-12-10T00:00:47.094Z",
+           *       "uptime_seconds": 89.99463181942701,
            *       "sample_interval_seconds": 1,
            *       "memory_sample_interval_seconds": 5,
            *       "cache_seconds": 1,
@@ -5132,26 +5132,26 @@ export interface operations {
            *       "workers_recycled": 0,
            *       "last_worker_exit_at": null,
            *       "master": {
-           *         "started_at": "2026-12-05T22:13:52.295Z",
+           *         "started_at": "2026-12-10T00:00:47.094Z",
            *         "cpu_share": 0,
-           *         "cpu_seconds": 111.13,
-           *         "rss_bytes": 5288312832,
-           *         "pss_bytes": 2646042624,
-           *         "uss_bytes": 8761344,
-           *         "cpu_sample_age_seconds": 0.2884631436318159,
-           *         "memory_sample_age_seconds": 1.2893422171473503
+           *         "cpu_seconds": 120.04,
+           *         "rss_bytes": 5119115264,
+           *         "pss_bytes": 2562157568,
+           *         "uss_bytes": 8978432,
+           *         "cpu_sample_age_seconds": 0.9598735552281141,
+           *         "memory_sample_age_seconds": 1.960685258731246
            *       },
            *       "workers": [
            *         {
            *           "worker": 1,
-           *           "started_at": "2026-12-05T22:15:15.250Z",
-           *           "cpu_share": 0.19330901764639397,
-           *           "cpu_seconds": 0.22,
-           *           "rss_bytes": 5278982144,
-           *           "pss_bytes": 2642033664,
-           *           "uss_bytes": 8683520,
-           *           "cpu_sample_age_seconds": 0.28873237036168575,
-           *           "memory_sample_age_seconds": 1.332311749458313,
+           *           "started_at": "2026-12-10T00:02:15.036Z",
+           *           "cpu_share": 0.1739674054080392,
+           *           "cpu_seconds": 0.21,
+           *           "rss_bytes": 5109485568,
+           *           "pss_bytes": 2557394944,
+           *           "uss_bytes": 8876032,
+           *           "cpu_sample_age_seconds": 0.9601621627807617,
+           *           "memory_sample_age_seconds": 2.004793416708708,
            *           "requests": 4,
            *           "in_flight": 0,
            *           "searches_running": 0,
@@ -5163,19 +5163,19 @@ export interface operations {
            *         }
            *       ],
            *       "cpu": {
-           *         "cores_used": 0.19330901764639397,
-           *         "share_of_available": 0.04832725441159849,
+           *         "cores_used": 0.1739674054080392,
+           *         "share_of_available": 0.0434918513520098,
            *         "cores_available": 4,
            *         "affinity_cores": 4,
            *         "quota_cores": null,
            *         "source": "affinity"
            *       },
            *       "memory": {
-           *         "rss_bytes": 10567294976,
-           *         "pss_bytes": 5288076288,
-           *         "uss_bytes": 17444864,
-           *         "limit_bytes": 30064771072,
-           *         "limit_used_bytes": 11375652864,
+           *         "rss_bytes": 10228600832,
+           *         "pss_bytes": 5119552512,
+           *         "uss_bytes": 17854464,
+           *         "limit_bytes": 34359738368,
+           *         "limit_used_bytes": 10973511680,
            *         "source": "cgroup"
            *       },
            *       "requests": {
@@ -5195,10 +5195,10 @@ export interface operations {
            *           "count": 4,
            *           "most_recent": 1000,
            *           "window_seconds": 300,
-           *           "p50_ms": 2.477627247571945,
-           *           "p95_ms": 129.0716491639614,
-           *           "p99_ms": 129.0716491639614,
-           *           "max_ms": 129.0716491639614
+           *           "p50_ms": 2.2714845836162567,
+           *           "p95_ms": 145.6133797764778,
+           *           "p99_ms": 145.6133797764778,
+           *           "max_ms": 145.6133797764778
            *         }
            *       },
            *       "history": {
@@ -5206,9 +5206,9 @@ export interface operations {
            *         "most_samples": 90,
            *         "samples": [
            *           {
-           *             "sampled_at": "2026-12-05T22:15:15.337Z",
+           *             "sampled_at": "2026-12-10T00:02:15.129Z",
            *             "cores_used": null,
-           *             "pss_bytes": 5288076288,
+           *             "pss_bytes": 5119552512,
            *             "waiting": 0
            *           }
            *         ]
@@ -5272,14 +5272,14 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "api_version": "0.1.3",
+           *       "api_version": "0.2.0",
            *       "idtrack_version": "0.2.0",
-           *       "idtrack_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
+           *       "idtrack_commit": "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9",
            *       "graph_format_version": 7,
            *       "manifest": {
            *         "key": "idtrack/7/manifest.json",
-           *         "sha256": "2a7ebee47a56de1d0e1166fa9298a67245cf8079036e01733eda05e49a28e120",
-           *         "size": 4284
+           *         "sha256": "44b7e295bb829966a86c6a21206995d5af4dfbc2e77d6762678206f883dd5549",
+           *         "size": 5596
            *       },
            *       "graphs": [
            *         {
@@ -5297,7 +5297,30 @@ export interface operations {
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T19:17:40Z",
            *           "download": null,
-           *           "crosswalks": null
+           *           "crosswalks": [
+           *             {
+           *               "file": "crosswalk_homo_sapiens_48_49.tsv",
+           *               "from_release": 48,
+           *               "to_release": 49,
+           *               "all_ids": false,
+           *               "format": "tsv",
+           *               "rows": 0,
+           *               "bytes": 452,
+           *               "sha256": "f3dd5a142d01f0368c277e385764a7be555b5caf5dc69abb41dcc9ff94c4b807",
+           *               "download": null
+           *             },
+           *             {
+           *               "file": "crosswalk_homo_sapiens_48_49.parquet",
+           *               "from_release": 48,
+           *               "to_release": 49,
+           *               "all_ids": false,
+           *               "format": "parquet",
+           *               "rows": 0,
+           *               "bytes": 10251,
+           *               "sha256": "04cf3669f85a9448cadb3696cbd3540fe6990fab094af21ecfd880c67034e525",
+           *               "download": null
+           *             }
+           *           ]
            *         },
            *         {
            *           "organism": "macaca_fascicularis",
@@ -5314,7 +5337,30 @@ export interface operations {
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T15:19:47Z",
            *           "download": null,
-           *           "crosswalks": null
+           *           "crosswalks": [
+           *             {
+           *               "file": "crosswalk_macaca_fascicularis_91_92.tsv",
+           *               "from_release": 91,
+           *               "to_release": 92,
+           *               "all_ids": false,
+           *               "format": "tsv",
+           *               "rows": 0,
+           *               "bytes": 459,
+           *               "sha256": "782f8004ba7901d363ea251bbe303ac202e3f1fd0d6920b4037926c8b3394187",
+           *               "download": null
+           *             },
+           *             {
+           *               "file": "crosswalk_macaca_fascicularis_91_92.parquet",
+           *               "from_release": 91,
+           *               "to_release": 92,
+           *               "all_ids": false,
+           *               "format": "parquet",
+           *               "rows": 0,
+           *               "bytes": 10266,
+           *               "sha256": "93b493c3ff2c2b87b671be25cc6857ec560fd85e058532ccb8c548ffc53b1979",
+           *               "download": null
+           *             }
+           *           ]
            *         },
            *         {
            *           "organism": "macaca_mulatta",
@@ -5331,7 +5377,30 @@ export interface operations {
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T15:41:29Z",
            *           "download": null,
-           *           "crosswalks": null
+           *           "crosswalks": [
+           *             {
+           *               "file": "crosswalk_macaca_mulatta_48_49.tsv",
+           *               "from_release": 48,
+           *               "to_release": 49,
+           *               "all_ids": false,
+           *               "format": "tsv",
+           *               "rows": 39,
+           *               "bytes": 8449,
+           *               "sha256": "5ddf5b00c2570a8703aef7bdd81de6c5602e1a3b946db180d619fa83752235c4",
+           *               "download": null
+           *             },
+           *             {
+           *               "file": "crosswalk_macaca_mulatta_48_49.parquet",
+           *               "from_release": 48,
+           *               "to_release": 49,
+           *               "all_ids": false,
+           *               "format": "parquet",
+           *               "rows": 39,
+           *               "bytes": 13557,
+           *               "sha256": "d76d259de040211e12297214fcf7d06e66bf64168e2e7eb84acf15dfe921765d",
+           *               "download": null
+           *             }
+           *           ]
            *         },
            *         {
            *           "organism": "mus_musculus",
@@ -5348,7 +5417,30 @@ export interface operations {
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T17:04:41Z",
            *           "download": null,
-           *           "crosswalks": null
+           *           "crosswalks": [
+           *             {
+           *               "file": "crosswalk_mus_musculus_48_49.tsv",
+           *               "from_release": 48,
+           *               "to_release": 49,
+           *               "all_ids": false,
+           *               "format": "tsv",
+           *               "rows": 58,
+           *               "bytes": 18833,
+           *               "sha256": "ac3bb5eb5b881a88bb3c936f7f7948395d2e2938f4a7dfa68d0efcf9c37fe432",
+           *               "download": null
+           *             },
+           *             {
+           *               "file": "crosswalk_mus_musculus_48_49.parquet",
+           *               "from_release": 48,
+           *               "to_release": 49,
+           *               "all_ids": false,
+           *               "format": "parquet",
+           *               "rows": 58,
+           *               "bytes": 16793,
+           *               "sha256": "08af4e7ff6617c75bc8f21356e8146cab499e638394ac0a9e9f22531b2fa4962",
+           *               "download": null
+           *             }
+           *           ]
            *         },
            *         {
            *           "organism": "sus_scrofa",
@@ -5365,10 +5457,94 @@ export interface operations {
            *           "package_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
            *           "build_date": "2026-12-05T15:44:33Z",
            *           "download": null,
-           *           "crosswalks": null
+           *           "crosswalks": [
+           *             {
+           *               "file": "crosswalk_sus_scrofa_56_57.tsv",
+           *               "from_release": 56,
+           *               "to_release": 57,
+           *               "all_ids": false,
+           *               "format": "tsv",
+           *               "rows": 0,
+           *               "bytes": 450,
+           *               "sha256": "76e926b3e14624089f3d455e0280af3dcda45e824e247e2a5d20b04246c1ed53",
+           *               "download": null
+           *             },
+           *             {
+           *               "file": "crosswalk_sus_scrofa_56_57.parquet",
+           *               "from_release": 56,
+           *               "to_release": 57,
+           *               "all_ids": false,
+           *               "format": "parquet",
+           *               "rows": 0,
+           *               "bytes": 10237,
+           *               "sha256": "d6b306f3a4d8c1608d869deadc45bfea58d32303c303ac4a74f3157bb9a92382",
+           *               "download": null
+           *             }
+           *           ]
            *         }
            *       ],
-           *       "catalogue": [],
+           *       "catalogue": [
+           *         {
+           *           "organism": "callithrix_jacchus",
+           *           "snapshot_release": 116,
+           *           "served": false
+           *         },
+           *         {
+           *           "organism": "danio_rerio",
+           *           "snapshot_release": 116,
+           *           "served": false
+           *         },
+           *         {
+           *           "organism": "gorilla_gorilla",
+           *           "snapshot_release": 116,
+           *           "served": false
+           *         },
+           *         {
+           *           "organism": "homo_sapiens",
+           *           "snapshot_release": 116,
+           *           "served": true
+           *         },
+           *         {
+           *           "organism": "macaca_fascicularis",
+           *           "snapshot_release": 116,
+           *           "served": true
+           *         },
+           *         {
+           *           "organism": "macaca_mulatta",
+           *           "snapshot_release": 116,
+           *           "served": true
+           *         },
+           *         {
+           *           "organism": "microcebus_murinus",
+           *           "snapshot_release": 116,
+           *           "served": false
+           *         },
+           *         {
+           *           "organism": "mus_musculus",
+           *           "snapshot_release": 116,
+           *           "served": true
+           *         },
+           *         {
+           *           "organism": "oryctolagus_cuniculus",
+           *           "snapshot_release": 116,
+           *           "served": false
+           *         },
+           *         {
+           *           "organism": "pan_troglodytes",
+           *           "snapshot_release": 116,
+           *           "served": false
+           *         },
+           *         {
+           *           "organism": "rattus_norvegicus",
+           *           "snapshot_release": 116,
+           *           "served": false
+           *         },
+           *         {
+           *           "organism": "sus_scrofa",
+           *           "snapshot_release": 116,
+           *           "served": true
+           *         }
+           *       ],
            *       "docs_url": "https://idtrack.readthedocs.io/en/stable/",
            *       "analytics_id": null,
            *       "https_route": null
@@ -5566,9 +5742,9 @@ export interface operations {
            *           "tone": "fact",
            *           "explains_status": true,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#low-9-quotation-marks",
-           *             "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#databases-the-graph-does-not-hold",
-           *             "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#what-idtrack-reads-of-an-identifier-and-what-its-own-database-states"
+           *             "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#low-9-quotation-marks",
+           *             "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#databases-the-graph-does-not-hold",
+           *             "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#what-idtrack-reads-of-an-identifier-and-what-its-own-database-states"
            *           ]
            *         },
            *         {
@@ -5579,7 +5755,7 @@ export interface operations {
            *           "tone": "fact",
            *           "explains_status": true,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/7ea44181a65e1b706a25b6e181894c89a6656409/docs/limitations.rst#a-version-written-with-a-leading-zero"
+           *             "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#a-version-written-with-a-leading-zero"
            *           ]
            *         }
            *       ],
@@ -11001,7 +11177,7 @@ export interface operations {
            *           "many_to_one": 0
            *         }
            *       ],
-           *       "compute_seconds": 25.094
+           *       "compute_seconds": 31.167
            *     }
            */
           "application/json": components["schemas"]["HistoryResponse"];
@@ -14677,8 +14853,8 @@ export interface operations {
            *             "dating_a": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found",
            *             "dating_b": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found"
            *           },
-           *           "command": "idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request 56ec129714794d9cbd557ae106fafb01",
-           *           "written": "2026-12-05T22:15:23Z"
+           *           "command": "idtrack-web 0.2.0 POST /api/v1/organisms/homo_sapiens/join, request a4dc0b8986f54d58a59e4c564fdc7271",
+           *           "written": "2026-12-10T00:02:39Z"
            *         },
            *         "methods_sentence": "Gene lists were joined with IDTrack 0.2.0 (graph homo_sapiens 48-116, content digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828): the first list (7 features) was read at Ensembl 48 to 112 and the second (7 features) at Ensembl 48 to 116, as their identifiers date them, and each feature was carried to Ensembl 116 through the identifier history; of the features with one gene, 12 on the identifier itself or Ensembl's gene id history and 0 on IDTrack's inference (the identical place, or an identifier two genes carried); 2 features were ties of several genes, 0 had no gene at Ensembl 116, and 6 features that exact matching lost were joined through identifier history."
            *       }
@@ -14688,9 +14864,9 @@ export interface operations {
           /**
            * @example # IDTrack 0.2.0
            *     # graph homo_sapiens 48-116 format 7 digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828
-           *     # command idtrack-web 0.1.3 POST /api/v1/organisms/homo_sapiens/join, request 6f8043ffd8d146b3a759ea3d0e592985
+           *     # command idtrack-web 0.2.0 POST /api/v1/organisms/homo_sapiens/join, request a4dc0b8986f54d58a59e4c564fdc7271
            *     # options {"dating_a": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found", "dating_b": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found", "from_release_a": "infer", "from_release_b": "infer", "inference": true, "read_at_a": "48-112", "read_at_b": "48-116", "to_database": "ensembl_gene", "to_release": 116}
-           *     # written 2026-12-05T22:15:26Z
+           *     # written 2026-12-10T00:02:39Z
            *     side	position	written_symbol	query	read_as	match	read_at	status	gene	target	symbol	route	change	class	record_answer	candidates	notes	note	exact_id	exact_symbol	partner	counts	by_id	by_symbol	by_id_then_symbol	release_aware	history	report_class	rests_on
            *     a	0	TP53	TP53	TP53	exact	48-112	converted	ENSG00000141510.21	ENSG00000141510.21	TP53	same_id	unchanged	record/corroborated/same/no_fork	ENSG00000141510.21;LRG_321.1	1	lowest_score	The lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.		TP53	TP53	120.0		kept	kept	kept	kept	kept	ENSG00000141510.19 (112): ENSG00000141510.19 → ENSG00000141510.20 (114→115, 0.99), ENSG00000141510.20 → ENSG00000141510.21 (115→116, 0.99)
            *     a	1	BRCA1	BRCA1	BRCA1	exact	48-112	converted	ENSG00000012048.28	ENSG00000012048.28	BRCA1	same_id	unchanged	record/single/same/no_fork	ENSG00000012048.28;LRG_292.1	1	lowest_score	The lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.		BRCA1	BRCA1	35.0		kept	kept	kept	kept	kept	ENSG00000012048.26 (112): ENSG00000012048.26 → ENSG00000012048.27 (114→115, 0.99), ENSG00000012048.27 → ENSG00000012048.28 (115→116, 0.99)

@@ -56,7 +56,8 @@ class Settings:
         request_seconds: The time budget of one request's search, from when it begins to its last conversion.
         queue_seconds: The longest a search waits for a worker free of searches before it is answered ``503``.
         search_seconds: The longest time one identifier's search may take (never more than ``request_seconds``).
-        search_states: The most search states one identifier's search may expand.
+        search_states: The most search states (IDTrack's ``budget_states``, steps of work) each search of one identifier
+            may count.
         batch_max: The most identifiers of one batch.
         join_max: The most identifiers of each list of a join (never more than ``batch_max``): a join is one call of
             IDTrack that cannot be stopped inside, so its lists are bounded so that its measured worst case fits

@@ -927,7 +927,12 @@ class LimitsResponse(BaseModel):
         ),
     )
     search_seconds: float = Field(..., description="The time budget of one identifier's search, in seconds.")
-    search_states: int = Field(..., description="The most search states one identifier's search may expand.")
+    search_states: int = Field(
+        ...,
+        description=(
+            "The most search states (IDTrack's `budget_states`, steps of work) each search of one identifier may count."
+        ),
+    )
     rate_per_minute: int = Field(
         ...,
         description=(
