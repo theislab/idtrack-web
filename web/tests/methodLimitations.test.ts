@@ -6,15 +6,27 @@ import { limitationSectionsOf } from "../scripts/idtrack-docs.ts";
 import { limitationBody, limitationLead } from "../src/lib/method/limitations";
 
 const items = docs.limitations.items;
-const body = (n: number) => limitationBody(items[n - 1] ?? { lead: "", paragraphs: [] }).join(" ");
+/** A limitation by its title, so that a section IDTrack adds before it moves no expectation. */
+const titled = (title: string) => {
+  const item = items.find((i) => i.title === title);
+  if (!item) throw new Error(`no limitation titled ${title}`);
+  return item;
+};
+const body = (title: string) => limitationBody(titled(title)).join(" ");
+const FIRST = "Without a release, a string is what it means today";
+const AUTHORITY = "A symbol of the name authority can answer another gene";
 
 describe("a limitation's row", () => {
   it("opens to its whole section, with the counts that size it", () => {
-    expect(body(1)).toContain("mouse 49 and human 713 answers");
-    expect(body(12)).toContain("pig 24, mouse 476, human 2,720");
-    expect(body(15)).toContain("pig 58,235, mouse 372,446, human 1,042,878");
-    expect(body(17)).toContain("90 to 100 %");
-    expect(body(31)).toContain("52.8 % (7,158 of 13,563");
+    expect(body(FIRST)).toContain("mouse 49 and human 713 answers");
+    expect(body("A name that another source gives another gene")).toContain("pig 24, mouse 476, human 2,720");
+    expect(body("Answers that only a bridge reaches")).toContain("pig 58,235, mouse 372,446, human 1,042,878");
+    expect(body("Cross references of other databases travel with an answer and decide nothing")).toContain(
+      "90 to 100 %",
+    );
+    expect(body("What IDTrack reads of an identifier, and what its own database states")).toContain(
+      "52.8 % (7,158 of 13,563",
+    );
   });
 
   it("shows the lead on the surface and never again inside, a sentence that goes on going on after an ellipsis", () => {
@@ -25,16 +37,16 @@ describe("a limitation's row", () => {
     expect(
       limitationBody({ lead: "A rule (or two) holds.", paragraphs: ["A rule (or two) holds: of it. More."] }),
     ).toEqual(["… of it. More."]);
-    // Rows 1 and 11 keep their condition on the surface; the rest of their sentence opens with them.
-    expect(items[0]?.lead).toBe(
+    // These two rows keep their condition on the surface; the rest of their sentence opens with them.
+    expect(titled(FIRST).lead).toBe(
       "Without a release, a string is what it means today (or at the target release; a string the graph does not hold there is read at the latest release at which it holds), by design.",
     );
-    expect(items[10]?.lead).toMatch(
+    expect(titled(AUTHORITY).lead).toMatch(
       /can answer another gene where Ensembl displays the name for both genes, or for neither, and more databases give the other gene the name\.$/,
     );
-    expect(body(1)).toMatch(/^… what it meant at other releases/);
+    expect(body(FIRST)).toMatch(/^… what it meant at other releases/);
     // A lead whose sentence goes on in its section ends, on its row, with the "…" the section goes on from.
-    expect(limitationLead(items[0] ?? { lead: "", paragraphs: [] })).toBe(
+    expect(limitationLead(titled(FIRST))).toBe(
       "Without a release, a string is what it means today (or at the target release; a string the graph does not hold there is read at the latest release at which it holds), by design…",
     );
     expect(limitationLead({ lead: "A rule holds.", paragraphs: ["A rule holds.", "Second."] })).toBe("A rule holds.");
