@@ -61,7 +61,7 @@ def test_the_check_is_idtracks_of_the_answer_convert_gives(
 
 def test_its_arguments_and_refusals_are_converts(client: TestClient, check_response: Callable[..., Any]) -> None:
     """A release the graph does not hold, an unknown database and a parameter convert does not take here."""
-    cases = {
+    cases: dict[str, tuple[dict[str, str | int], str]] = {
         "unknown_release": ({"identifier": "INS", "to_release": 500}, "to_release"),
         "unknown_database": ({"identifier": "INS", "to_database": "No such database"}, "to_database"),
         "unknown_parameter": ({"identifier": "INS", "explain": "true"}, "explain"),

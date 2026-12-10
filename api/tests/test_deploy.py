@@ -698,15 +698,15 @@ def test_the_graph_files_are_checked_against_the_release_s_own_sums(tmp_path: Pa
     against a list fetched beside them), and the daily check names a graph file the server runs that it does not hold
     (run here with a stand-in for Docker that answers /api/v1/version)."""
     lines = (DEPLOY / "graphs.sha256").read_text(encoding="utf-8").splitlines()
-    sums = {}
+    files: dict[str, tuple[str, int]] = {}
     for line in lines:
         found = re.fullmatch(r"([0-9a-f]{64})  graph_([a-z]+_[a-z]+)_assembly\w+_min\d+_max(\d+)\.npz", line)
         assert found, line
-        sums[found[2]] = (found[1], int(found[3]))
-    assert len(sums) == len(lines) == 5
+        files[found[2]] = (found[1], int(found[3]))
+    assert len(files) == len(lines) == 5
     example = json.loads((REPOSITORY / "data" / "manifest.example.json").read_text(encoding="utf-8"))
-    assert sums == {g["organism"]: (g["file"]["sha256"], g["snapshot_release"]) for g in example["graphs"]}
-    sums = {organism: sha for organism, (sha, _) in sums.items()}
+    assert files == {g["organism"]: (g["file"]["sha256"], g["snapshot_release"]) for g in example["graphs"]}
+    sums = {organism: sha for organism, (sha, _) in files.items()}
     section = setup_section("10.4")
     assert "$ sha256sum -c /opt/idtrack-web/deploy/graphs.sha256\n" in section
     assert "$(awk '{print $2}' /opt/idtrack-web/deploy/graphs.sha256)" in section and "SHA256SUMS" not in section
@@ -783,10 +783,11 @@ def test_the_daily_check_alarms_on_a_killed_worker_never_on_a_recycled_one(tmp_p
     killed = {**recycled, "workers_exited": 1}
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     said = {}
-    for name, status in {
+    statuses: dict[str, dict[str, object]] = {
         "recycled": {**recycled, "last_worker_exit_at": None},
         "killed": {**killed, "last_worker_exit_at": now},
-    }.items():
+    }
+    for name, status in statuses.items():
         (tmp_path / f"{name}.json").write_text(json.dumps({**status, "memory": memory}), encoding="utf-8")
         done = subprocess.run(
             ["bash", str(DEPLOY / "vm" / "check.sh")],
