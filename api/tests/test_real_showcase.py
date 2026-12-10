@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import itertools
 import json
+import re
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -96,7 +97,9 @@ def client_of(organism: str, tmp_path_factory: pytest.TempPathFactory) -> Iterat
     if isinstance(graph, str):
         pytest.skip(graph)
     root = tmp_path_factory.mktemp(f"real_{organism}")
-    publish([graph], DirectoryTarget(root, link=True))
+    # Published as a server publishes it: with the release's crosswalk files of the organism where they lie beside it.
+    crosswalks = graph.parent if (graph.parent / f"crosswalk_{organism}_manifest.json").is_file() else None
+    publish([graph], DirectoryTarget(root, link=True), crosswalks=crosswalks)
     STORES[organism] = root
     settings = replace(settings_of(root), rate_per_minute=0)
     registry: Registry = registry_of(settings)
@@ -177,6 +180,19 @@ def agrees(found: Any, recorded: Any, *, trimmed: bool) -> bool:
     return bool(found == recorded)
 
 
+def unstamped(answer: Any) -> Any:
+    """An answer without what names its own request: a provenance's time of writing and the request id its command
+    names (``idtrack-web <version> POST <path>, request <id>``), which every request writes anew."""
+    if isinstance(answer, dict):
+        kept = {k: unstamped(v) for k, v in answer.items() if k != "written"}
+        if isinstance(kept.get("command"), str):
+            kept["command"] = re.sub(r", request [0-9a-f]{32}$", "", kept["command"])
+        return kept
+    if isinstance(answer, list):
+        return [unstamped(v) for v in answer]
+    return answer
+
+
 #: What a recorded answer holds of the recording server itself (five graphs, its start, its load), not of the human
 #: graph: compared where the human graph's part of it is, or not at all (the live load).
 _SERVER_WIDE = {"health", "status", "version", "list_organisms", "index"}
@@ -188,17 +204,26 @@ def test_examples_are_the_answers(human: TestClient) -> None:
     where the recording trimmed it and says so; of the answers about the server, the human graph's part."""
     from idtrack_web_api.contract import index
 
+    graph = real_graph_of(real_graphs_folder(), "homo_sapiens")
+    if isinstance(graph, Path) and not (graph.parent / "crosswalk_homo_sapiens_manifest.json").is_file():
+        pytest.skip(
+            "the examples were recorded on graphs published with their crosswalk files: none lie beside the human "
+            "graph (SETUP.md, section 5)"
+        )
     operations = _examples()["operations"]
     document = human.get(f"{P}/openapi.json").json()
     paths = {op["operationId"]: (m, p) for p, ops in document["paths"].items() for m, op in ops.items()}
     assert set(operations) == set(paths), set(paths) ^ set(operations)
+    differ: list[str] = []
     for op, sample in operations.items():
         method, template = paths[op]
         given = dict(sample["parameters"])
         url = template.replace("{organism}", str(given.pop("organism", "homo_sapiens")))
+        for name in [name for name in given if f"{{{name}}}" in url]:  # the path's other parameters; the rest a query
+            url = url.replace(f"{{{name}}}", str(given.pop(name)))
         response = human.post(url, json=sample["body"]) if method == "post" else human.get(url, params=given)
-        found = response.json()
-        recorded = sample["responses"]["application/json"]
+        found = unstamped(response.json())
+        recorded = unstamped(sample["responses"]["application/json"])
         trimmed = "trimmed" in sample["recorded"]
         if op == "history":
             found.pop("compute_seconds")
@@ -211,12 +236,14 @@ def test_examples_are_the_answers(human: TestClient) -> None:
                 assert agrees(found["organisms"][0], mine, trimmed=False), op
             elif op == "version":
                 [mine] = [g for g in recorded["graphs"] if g["organism"] == "homo_sapiens"]
-                assert found["graphs"] == [mine], op
+                assert agrees(found["graphs"], [mine], trimmed=trimmed), op
                 assert {k: found[k] for k in ("api_version", "idtrack_version", "graph_format_version")} == {
                     k: recorded[k] for k in ("api_version", "idtrack_version", "graph_format_version")
                 }, op
             continue
-        assert agrees(found, recorded, trimmed=trimmed), op
+        if not agrees(found, recorded, trimmed=trimmed):
+            differ.append(op)
+    assert differ == []
 
 
 def test_history_holds_together(human: TestClient) -> None:
