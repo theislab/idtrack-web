@@ -518,8 +518,8 @@ function CatalogueNote({ organisms }: { organisms: GraphDescription[] }) {
     <p className="graphs-catalogue">
       This server serves {line.served} of the {line.published} organisms whose graphs IDTrack publishes; the package
       fetches each of them by name (
-      <a href={docsPage("graphs.html#the-catalogue")} target="_blank" rel="noreferrer">
-        the catalogue
+      <a href={docsPage("graphs.html#the-catalogue")}>
+        the catalogue<span aria-hidden="true"> ↗</span>
       </a>
       ).
     </p>
