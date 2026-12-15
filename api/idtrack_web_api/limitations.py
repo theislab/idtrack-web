@@ -15,7 +15,7 @@ commit, every section and title), so that a change of the pin fails there until 
 from __future__ import annotations
 
 #: The document: IDTrack's ``docs/limitations.rst`` at the documentation commit the pages quote.
-DOCUMENT = "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst"
+DOCUMENT = "https://github.com/theislab/idtrack/blob/80c550b72f9eea170ae95987d4c673098cc9d60e/docs/limitations.rst"
 
 #: Every section of the document by its anchor, with its title, in the document's order.
 SECTIONS: dict[str, str] = {
@@ -26,6 +26,7 @@ SECTIONS: dict[str, str] = {
     "numbers-that-several-numbering-schemes-share": "Numbers that several numbering schemes share",
     "a-version-written-with-a-leading-zero": "A version written with a leading zero",
     "an-id-that-ensembl-moves-to-another-place": "An id that Ensembl moves to another place",
+    "an-id-kept-while-its-transcripts-moved-to-another-gene": "An id kept while its transcripts moved to another gene",
     "an-id-whose-transcripts-another-gene-holds-as-much-as-the-id-itself": (
         "An id whose transcripts another gene holds as much as the id itself"
     ),
@@ -41,13 +42,18 @@ SECTIONS: dict[str, str] = {
     ),
     "a-symbol-of-the-name-authority-can-answer-another-gene": "A symbol of the name authority can answer another gene",
     "a-name-that-another-source-gives-another-gene": "A name that another source gives another gene",
+    "the-view-all-lists-more-genes-than-the-answer": "The view `all` lists more genes than the answer",
     "a-name-in-one-letter-case-that-another-gene-s-link-gives-exactly-so": (
         "A name in one letter case that another gene's link gives exactly so"
     ),
     "symbols-typed-in-small-letters-where-symbols-are-written-in-capitals": (
         "Symbols typed in small letters where symbols are written in capitals"
     ),
+    "a-retired-gene-id-whose-gene-record-names-no-successor": "A retired gene id whose gene record names no successor",
     "answers-that-only-a-bridge-reaches": "Answers that only a bridge reaches",
+    "inferred-answers-on-organisms-on-which-nothing-was-developed": (
+        "Inferred answers on organisms on which nothing was developed"
+    ),
     "a-symbol-of-an-old-release-answered-with-an-lrg-record": "A symbol of an old release answered with an LRG record",
     "cross-references-of-other-databases-travel-with-an-answer-and-decide-nothing": (
         "Cross references of other databases travel with an answer and decide nothing"
@@ -65,6 +71,9 @@ SECTIONS: dict[str, str] = {
     "the-grch37-gene-ids-of-lrg-records-list-their-answer-among-the-copies": (
         "The GRCh37 gene ids of LRG records list their answer among the copies"
     ),
+    "a-string-that-only-looks-like-a-versioned-ensembl-id-in-a-batch": (
+        "A string that only looks like a versioned Ensembl id, in a batch"
+    ),
     "low-9-quotation-marks": "Low-9 quotation marks",
     "databases-the-graph-does-not-hold": "Databases the graph does not hold",
     "a-release-without-cross-references": "A release without cross references",
@@ -76,6 +85,9 @@ SECTIONS: dict[str, str] = {
     "what-idtrack-reads-of-an-identifier-and-what-its-own-database-states": (
         "What IDTrack reads of an identifier, and what its own database states"
     ),
+    "names-that-only-ncbi-used": "Names that only NCBI used",
+    "two-datasets-that-share-gene-ids-join-best-by-gene-id": "Two datasets that share gene ids join best by gene id",
+    "reading-a-model-s-padded-targets": "Reading a model's padded targets",
 }
 
 #: The address of the whole list of limitations (the document's heading).

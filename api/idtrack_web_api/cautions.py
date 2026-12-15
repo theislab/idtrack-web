@@ -44,7 +44,10 @@ LIMITATIONS: dict[str, tuple[str, ...]] = {
         "symbols-typed-in-small-letters-where-symbols-are-written-in-capitals",
         "single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",
     ),
-    "match_copy": ("single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",),
+    "match_copy": (
+        "single-cell-suffixes-after-a-name-that-is-no-authority-s-symbol",
+        "a-string-that-only-looks-like-a-versioned-ensembl-id-in-a-batch",
+    ),
     "match_case": ("symbols-typed-in-small-letters-where-symbols-are-written-in-capitals",),
     "match_separator": (),
     "match_version_newer_than_graph": (),
@@ -86,11 +89,14 @@ LIMITATIONS: dict[str, tuple[str, ...]] = {
     "places_apart": ("an-id-that-ensembl-moves-to-another-place",),
     "gene_at_old_place": (),
     "contested": (),
-    "id_kept_content_moved": (),
+    "id_kept_content_moved": ("an-id-kept-while-its-transcripts-moved-to-another-gene",),
     "record_contradicted": (),
     "history_places_unknown": ("places-across-an-assembly-change",),
     "mitochondrial_genome": (),
-    "transcript_record": ("a-retired-gene-whose-accession-another-gene-holds-today",),
+    "transcript_record": (
+        "a-retired-gene-id-whose-gene-record-names-no-successor",
+        "a-retired-gene-whose-accession-another-gene-holds-today",
+    ),
     "same_coordinates": (),
     "shared_identifier": (
         "answers-that-only-a-bridge-reaches",

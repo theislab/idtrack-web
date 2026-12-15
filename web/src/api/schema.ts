@@ -110,7 +110,7 @@ export type paths = {
     };
     /**
      * The month Ensembl published each of its releases, as IDTrack states it
-     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was written at: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`.
+     * @description The month and the year Ensembl published each of its releases (Ensembl states no day), for every release IDTrack's table dates, whether or not a loaded graph covers it: IDTrack's `release_dates()`, the same for every organism, and where its table comes from (`provenance()`: the statements of Ensembl read, their files' SHA-256, and where they disagree). Read it once and keep it (`ETag`). IDTrack's table dates releases 3 to 116; by IDTrack's documentation ([release dates](https://github.com/theislab/idtrack/blob/80c550b72f9eea170ae95987d4c673098cc9d60e/docs/releases.rst)), 116, of June 2026, is the last of Ensembl's numbered series: an Ensembl version after it has no release number to date. A year names candidates, not the release a list was written at: the releases of one `year` are those Ensembl published then; to date a list, ask `POST .../dating` and send its range as `from_release`.
      */
     get: operations["list_releases"];
     put?: never;
@@ -5120,9 +5120,9 @@ export interface operations {
         content: {
           /**
            * @example {
-           *       "sampled_at": "2026-12-10T00:02:17.089Z",
-           *       "started_at": "2026-12-10T00:00:47.094Z",
-           *       "uptime_seconds": 89.99463181942701,
+           *       "sampled_at": "2026-12-15T15:38:29.821Z",
+           *       "started_at": "2026-12-15T15:37:22.251Z",
+           *       "uptime_seconds": 67.56983872316778,
            *       "sample_interval_seconds": 1,
            *       "memory_sample_interval_seconds": 5,
            *       "cache_seconds": 1,
@@ -5132,26 +5132,26 @@ export interface operations {
            *       "workers_recycled": 0,
            *       "last_worker_exit_at": null,
            *       "master": {
-           *         "started_at": "2026-12-10T00:00:47.094Z",
-           *         "cpu_share": 0,
-           *         "cpu_seconds": 120.04,
-           *         "rss_bytes": 5119115264,
-           *         "pss_bytes": 2562157568,
-           *         "uss_bytes": 8978432,
-           *         "cpu_sample_age_seconds": 0.9598735552281141,
-           *         "memory_sample_age_seconds": 1.960685258731246
+           *         "started_at": "2026-12-15T15:37:22.251Z",
+           *         "cpu_share": null,
+           *         "cpu_seconds": 94.23,
+           *         "rss_bytes": 5135532032,
+           *         "pss_bytes": 2571717632,
+           *         "uss_bytes": 12906496,
+           *         "cpu_sample_age_seconds": 0.530663987621665,
+           *         "memory_sample_age_seconds": 0.47022351063787937
            *       },
            *       "workers": [
            *         {
            *           "worker": 1,
-           *           "started_at": "2026-12-10T00:02:15.036Z",
-           *           "cpu_share": 0.1739674054080392,
-           *           "cpu_seconds": 0.21,
-           *           "rss_bytes": 5109485568,
-           *           "pss_bytes": 2557394944,
-           *           "uss_bytes": 8876032,
-           *           "cpu_sample_age_seconds": 0.9601621627807617,
-           *           "memory_sample_age_seconds": 2.004793416708708,
+           *           "started_at": "2026-12-15T15:38:29.238Z",
+           *           "cpu_share": null,
+           *           "cpu_seconds": 0.01,
+           *           "rss_bytes": 5125513216,
+           *           "pss_bytes": 2566055936,
+           *           "uss_bytes": 10141696,
+           *           "cpu_sample_age_seconds": 0.5826098099350929,
+           *           "memory_sample_age_seconds": 0.5308291837573051,
            *           "requests": 4,
            *           "in_flight": 0,
            *           "searches_running": 0,
@@ -5163,19 +5163,19 @@ export interface operations {
            *         }
            *       ],
            *       "cpu": {
-           *         "cores_used": 0.1739674054080392,
-           *         "share_of_available": 0.0434918513520098,
+           *         "cores_used": null,
+           *         "share_of_available": null,
            *         "cores_available": 4,
            *         "affinity_cores": 4,
            *         "quota_cores": null,
            *         "source": "affinity"
            *       },
            *       "memory": {
-           *         "rss_bytes": 10228600832,
-           *         "pss_bytes": 5119552512,
-           *         "uss_bytes": 17854464,
-           *         "limit_bytes": 34359738368,
-           *         "limit_used_bytes": 10973511680,
+           *         "rss_bytes": 10261045248,
+           *         "pss_bytes": 5137773568,
+           *         "uss_bytes": 23048192,
+           *         "limit_bytes": 26843545600,
+           *         "limit_used_bytes": 10438152192,
            *         "source": "cgroup"
            *       },
            *       "requests": {
@@ -5195,10 +5195,10 @@ export interface operations {
            *           "count": 4,
            *           "most_recent": 1000,
            *           "window_seconds": 300,
-           *           "p50_ms": 2.2714845836162567,
-           *           "p95_ms": 145.6133797764778,
-           *           "p99_ms": 145.6133797764778,
-           *           "max_ms": 145.6133797764778
+           *           "p50_ms": 2.0971670746803284,
+           *           "p95_ms": 98.02836552262306,
+           *           "p99_ms": 98.02836552262306,
+           *           "max_ms": 98.02836552262306
            *         }
            *       },
            *       "history": {
@@ -5206,9 +5206,9 @@ export interface operations {
            *         "most_samples": 90,
            *         "samples": [
            *           {
-           *             "sampled_at": "2026-12-10T00:02:15.129Z",
+           *             "sampled_at": "2026-12-15T15:38:29.351Z",
            *             "cores_used": null,
-           *             "pss_bytes": 5119552512,
+           *             "pss_bytes": 5137773568,
            *             "waiting": 0
            *           }
            *         ]
@@ -5236,7 +5236,11 @@ export interface operations {
            *         }
            *       ],
            *       "graphs_file_bytes": 499841499,
-           *       "unavailable": []
+           *       "unavailable": [
+           *         "cpu.cores_used",
+           *         "master.cpu_share",
+           *         "workers.cpu_share"
+           *       ]
            *     }
            */
           "application/json": components["schemas"]["StatusResponse"];
@@ -5274,11 +5278,11 @@ export interface operations {
            * @example {
            *       "api_version": "0.2.0",
            *       "idtrack_version": "0.2.0",
-           *       "idtrack_commit": "f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9",
+           *       "idtrack_commit": "80c550b72f9eea170ae95987d4c673098cc9d60e",
            *       "graph_format_version": 7,
            *       "manifest": {
            *         "key": "idtrack/7/manifest.json",
-           *         "sha256": "44b7e295bb829966a86c6a21206995d5af4dfbc2e77d6762678206f883dd5549",
+           *         "sha256": "c0a8109c401924aa9fb89098b2c2d403868e071ff350911f7850fb561e450b47",
            *         "size": 5596
            *       },
            *       "graphs": [
@@ -5742,9 +5746,9 @@ export interface operations {
            *           "tone": "fact",
            *           "explains_status": true,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#low-9-quotation-marks",
-           *             "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#databases-the-graph-does-not-hold",
-           *             "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#what-idtrack-reads-of-an-identifier-and-what-its-own-database-states"
+           *             "https://github.com/theislab/idtrack/blob/80c550b72f9eea170ae95987d4c673098cc9d60e/docs/limitations.rst#low-9-quotation-marks",
+           *             "https://github.com/theislab/idtrack/blob/80c550b72f9eea170ae95987d4c673098cc9d60e/docs/limitations.rst#databases-the-graph-does-not-hold",
+           *             "https://github.com/theislab/idtrack/blob/80c550b72f9eea170ae95987d4c673098cc9d60e/docs/limitations.rst#what-idtrack-reads-of-an-identifier-and-what-its-own-database-states"
            *           ]
            *         },
            *         {
@@ -5755,7 +5759,7 @@ export interface operations {
            *           "tone": "fact",
            *           "explains_status": true,
            *           "limitations": [
-           *             "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#a-version-written-with-a-leading-zero"
+           *             "https://github.com/theislab/idtrack/blob/80c550b72f9eea170ae95987d4c673098cc9d60e/docs/limitations.rst#a-version-written-with-a-leading-zero"
            *           ]
            *         }
            *       ],
@@ -11177,7 +11181,7 @@ export interface operations {
            *           "many_to_one": 0
            *         }
            *       ],
-           *       "compute_seconds": 31.167
+           *       "compute_seconds": 21.324
            *     }
            */
           "application/json": components["schemas"]["HistoryResponse"];
@@ -14853,8 +14857,8 @@ export interface operations {
            *             "dating_a": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found",
            *             "dating_b": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found"
            *           },
-           *           "command": "idtrack-web 0.2.0 POST /api/v1/organisms/homo_sapiens/join, request a4dc0b8986f54d58a59e4c564fdc7271",
-           *           "written": "2026-12-10T00:02:39Z"
+           *           "command": "idtrack-web 0.2.0 POST /api/v1/organisms/homo_sapiens/join, request 0f13a908957a47d3965a207604bd0b02",
+           *           "written": "2026-12-15T15:38:34Z"
            *         },
            *         "methods_sentence": "Gene lists were joined with IDTrack 0.2.0 (graph homo_sapiens 48-116, content digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828): the first list (7 features) was read at Ensembl 48 to 112 and the second (7 features) at Ensembl 48 to 116, as their identifiers date them, and each feature was carried to Ensembl 116 through the identifier history; of the features with one gene, 12 on the identifier itself or Ensembl's gene id history and 0 on IDTrack's inference (the identical place, or an identifier two genes carried); 2 features were ties of several genes, 0 had no gene at Ensembl 116, and 6 features that exact matching lost were joined through identifier history."
            *       }
@@ -14864,9 +14868,9 @@ export interface operations {
           /**
            * @example # IDTrack 0.2.0
            *     # graph homo_sapiens 48-116 format 7 digest 0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828
-           *     # command idtrack-web 0.2.0 POST /api/v1/organisms/homo_sapiens/join, request a4dc0b8986f54d58a59e4c564fdc7271
+           *     # command idtrack-web 0.2.0 POST /api/v1/organisms/homo_sapiens/join, request 0f13a908957a47d3965a207604bd0b02
            *     # options {"dating_a": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 112 (May 2024) alike (two assemblies); 7 of 7 identifiers found", "dating_b": "cannot tell when it was written: its symbols fit every release from 48 (December 2007) to 116 (June 2026) alike (two assemblies); 7 of 7 identifiers found", "from_release_a": "infer", "from_release_b": "infer", "inference": true, "read_at_a": "48-112", "read_at_b": "48-116", "to_database": "ensembl_gene", "to_release": 116}
-           *     # written 2026-12-10T00:02:39Z
+           *     # written 2026-12-15T15:38:34Z
            *     side	position	written_symbol	query	read_as	match	read_at	status	gene	target	symbol	route	change	class	record_answer	candidates	notes	note	exact_id	exact_symbol	partner	counts	by_id	by_symbol	by_id_then_symbol	release_aware	history	report_class	rests_on
            *     a	0	TP53	TP53	TP53	exact	48-112	converted	ENSG00000141510.21	ENSG00000141510.21	TP53	same_id	unchanged	record/corroborated/same/no_fork	ENSG00000141510.21;LRG_321.1	1	lowest_score	The lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.		TP53	TP53	120.0		kept	kept	kept	kept	kept	ENSG00000141510.19 (112): ENSG00000141510.19 → ENSG00000141510.20 (114→115, 0.99), ENSG00000141510.20 → ENSG00000141510.21 (115→116, 0.99)
            *     a	1	BRCA1	BRCA1	BRCA1	exact	48-112	converted	ENSG00000012048.28	ENSG00000012048.28	BRCA1	same_id	unchanged	record/single/same/no_fork	ENSG00000012048.28;LRG_292.1	1	lowest_score	The lowest of Ensembl's mapping scores on the best answer's path is 0.99, at 114→115.		BRCA1	BRCA1	35.0		kept	kept	kept	kept	kept	ENSG00000012048.26 (112): ENSG00000012048.26 → ENSG00000012048.27 (114→115, 0.99), ENSG00000012048.27 → ENSG00000012048.28 (115→116, 0.99)

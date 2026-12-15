@@ -18,9 +18,9 @@ const AUTHORITY = "A symbol of the name authority can answer another gene";
 
 describe("a limitation's row", () => {
   it("opens to its whole section, with the counts that size it", () => {
-    expect(body(FIRST)).toContain("mouse 49 and human 713 answers");
-    expect(body("A name that another source gives another gene")).toContain("pig 24, mouse 476, human 2,720");
-    expect(body("Answers that only a bridge reaches")).toContain("pig 58,235, mouse 372,446, human 1,042,878");
+    expect(body(FIRST)).toContain("mouse 44 and human 1,096 answers");
+    expect(body("A name that another source gives another gene")).toContain("pig 2, mouse 854, human 3,237");
+    expect(body("Answers that only a bridge reaches")).toContain("pig 41,718, mouse 323,105, human 1,049,214");
     expect(body("Cross references of other databases travel with an answer and decide nothing")).toContain(
       "90 to 100 %",
     );
@@ -103,7 +103,7 @@ describe("the comparison with other tools, as IDTrack's documentation states its
     expect(c.limits.join(" ")).toMatch(/one date/);
     expect(c.limits.join(" ")).toMatch(/still counted wrong in its rate/);
     expect(c.asked).toMatch(/without its version/);
-    expect(c.wrong.lead).toMatch(/1,015/);
-    expect(c.wrong.causes.reduce((t, x) => t + x.lines, 0)).toBe(1015);
+    expect(c.wrong.lead).toMatch(/1,577/);
+    expect(c.wrong.causes.reduce((t, x) => t + x.lines, 0)).toBe(1577);
   });
 });
