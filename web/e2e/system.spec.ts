@@ -182,8 +182,11 @@ test.describe("six steps of type", () => {
           if (!element || !node.textContent?.trim() || element.closest(".visually-hidden, [hidden], svg title"))
             continue;
           const box = element.getBoundingClientRect();
-          if (!box.width || !box.height || getComputedStyle(element).visibility === "hidden") continue;
-          seen.add(Math.round(parseFloat(getComputedStyle(element).fontSize) * 2) / 2);
+          const style = getComputedStyle(element);
+          // Text set at no size draws no glyph (on a phone the API page's base, which the page's head states, stays in
+          // a path's heading for its name only): it is no size in use.
+          if (!box.width || !box.height || style.visibility === "hidden" || parseFloat(style.fontSize) === 0) continue;
+          seen.add(Math.round(parseFloat(style.fontSize) * 2) / 2);
         }
         return [...seen].sort((x, y) => x - y);
       });
