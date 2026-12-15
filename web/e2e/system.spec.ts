@@ -9,6 +9,7 @@ import {
   expectWholeAndTyped,
   isPhone,
   journeysAnswered,
+  pageDrawn,
   waitForResult,
 } from "./helpers";
 
@@ -154,6 +155,7 @@ test.describe("every page at every width", () => {
       for (const [width, height] of SIZES) {
         await page.setViewportSize({ width, height });
         await page.goto(url);
+        await pageDrawn(page);
         await ready(page);
         await page.evaluate(async () => {
           await document.fonts.ready;
@@ -170,6 +172,7 @@ test.describe("six steps of type", () => {
     test(`${name}: at most six sizes of the scale in use, each a step of it`, async ({ page }, info) => {
       test.skip(!info.project.name.endsWith("light"), "once per width");
       await page.goto(url);
+      await pageDrawn(page);
       await ready(page);
       const sizes = await page.evaluate(() => {
         const seen = new Set<number>();
@@ -199,6 +202,7 @@ test("the masthead: glass, the same places on every page, what scrolls into view
   const places: Record<string, number> = {};
   for (const [name, url, ready] of PAGES.slice(0, 8)) {
     await page.goto(url);
+    await pageDrawn(page);
     await ready(page);
     const masthead = page.locator(".mast");
     const style = await masthead.evaluate((e) => {
@@ -437,6 +441,7 @@ test.describe("one heading system on every page", () => {
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
         await page.goto(url);
+        await pageDrawn(page);
         await ready(page);
         await expect(page.locator("main h1")).toBeVisible();
         await page.evaluate(async () => {
@@ -735,7 +740,7 @@ test.describe("cards and menus", () => {
       await page.setViewportSize({ width, height: width < 641 ? 740 : 900 });
       for (const path of ["/method", `/batch?organism=${data.organism}`, convertUrl(data.long)]) {
         await page.goto(path);
-        await expect(page.locator("footer.foot")).toBeVisible();
+        await pageDrawn(page);
         if (path.includes("id=")) await waitForResult(page);
         // Every menu opens under a press inside the window and gives the focus back on Escape.
         // (A menu whose list is a sheet from the bottom on a phone, the organisms', opens a dialog: not counted here.)

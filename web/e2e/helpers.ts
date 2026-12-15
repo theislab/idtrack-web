@@ -205,6 +205,14 @@ export async function expectAccessible(page: Page): Promise<void> {
   expect(found, found.join("\n")).toEqual([]);
 }
 
+/** Wait until the page's own code has drawn it: the frame the server wrote (the masthead and the page's head) is
+ *  replaced by the app's first render, which draws the footer, and the page's code, loaded lazily, replaces its loading
+ *  frame. A page measured before then is measured between two drawings. */
+export async function pageDrawn(page: Page): Promise<void> {
+  await expect(page.locator("footer.foot")).toBeVisible();
+  await expect(page.locator(".page--loading")).toHaveCount(0);
+}
+
 /** Wait until a conversion's answer is shown (or its state without answer). */
 export async function waitForResult(page: Page): Promise<void> {
   await expect(page.locator(".result-area")).toHaveAttribute("aria-busy", "false");
