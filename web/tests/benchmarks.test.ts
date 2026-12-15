@@ -7,7 +7,7 @@ import {
   BENCHMARK_ORGANISMS,
   BENCHMARKS,
   comparable,
-  familyRows,
+  familyLines,
   hardest,
   historyOf,
   placeUndetermined,
@@ -18,7 +18,6 @@ import {
   stratumMeaning,
   taskComparison,
   wrongOnly,
-  wrongOnlyCounts,
   idtrackWrongShare,
   judged,
   measuredGraph,
@@ -58,7 +57,7 @@ import {
 describe("the benchmarks' published results", () => {
   it("name the repository's commit, the tree of the release and the graphs it was asked on", () => {
     expect(benchmarks.commit).toMatch(/^[0-9a-f]{40}$/);
-    expect(benchmarks.tree.name).toBe("main");
+    expect(benchmarks.tree.name).toBe("v0.2.0");
     for (const digest of Object.values(benchmarks.graphs)) expect(digest).toMatch(/^[0-9a-f]{64}$/);
     expect(measuredGraph("sus_scrofa", benchmarks.graphs.sus_scrofa)).toBe(true);
     expect(measuredGraph("sus_scrofa", "0".repeat(64))).toBe(false);
@@ -69,7 +68,7 @@ describe("the benchmarks' published results", () => {
 
   it("hold, for every row, a rate that is its counts' and lies in its interval", () => {
     for (const family of BENCHMARKS.families) {
-      expect(familyRows(family).length).toBeGreaterThan(0);
+      expect(familyLines(family).length).toBeGreaterThan(0);
       for (const row of family.rows) {
         const { judged: n } = judged(row);
         expect(Math.abs(row.right / n - Number(row.rate))).toBeLessThanOrEqual(1.5e-5);
@@ -105,17 +104,26 @@ describe("the benchmarks' published results", () => {
       ["a", "b"],
       ["1", "2"],
     ]);
+    // A table is read by the columns its header names: the views' rates where it gives them, a timeout apart where it
+    // counts it so.
     const doc = [
-      "### On main",
+      "### On v0.2.0",
       "",
-      "| family | organism | n | right | wrong | undetermined | rate (Wilson 95 %) | d4c2dda |",
-      "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-      "| b (now) | pig | 1,000 | 990 | 0 | 10 | 1.00000 (0.99613–1.00000) | no exhaustive reference |",
+      "| family | organism | n | right | wrong (`best` · `all`) | undetermined | rate (Wilson 95 %) | answer (view best) | listing (view all) | `main` |",
+      "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+      "| b (now) | pig | 1,000 | 990 | 2 (1 · 1) | 8 | 0.99798 (0.99267–0.99945) | 0.99800 | 0.99799 | 0.99900 |",
+      "",
+      "| family | organism | n | right | wrong | undetermined | timeout | rate (Wilson 95 %) | `main` |",
+      "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |",
+      "| b [decided] | pig | 1,000 | 990 | 2 | 7 | 1 | 0.99798 (0.99267–0.99945) | 0.99900 |",
       "",
     ].join("\n");
-    const [row] = totalsOf(doc, "b", [["pig", "sus_scrofa"]]);
-    expect(row?.judge).toBe("now");
-    expect(row?.referenceNote).toBe("no exhaustive reference");
+    const [row, timed] = totalsOf(doc, "b", [["pig", "sus_scrofa"]]);
+    expect(row).toMatchObject({ judge: "now", wrong: 2, answer: "0.99800", listing: "0.99799", timeout: null });
+    expect(timed).toMatchObject({ judge: "decided", undetermined: 7, timeout: 1, answer: null, listing: null });
+    expect(() => totalsOf(doc.replace("listing (view all)", "listed"), "b", [["pig", "sus_scrofa"]])).toThrow(
+      /one view's rate without the other's/,
+    );
   });
 });
 
@@ -185,12 +193,18 @@ describe("the benchmarks as the page shows them", () => {
   });
 
   it("name the measured idtrack by the release whose answers it has, without the repository's inner names", () => {
-    expect(BENCHMARKS.tree.answers).toEqual({ release: "0.1.2", commit: "7f71b26" });
-    expect(releaseOf("answers are those of the release 0.1.2 (`7f71b26`: documentation strings only)")).toEqual({
+    expect(BENCHMARKS.tree.answers).toEqual({ release: "0.2.0", commit: "f37b9dd" });
+    expect(
+      releaseOf("answers are those of the release 0.1.2 (`7f71b26`: documentation strings only)", "cabfd9a"),
+    ).toEqual({
       release: "0.1.2",
       commit: "7f71b26",
     });
-    expect(() => releaseOf("a tree")).toThrow();
+    expect(releaseOf("the release 0.2.0: its engine", "f37b9dd (the runs); tag v0.2.0 (the release)")).toEqual({
+      release: "0.2.0",
+      commit: "f37b9dd",
+    });
+    expect(() => releaseOf("a tree", "abc1234")).toThrow();
   });
 
   it("compare a tool's wrong share with idtrack's on the same lines, exactly where the counts allow", () => {
@@ -255,10 +269,6 @@ describe("the benchmarks' rules for what a rate may say", () => {
         if (h) expect(wrongOnly(family, h.stratum)).toBe(false);
       }
     }
-    const d = BENCHMARKS.families.find((f) => f.key === "d");
-    expect(d?.strata.wrongOnly.every((code) => code.endsWith("_open"))).toBe(true);
-    expect(d && wrongOnlyCounts(d, "sus_scrofa").wrong).toBeGreaterThan(0);
-    expect(d?.truth.openWithin).toMatch(/a gene elsewhere wrong/);
     expect(
       openWithinOf("## Truth\n\njudged with F0's `open_within` (nothing is undetermined, elsewhere wrong).\n"),
     ).toBe("nothing is undetermined, elsewhere wrong");
@@ -297,8 +307,10 @@ describe("the benchmarks' rules for what a rate may say", () => {
     const b = BENCHMARKS.families.find((f) => f.key === "b");
     expect(b?.readJudge).toBeNull();
     expect(b?.rows[0]?.judge).toBe("now");
-    expect(readJudgeOf("### On main\n\nmain builds them, so its `decided` rate is the one to read.\n")).toBe("decided");
-    expect(readJudgeOf("### On main\n\nTotals.\n")).toBeNull();
+    expect(readJudgeOf("### On v0.2.0\n\nThis tree builds them, so its `decided` rate is the one to read.\n")).toBe(
+      "decided",
+    );
+    expect(readJudgeOf("### On v0.2.0\n\nTotals.\n")).toBeNull();
   });
 
   it("name every part by what its lines ask, in its document's words", () => {
@@ -399,10 +411,14 @@ describe("what a rate's words and marks say, no wider than its lines", () => {
       "| organism | assemblies (GTF) | chains |",
       "| --- | --- | --- |",
       "| pig | Sscrofa9 (56-66), Sscrofa10.2 (67-89), Sscrofa11.1 (90-) | x |",
+      "| rat | RGSC3.4 (48-69), GRCr8 (114-) | x |",
       "",
     ].join("\n");
     const assemblies = assembliesOf(harness, [["pig", "sus_scrofa"]]);
     expect(assemblies["sus_scrofa"]?.[2]).toEqual({ name: "Sscrofa11.1", first: 90, last: null });
+    // A row of an organism the families do not measure is not read; an organism of the families without a row fails.
+    expect(Object.keys(assemblies)).toEqual(["sus_scrofa"]);
+    expect(() => assembliesOf(harness, [["mouse", "mus_musculus"]])).toThrow(/no row of mouse/);
     const doc = [
       "## The sets",
       "",
@@ -423,18 +439,19 @@ describe("what a rate's words and marks say, no wider than its lines", () => {
     const d = historyOf(family("d"));
     expect(d.reads).toBe("some");
     expect(d.history).toEqual(["D3", "D4"]);
-    expect(d.other.find((o) => o.part === "D1")?.kind).toBe("the place");
-    expect(truthLine(family("d"))).toMatch(/^by place \(D1\); by Ensembl's history .*\(D3, D4\)$/);
+    expect(d.other).toEqual([{ part: "D2", kind: null }]);
+    expect(truthLine(family("d"))).toMatch(/^by Ensembl's history .*\(D3, D4\)$/);
     expect(taskHistory("e")).toBe("all");
-    expect(taskHistory("a")).toBe("some");
+    // Task a is asked from A1 and A*, both of whose truths walk the history.
+    expect(taskHistory("a")).toBe("all");
   });
 
   it("say what the lines not judged are, and that a bridge's answer at the old place is among them", () => {
     expect(placeUndetermined(family("a"))).toBe(true);
-    expect(placeUndetermined(family("d"))).toBe(true);
+    expect(placeUndetermined(family("d"))).toBe(false);
     expect(placeUndetermined(family("e"))).toBe(false);
     expect(family("astar").truth.undetermined.join(" ")).toMatch(/at the old place is undetermined/);
-    expect(family("d").truth.undetermined.join(" ")).toMatch(/a gene elsewhere wrong/);
+    expect(family("d").truth.undetermined.join(" ")).toMatch(/is `open` within the genes that carry it/);
   });
 
   it("draw a wrong share as a dot with its interval, never a stem from the axis's floor", () => {
@@ -449,12 +466,15 @@ describe("what a rate's words and marks say, no wider than its lines", () => {
 describe("the plate of the families' rates", () => {
   it("draws every organism's dot of every family at log10 of its wrong share, one per measured organism", () => {
     const dots = rateDots(BENCHMARK_ORGANISMS);
-    expect(dots.map((d) => d.family.key)).toEqual(
-      BENCHMARKS.families.filter((f) => familyRows(f).length).map((f) => f.key),
-    );
-    for (const { family, dots: own } of dots) {
-      const [first] = familyRows(family);
-      expect(own.map((d) => d.organism).sort()).toEqual([...(first?.rows.keys() ?? [])].sort());
+    // One track per line: a family by its main measurement, D by each of its parts.
+    expect(dots.map((d) => d.line.name)).toEqual(BENCHMARKS.families.flatMap((f) => familyLines(f).map((l) => l.name)));
+    expect(dots.filter((d) => d.family.key === "d").map((d) => d.line.name)).toEqual([
+      "D2, the dating of a list",
+      "D3, marker lists",
+      "D4, mixed lists",
+    ]);
+    for (const { line, dots: own } of dots) {
+      expect(own.map((d) => d.organism).sort()).toEqual([...line.rows.keys()].sort());
       for (const d of own) {
         const share = d.row.wrong / (d.row.right + d.row.wrong);
         if (d.row.wrong === 0) expect(d.at).toBeNull();

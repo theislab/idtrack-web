@@ -12,6 +12,7 @@ import {
   BENCHMARKS,
   benchmarkFile,
   cleanStrata,
+  familyLines,
   familyParts,
   familyRows,
   hardest,
@@ -530,42 +531,68 @@ export function AccuracyPanel() {
             {BENCHMARKS.families.map((family) => {
               const [first] = familyRows(family);
               const parts = familyParts(family);
+              // A family measured only in parts on the tree (D) is a line per part, each under its own name; its counts
+              // and weakest parts are those of a main measurement, which it has not, so it keeps its truth alone.
+              const lines = first ? [] : familyLines(family);
+              const name = (
+                <>
+                  <span className="bench__title-line">
+                    <a href={benchmarkFile(family.source)} className="bench__title">
+                      {family.title}
+                      <span aria-hidden="true">&nbsp;↗</span>
+                    </a>
+                    <HistoryGlyph family={family} />
+                  </span>
+                  <span className="bench__measures">
+                    <Prose text={family.measures} />
+                  </span>
+                </>
+              );
               return (
                 <tbody key={family.key} className="bench__family">
-                  <tr>
-                    <th scope="row" className="bench__name">
-                      <span className="bench__title-line">
-                        <a href={benchmarkFile(family.source)} className="bench__title">
-                          {family.title}
-                          <span aria-hidden="true">&nbsp;↗</span>
-                        </a>
-                        <HistoryGlyph family={family} />
-                      </span>
-                      <span className="bench__measures">
-                        <Prose text={family.measures} />
-                      </span>
-                      {first?.judge ? <JudgeLabel judge={first.judge} read={family.readJudge === first.judge} /> : null}
-                      {parts.length ? (
-                        <span className="bench__parts">
-                          {parts.length === 1 ? "One part" : `${parts.length} parts`} measured apart: in its document
-                        </span>
-                      ) : null}
-                    </th>
-                    {BENCHMARK_ORGANISMS.map((o) => (
-                      <RateCell key={o} row={first?.rows.get(o)} label={organismWord(o)} />
-                    ))}
-                  </tr>
+                  {first ? (
+                    <tr>
+                      <th scope="row" className="bench__name">
+                        {name}
+                        {first.judge ? (
+                          <JudgeLabel judge={first.judge} read={family.readJudge === first.judge} />
+                        ) : null}
+                        {parts.length ? (
+                          <span className="bench__parts">
+                            {parts.length === 1 ? "One part" : `${parts.length} parts`} measured apart: in its document
+                          </span>
+                        ) : null}
+                      </th>
+                      {BENCHMARK_ORGANISMS.map((o) => (
+                        <RateCell key={o} row={first.rows.get(o)} label={organismWord(o)} />
+                      ))}
+                    </tr>
+                  ) : (
+                    lines.map((line, i) => (
+                      <tr key={line.part ?? ""}>
+                        <th scope="row" className="bench__name">
+                          {i === 0 ? name : null}
+                          <span className="bench__parts">{line.name}</span>
+                        </th>
+                        {BENCHMARK_ORGANISMS.map((o) => (
+                          <RateCell key={o} row={line.rows.get(o)} label={organismWord(o)} />
+                        ))}
+                      </tr>
+                    ))
+                  )}
                   <tr className="bench__strata">
                     <td colSpan={BENCHMARK_ORGANISMS.length + 1}>
                       <div className="bench__folds">
-                        <Expandable summary="Counts and the weakest parts">
-                          <div className="bench__counts-grid">
-                            {BENCHMARK_ORGANISMS.map((o) => (
-                              <Counts key={o} family={family} organism={o} />
-                            ))}
-                          </div>
-                          <Strata family={family} />
-                        </Expandable>
+                        {first ? (
+                          <Expandable summary="Counts and the weakest parts">
+                            <div className="bench__counts-grid">
+                              {BENCHMARK_ORGANISMS.map((o) => (
+                                <Counts key={o} family={family} organism={o} />
+                              ))}
+                            </div>
+                            <Strata family={family} />
+                          </Expandable>
+                        ) : null}
                         <Expandable summary="Its truth">
                           <Truth family={family} />
                         </Expandable>

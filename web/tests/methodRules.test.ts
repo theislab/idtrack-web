@@ -214,9 +214,6 @@ describe("the accuracy's marks and words say no more than the data", () => {
       if (d.at === 0) expect(d.below || share === 1e-6, `${d.family.key} ${d.organism}`).toBe(true);
       expect(d.below).toBe(share > 0 && share < 1e-6);
     }
-    // The crab-eating macaque's C: 1 wrong of 34 350 319.
-    const c = dots.find((d) => d.family.key === "c" && d.organism === "macaca_fascicularis");
-    expect(c?.below).toBe(true);
     expect(powerText(1 / 34350319)).toBe("2.9 × 10⁻⁸");
     expect(belowFloor(0)).toBe(false);
     expect(belowFloor(1e-5)).toBe(false);
@@ -254,10 +251,10 @@ describe("the accuracy's marks and words say no more than the data", () => {
   });
 
   it("says the server's development version gives the same answers only where the changes page records it", () => {
-    expect(sameAnswersAs("0.1.3.dev0")).toEqual({ source: expect.stringContaining("docs/changes.rst") as string });
-    expect(sameAnswersAs("0.1.2")).toBeNull();
-    // A version the changes page does not record is not vouched for.
-    expect(sameAnswersAs("0.2.0")).toBe(false);
+    // The measured release itself needs no word; a version the changes page does not record is not vouched for.
+    expect(sameAnswersAs("0.2.0")).toBeNull();
+    expect(sameAnswersAs("0.2.1.dev0")).toBe(false);
+    expect(sameAnswersAs("0.1.3")).toBe(false);
   });
 
   it("names the measure of the other tools a disagreement, over every task in one sentence without a parenthesis", () => {

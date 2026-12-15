@@ -29,6 +29,28 @@ export function familyRows(family: Family): { judge: string | null; rows: Map<st
   }));
 }
 
+/** A line of the page's tables: a family by its main measurement (the judge its document says to read first), or, for
+ *  a family measured only in parts on the tree (D), each part by its own name, one line each; no sum over parts. */
+export interface FamilyLine {
+  family: Family;
+  /** The part (`v0.2.0_d2`), or null for the family's main measurement. */
+  part: string | null;
+  /** The family's title, or the part's name as its document gives it ("D2, the dating of a list"). */
+  name: string;
+  rows: Map<string, FamilyRow>;
+}
+
+export function familyLines(family: Family): FamilyLine[] {
+  const [first] = familyRows(family);
+  if (first) return [{ family, part: null, name: family.title, rows: first.rows }];
+  return family.parts.map(({ part, name }) => ({
+    family,
+    part,
+    name,
+    rows: new Map(family.rows.filter((r) => r.part === part).map((r) => [r.organism, r])),
+  }));
+}
+
 /** The parts a family measures apart (its document's other rows of totals). */
 export function familyParts(family: Family): string[] {
   return [...new Set(family.rows.map((r) => r.part).filter((p): p is string => p !== null))];
@@ -127,10 +149,9 @@ export function rateRange(): {
   organisms: number;
 } | null {
   const all: { family: Family; organism: string; row: FamilyRow }[] = [];
-  for (const family of data.families) {
-    const [first] = familyRows(family);
-    for (const [organism, row] of first?.rows ?? []) all.push({ family, organism, row });
-  }
+  for (const family of data.families)
+    for (const line of familyLines(family))
+      for (const [organism, row] of line.rows) all.push({ family, organism, row });
   if (!all.length) return null;
   const sorted = [...all].sort((a, b) => Number(a.row.rate) - Number(b.row.rate) || a.row.wrong - b.row.wrong);
   const low = sorted[0];
@@ -575,24 +596,25 @@ export interface RateDot {
   stack: number;
 }
 
-/** The dots of each family, in the site's order of the organisms (a family without a set of an organism has none). */
-export function rateDots(order: readonly string[]): { family: Family; dots: RateDot[] }[] {
-  return BENCHMARKS.families.flatMap((family) => {
-    const [first] = familyRows(family);
-    if (!first) return [];
-    const taken = new Map<string, number>();
-    const dots = order.flatMap((organism) => {
-      const row = first.rows.get(organism);
-      if (!row) return [];
-      const share = judged(row).wrongShare;
-      const at = wrongPosition(share);
-      const below = belowFloor(share);
-      // The axis's left end holds every share that is none or below the floor: those marks coincide.
-      const place = at === null || below ? "end" : String(at);
-      const stack = taken.get(place) ?? 0;
-      taken.set(place, stack + 1);
-      return [{ family, organism, row, at, below, stack }];
-    });
-    return [{ family, dots }];
-  });
+/** The dots of each line of the families (`familyLines`), in the site's order of the organisms (a line without a set
+ *  of an organism has none). */
+export function rateDots(order: readonly string[]): { family: Family; line: FamilyLine; dots: RateDot[] }[] {
+  return BENCHMARKS.families.flatMap((family) =>
+    familyLines(family).map((line) => {
+      const taken = new Map<string, number>();
+      const dots = order.flatMap((organism) => {
+        const row = line.rows.get(organism);
+        if (!row) return [];
+        const share = judged(row).wrongShare;
+        const at = wrongPosition(share);
+        const below = belowFloor(share);
+        // The axis's left end holds every share that is none or below the floor: those marks coincide.
+        const place = at === null || below ? "end" : String(at);
+        const stack = taken.get(place) ?? 0;
+        taken.set(place, stack + 1);
+        return [{ family, organism, row, at, below, stack }];
+      });
+      return { family, line, dots };
+    }),
+  );
 }

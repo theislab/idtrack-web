@@ -97,7 +97,7 @@ export function TruthInFull({ family }: { family: Family }) {
 /** A family's name with its history mark, and on its (i) (a hint: pointing or focus) against which truth it is
  *  judged, in one sentence, with what its document keeps beside the truth and, for a family scored under two judges,
  *  its rate in the organism in view by each. The rest of its truth is in its fold on "Each family whole". */
-export function FamilyName({ family, organism }: { family: Family; organism?: string }) {
+export function FamilyName({ family, organism, name }: { family: Family; organism?: string; name?: string }) {
   const groups = familyRows(family);
   const [first] = groups;
   const byJudge =
@@ -109,7 +109,7 @@ export function FamilyName({ family, organism }: { family: Family; organism?: st
       : [];
   return (
     <span className="accuracy__family">
-      <span className="accuracy__family-name">{family.title}</span>
+      <span className="accuracy__family-name">{name ?? family.title}</span>
       <HistoryGlyph family={family} />
       <HoverCard
         className="accuracy__about"
@@ -196,6 +196,18 @@ export function RateValue({ row, className = "" }: { row: FamilyRow; className?:
         <span className="mono">{groupedInteger(row.right + row.wrong)}</span> judged, so the rate is written below 1.
       </span>
     </HoverCard>
+  );
+}
+
+/** IDTrack's listing beside its answer's rate (every gene a statement names, not only the answer), as published;
+ *  nothing for a family whose lines have one reading each. */
+export function ListingValue({ row }: { row: FamilyRow }) {
+  if (!row.listing) return null;
+  return (
+    <span className="muted small">
+      {" "}
+      listing <span className="mono">{rateText(row.listing.rate, row.listing).text}</span>
+    </span>
   );
 }
 

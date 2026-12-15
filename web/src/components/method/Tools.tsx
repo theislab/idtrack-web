@@ -131,6 +131,10 @@ function ToolValues({ cell }: { cell: ToolCell }): ReactNode {
           bounded={ours.bounded}
           className="tools__idtrack-rate"
         />
+        <span className="muted small">
+          {" "}
+          listing <Rate published={cell.listing} counts={{ right: 1, wrong: 0 }} className="" />
+        </span>
       </span>
       <ToolStrip cell={cell} />
       <span className="bench__axis-phone" aria-hidden="true">
@@ -361,9 +365,11 @@ export function ComparisonLimits() {
     <div className="tools-limits">
       <Expandable summary="How it is read, and its limits">
         <p className="small">
-          {toolsApart() ? `${toolsApart() ?? ""} ` : null}The reading of the input <span className="mono">best</span>,
-          the view <span className="mono">all</span> (in the document&apos;s words, <Prose text={tools.viewAll} />
-          ), from{" "}
+          {toolsApart() ? `${toolsApart() ?? ""} ` : null}A tool&apos;s rate reads the input{" "}
+          <span className="mono">best</span> and every answer it gives, the view <span className="mono">all</span> (in
+          the document&apos;s words, <Prose text={tools.viewAll} />
+          ); IDTrack&apos;s is its answer, judged by the exact test, with its listing of every gene a statement names
+          beside it, on the same kept lines; from{" "}
           <a href={benchmarkFile(tools.source)}>
             <span className="mono">{tools.source}</span>
             <span aria-hidden="true">&nbsp;↗</span>

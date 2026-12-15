@@ -12,6 +12,7 @@ import { useCallback, useRef, type CSSProperties } from "react";
 import {
   BENCHMARK_ORGANISMS,
   BENCHMARKS,
+  familyLines,
   familyRows,
   judged,
   judgeWords,
@@ -33,7 +34,7 @@ import { useInView } from "../../lib/useInView";
 import { Plate } from "../figure/Plate";
 import { useRoving } from "../figure/roving";
 import { Expandable } from "../v2/Expandable";
-import { FamilyName, Judged, Mark, RateValue } from "./AccuracyParts";
+import { FamilyName, Judged, ListingValue, Mark, RateValue } from "./AccuracyParts";
 import { WrongAxis, WrongMark } from "./WrongAxis";
 
 const capitalised = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -73,33 +74,35 @@ function AllOrganisms() {
           </tr>
         </thead>
         <tbody>
-          {BENCHMARKS.families.map((family) => {
-            const [first] = familyRows(family);
-            if (!first) return null;
-            return (
-              <tr key={family.key}>
-                <th scope="row">
-                  <FamilyName family={family} />
-                </th>
-                {order.map((o) => {
-                  const row = first.rows.get(o);
-                  return (
-                    <td key={o} className="num" data-label={organismWord(o)}>
-                      {row ? (
-                        <span className="accuracy__cell">
-                          <RateValue row={row} />
-                          <Judged row={row} family={family} />
-                          <Mark row={row} />
-                        </span>
-                      ) : (
-                        <span className="muted accuracy__none">no set</span>
-                      )}
-                    </td>
-                  );
-                })}
-              </tr>
-            );
-          })}
+          {BENCHMARKS.families
+            .flatMap((family) => familyLines(family))
+            .map((line) => {
+              const { family } = line;
+              return (
+                <tr key={`${family.key}|${line.part ?? ""}`}>
+                  <th scope="row">
+                    <FamilyName family={family} name={line.name} />
+                  </th>
+                  {order.map((o) => {
+                    const row = line.rows.get(o);
+                    return (
+                      <td key={o} className="num" data-label={organismWord(o)}>
+                        {row ? (
+                          <span className="accuracy__cell">
+                            <RateValue row={row} />
+                            <ListingValue row={row} />
+                            <Judged row={row} family={family} />
+                            <Mark row={row} />
+                          </span>
+                        ) : (
+                          <span className="muted accuracy__none">no set</span>
+                        )}
+                      </td>
+                    );
+                  })}
+                </tr>
+              );
+            })}
         </tbody>
       </table>
     </div>
@@ -117,6 +120,7 @@ function DotNote({ dot }: { dot: RateDot }) {
       </p>
       <p>
         Right of judged <span className="mono">{rateText(row.rate, row).text}</span>
+        <ListingValue row={row} />
       </p>
       <p className="mono">
         {groupedInteger(row.wrong)} wrong of {groupedInteger(row.right + row.wrong)} judged
@@ -248,9 +252,10 @@ function RatesMore() {
   });
   return (
     <>
-      Right of judged: the right answers of the lines judged, as published. Judged: the share of the lines the truth
-      could decide; the lines it cannot (undetermined) are not counted. Wrong share: the wrong answers of the lines
-      judged, on one logarithmic axis with a line at every decade. The whisker: Wilson&apos;s 95 % interval, which{" "}
+      Right of judged: the right answers of the lines judged, as published, of IDTrack&apos;s answer; beside it, its
+      listing of every gene a statement names. Judged: the share of the lines the truth could decide; the lines it
+      cannot (undetermined) are not counted. Wrong share: the wrong answers of the lines judged, on one logarithmic axis
+      with a line at every decade. The whisker: Wilson&apos;s 95 % interval, which{" "}
       {BENCHMARKS.intervals.wilson.replace(/^It /, "").replace(/\.$/, "")}; {BENCHMARKS.intervals.cluster.split(":")[0]}{" "}
       it understates the uncertainty, and the repository gives the cluster bootstrap per stratum.
       {judgedBy.length ? ` ${judgedBy.join("; ")}: the judge its document says to read.` : ""}
@@ -334,12 +339,12 @@ export function Rates() {
               </tr>
             </thead>
             <tbody>
-              {families.map(({ family, dots: own }, i) => {
+              {families.map(({ family, line, dots: own }, i) => {
                 const row = own.find((d) => d.organism === inView)?.row;
                 return (
-                  <tr key={family.key} style={{ "--row": i } as CSSProperties}>
+                  <tr key={`${family.key}|${line.part ?? ""}`} style={{ "--row": i } as CSSProperties}>
                     <th scope="row">
-                      <FamilyName family={family} organism={inView} />
+                      <FamilyName family={family} organism={inView} name={line.name} />
                       {own.length < order.length ? (
                         <span className="rates__count">{plural(own.length, "organism")}</span>
                       ) : null}
@@ -348,6 +353,7 @@ export function Rates() {
                       <>
                         <td className="num">
                           <RateValue row={row} />
+                          <ListingValue row={row} />
                         </td>
                         <td className="accuracy__judged-cell">
                           <Judged row={row} family={family} />
