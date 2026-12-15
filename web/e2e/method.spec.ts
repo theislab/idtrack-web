@@ -326,8 +326,14 @@ test("each family's dot of every organism stands at its wrong share; the organis
   page,
 }, info) => {
   test.skip(info.project.name.startsWith("phone"), "the places are measured at a laptop's width");
-  for (const organism of [data.organism, "homo_sapiens"]) {
-    await page.goto(`/method?organism=${organism}#accuracy`);
+  // The organism in view is the one asked where the server holds it, else the graph's own (the cut graph's server
+  // holds the pig alone).
+  const held = (
+    (await (await page.request.get("/api/v1/organisms")).json()) as { organisms: { organism: string }[] }
+  ).organisms.map((o) => o.organism);
+  for (const asked of [data.organism, "homo_sapiens"]) {
+    const organism = held.includes(asked) ? asked : data.organism;
+    await page.goto(`/method?organism=${asked}#accuracy`);
     const plate = page.locator("figure.rates");
     await plate.scrollIntoViewIfNeeded();
     await expect(plate.locator(".rates__dot").first()).toBeVisible();
