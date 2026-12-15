@@ -122,7 +122,7 @@ import {
   type ListLineActions,
 } from "../lib/batchDating";
 import { SettingWords } from "./SettingsLine";
-import { EvidenceGlyph } from "./Evidence";
+import { BoundHere, EvidenceGlyph } from "./Evidence";
 import { settingPieces } from "../lib/settingWords";
 import { NO_DATES } from "../lib/releaseDates";
 import { ErrorPanel } from "./ErrorPanel";
@@ -2890,6 +2890,7 @@ function NoteLine({ note: n }: { note: Note }) {
         {capitalized(titleOf(vocabulary, "noteTones", n.tone))}: {titleOf(vocabulary, "notes", n.code)}
       </span>{" "}
       <Prose text={warning ? n.text : firstSentence(n.text)} />
+      <BoundHere code={n.code} />
       {href ? (
         <>
           {" "}

@@ -57,6 +57,12 @@ export const LIMITATION_OF = {
   other_release: ["without-a-release-a-string-is-what-it-means-today"],
 } as const satisfies Record<string, readonly string[]>;
 
+/** The notes whose way on, in IDTrack's sentence, is a larger `budget_states`: a reading beside the answer whose search
+ *  needs more than the budget (`other_reading_not_followed`, "give from_release and a larger budget_states"). This
+ *  server fixes that budget for every request (`search_states` of `/limits`), so a mark of these codes says so beside
+ *  IDTrack's sentence, and where IDTrack itself follows the reading (`components/Evidence.tsx`, `BoundHere`). */
+export const BOUND_BY_THE_SERVER: ReadonlySet<string> = new Set(["other_reading_not_followed"]);
+
 /** The first section of the anchors (or addresses: their part after `#`) that the generated file holds. */
 export function limitationAt(anchors: string | readonly string[]): Limitation | null {
   for (const address of typeof anchors === "string" ? [anchors] : anchors) {

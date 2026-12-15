@@ -7,13 +7,16 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { ConversionResult } from "../src/api/types";
 import { EvidenceCard } from "../src/components/Evidence";
+import docs from "../src/generated/idtrack_docs.json";
 import limitations from "../src/generated/limitations.json";
 import { evidenceOf, LIMITATION_OF, limitationAt, readAtHrefOf, warningCount } from "../src/lib/evidence";
 import { evidenceCount, verdictOrder } from "../src/lib/evidenceWords";
+import { groupedInteger } from "../src/lib/numbers";
 import { readRelease } from "../src/lib/values";
 import { readVocabulary, spaced, titleOf } from "../src/lib/vocabulary";
-import { VocabularyContext } from "../src/lib/vocabularyContext";
-import { conversions, vocabularyResponse } from "./fixtures";
+import { LimitsContext, VocabularyContext } from "../src/lib/vocabularyContext";
+import type { LimitsResponse } from "../src/api/types";
+import { conversions, fixture, vocabularyResponse } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
 const all = conversions();
@@ -120,5 +123,28 @@ describe("an evidence card", () => {
     expect(shown.match(/Known limitation/g)).toHaveLength(1);
     expect(card?.querySelector("details, .expandable, [aria-expanded]")).toBeNull();
     expect(card?.querySelector(".evidence__card-code")?.textContent).toContain(mark.code);
+  });
+
+  it("says, for a reading not followed for its budget, the server's bound that no request raises and IDTrack's own", () => {
+    const limits = JSON.parse(fixture("sus_scrofa", "limits").raw) as LimitsResponse;
+    const [base] = all.flatMap((c) => evidenceOf(c.result, vocabulary));
+    if (!base) throw new Error("no mark");
+    const text =
+      "following it to release 60 needs more than the search's budget: give from_release and a larger budget_states";
+    const mark = { ...base, kind: "other_reading_not_followed", texts: [text], limitation: null };
+    render(
+      <VocabularyContext.Provider value={vocabulary}>
+        <LimitsContext value={limits}>
+          <EvidenceCard mark={mark} />
+          <EvidenceCard mark={{ ...mark, kind: "tie" }} />
+        </LimitsContext>
+      </VocabularyContext.Provider>,
+    );
+    const [bound, other] = [...document.querySelectorAll(".evidence__card")].map((c) => c.textContent ?? "");
+    expect(bound).toContain(`This server stops every search at ${groupedInteger(limits.search_states)} states`);
+    expect(bound).toContain(
+      `IDTrack itself, at its default of ${groupedInteger(docs.searchBudget.budget)}, follows the reading`,
+    );
+    expect(other).not.toContain("This server stops every search");
   });
 });

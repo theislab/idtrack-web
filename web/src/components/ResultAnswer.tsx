@@ -37,7 +37,7 @@ import { capitalized, matchParts, meaningOf, titleOf, type Vocabulary } from "..
 import { useVocabulary } from "../lib/vocabularyContext";
 import { readerText, statusTone } from "../lib/resultWords";
 import { askOtherGraphs, type OtherGraphsAnswer } from "../lib/otherGraphs";
-import { EvidenceGlyph, MarkTitle, WayOn } from "./Evidence";
+import { BoundHere, EvidenceGlyph, MarkTitle, WayOn } from "./Evidence";
 import { ReleaseDate } from "./ReleaseDate";
 import { verdictOrder } from "../lib/evidenceWords";
 import {
@@ -679,6 +679,7 @@ function WarningLines({
                 , written out on the Evidence tab.
               </span>
             )}
+            <BoundHere code={mark.kind} />
             <WayOn mark={mark} readAtHref={readAtHref} />
           </span>
         </li>

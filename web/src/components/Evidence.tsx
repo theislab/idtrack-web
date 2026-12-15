@@ -2,9 +2,13 @@
 // tab write them: a mark's glyph (a warning a small triangle, a fact a dot: shape and words, never colour alone), its
 // title, its way on, and what it rests on (IDTrack's sentences of the answer, the limitation of IDTrack's documentation
 // the code falls under, and, for programs, IDTrack's meaning of the code and the field it is read from).
-import type { EvidenceMark, EvidenceTone } from "../lib/evidence";
+import docs from "../generated/idtrack_docs.json";
+import { BOUND_BY_THE_SERVER, type EvidenceMark, type EvidenceTone } from "../lib/evidence";
 import { meaningAdds, sentenceCase } from "../lib/evidenceWords";
-import { Link, Prose } from "./ui";
+import { groupedInteger } from "../lib/numbers";
+import { href } from "../lib/router";
+import { useLimits } from "../lib/vocabularyContext";
+import { Link, Mono, Prose } from "./ui";
 import "../styles/evidence.css";
 
 /** A mark's glyph: a warning's triangle, a fact's dot (a shape, never colour alone). */
@@ -54,6 +58,30 @@ export function WayOn({
   return className ? <span className={className}>{link}</span> : <> {link}</>;
 }
 
+/** For a note whose way on, in IDTrack's sentence, is a larger `budget_states` (`BOUND_BY_THE_SERVER`): the bound
+ *  this server sets on every search, which no request can raise, and IDTrack's own default, under which IDTrack itself
+ *  follows the reading. One function for the verdict's line, the Evidence tab and a list's row; `className` sets it on
+ *  a line of its own, else it follows the line. */
+export function BoundHere({ code, className }: { code: string; className?: string }) {
+  const limits = useLimits();
+  if (!BOUND_BY_THE_SERVER.has(code)) return null;
+  const words = (
+    <>
+      This server stops every search at{" "}
+      {limits ? (
+        <>
+          <Mono>{groupedInteger(limits.search_states)}</Mono> states
+        </>
+      ) : (
+        "its bound of states"
+      )}
+      , which no request can raise (<Link to={href("/method", { about: "limits" })}>its limits</Link>); IDTrack itself,
+      at its default of <Mono>{groupedInteger(docs.searchBudget.budget)}</Mono>, follows the reading.
+    </>
+  );
+  return className ? <span className={className}>{words}</span> : <> {words}</>;
+}
+
 /** What a mark rests on, each said once: IDTrack's sentence of each note of the code, its way on, the limitation of
  *  IDTrack's documentation it falls under (its title, a link to its section, and its lead sentence), and, written flat
  *  after them, IDTrack's meaning of the code (where it adds to the sentences) and the field it is read from. */
@@ -72,6 +100,7 @@ export function EvidenceCard({
           <Prose text={text} />
         </span>
       ))}
+      <BoundHere code={mark.kind} className="evidence__card-detail" />
       <WayOn mark={mark} readAtHref={readAtHref} className="evidence__card-action" />
       {mark.limitation ? (
         <span className="evidence__card-limitation">
