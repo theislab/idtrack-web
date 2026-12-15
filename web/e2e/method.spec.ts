@@ -7,7 +7,7 @@
 // accessible.
 import { expect, test, type Page } from "@playwright/test";
 import type { GraphDescription, ShowcaseResponse, VocabularyResponse } from "../src/api/types";
-import { BENCHMARKS, familyRows, judged, wrongPosition } from "../src/lib/benchmarks";
+import { BENCHMARKS, familyLines, judged, wrongPosition } from "../src/lib/benchmarks";
 import { showcaseCase } from "../src/lib/method/cases";
 import { ACT_GAP_MS, ACTS, playOrder } from "../src/lib/method/play";
 import { actPlaces } from "../src/lib/method/stageActs";
@@ -342,10 +342,10 @@ test("each family's dot of every organism stands at its wrong share; the organis
         .filter((k) => !["offset", "easing", "composite", "opacity", "computedOffset"].includes(k)),
     );
     expect(moved).toEqual([]);
-    for (const family of BENCHMARKS.families) {
-      const [first] = familyRows(family);
-      if (!first) continue;
-      const row = plate.locator("tbody tr", { hasText: family.title });
+    // A line per family, D's a line per part under the part's own name.
+    for (const first of BENCHMARKS.families.flatMap((f) => familyLines(f))) {
+      const title = first.name;
+      const row = plate.locator("tbody tr", { hasText: title });
       for (const [o, counts] of first.rows) {
         const at = wrongPosition(judged(counts).wrongShare) ?? 0;
         const measured = await row.evaluate(
@@ -364,8 +364,8 @@ test("each family's dot of every organism stands at its wrong share; the organis
             n: (counts.right + counts.wrong).toLocaleString("en").replace(/,/g, " "),
           },
         );
-        expect(measured, `${family.title}, ${o}`).not.toBeNull();
-        expect(Math.abs((measured ?? 0) - at), `${family.title}, ${o}`).toBeLessThan(0.02);
+        expect(measured, `${title}, ${o}`).not.toBeNull();
+        expect(Math.abs((measured ?? 0) - at), `${title}, ${o}`).toBeLessThan(0.02);
       }
       // No dot whose share is not none stands at the axis's floor without its arrow.
       const bare = await row.evaluate(
@@ -378,7 +378,7 @@ test("each family's dot of every organism stands at its wrong share; the organis
               !(d.getAttribute("aria-label") ?? "").includes(" 0 wrong of "),
           ).length,
       );
-      expect(bare, `${family.title}: a dot at the floor without its arrow`).toBe(0);
+      expect(bare, `${title}: a dot at the floor without its arrow`).toBe(0);
       // The organism in view is the dot in ink.
       if (first.rows.has(organism)) await expect(row.locator(".rates__dot--own")).toHaveCount(1);
     }
@@ -419,7 +419,8 @@ test("the accuracy's matrix and the server's data are accessible: targets of 24 
 
 test("a family's card says first against which truth, and fits inside itself", async ({ page }) => {
   await page.goto("/method?organism=sus_scrofa#accuracy");
-  for (const family of ["A, history travel", "D, real-world inputs"]) {
+  // A family by its title; D, measured in parts on the tree, by a part's name.
+  for (const family of ["A, history travel", "D4, mixed lists"]) {
     // The family's (i) is a hint: its note shows on the keyboard's focus.
     await page.getByRole("img", { name: `What ${family} is judged against` }).focus();
     const card = page.getByRole("tooltip");

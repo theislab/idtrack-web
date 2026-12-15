@@ -368,13 +368,6 @@ export function readJudgeOf(markdown: string): string | null {
   return /`(\w+)` rate is the one to read/.exec(text)?.[1] ?? null;
 }
 
-/** How the family's truth judges an open line, in its document's words (`open_within` (...)), or null. */
-export function openWithinOf(markdown: string): string | null {
-  const text = section(markdown, "## Truth").join(" ");
-  const found = /`open_within` \(([^()]*)\)/.exec(text)?.[1];
-  return found ? readerText(found) : null;
-}
-
 /** A pattern of strata as a family's document writes it (`d1_<id\|symbol>_<same\|cross>_<one\|dominant\|open>`,
  *  `b1_atR_<c>`, `c5_ccds_*`), as a regular expression over a stratum's code. */
 export function strataPattern(pattern: string): RegExp {
@@ -1190,10 +1183,20 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
         throw new Error(`${key} ${row.organism}: the rate ${row.rate} (${row.low}–${row.high}) is not its counts'`);
       // The row the page shows: IDTrack's answer (the view `best`) with its counts and Wilson's interval, the listing
       // (the view `all`) beside it; a row whose lines have one reading each (D2, E) is that reading.
-      if (row.answer === null || row.listing === null) {
-        const { timeout: _timeout, answer: _answer, listing: _listing, ...rest } = row;
-        return { ...rest, undetermined: row.undetermined + (row.timeout ?? 0), listing: null };
-      }
+      if (row.answer === null || row.listing === null)
+        return {
+          organism: row.organism,
+          part: row.part,
+          judge: row.judge,
+          n: row.n,
+          right: row.right,
+          wrong: row.wrong,
+          undetermined: row.undetermined + (row.timeout ?? 0),
+          rate: row.rate,
+          low: row.low,
+          high: row.high,
+          listing: null,
+        };
       const views = viewsFromResults(key, row, files);
       const shown = (view: ViewCounts, rate: string, name: string) => {
         if (!close(view.right / (view.right + view.wrong), rate, 5))
@@ -1247,7 +1250,6 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
       truth: {
         source: `${path}#truth`,
         ...truthOf(document),
-        openWithin: openWithinOf(document),
         undetermined: undeterminedOf(document, (file) => documents.get(file) ?? null),
       },
       rows,

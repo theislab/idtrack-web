@@ -114,7 +114,7 @@ export function FamilyName({ family, organism, name }: { family: Family; organis
       <HoverCard
         className="accuracy__about"
         triggerClassName="accuracy__about-button"
-        label={`What ${family.title} is judged against`}
+        label={`What ${name ?? family.title} is judged against`}
         trigger={<InfoMark />}
       >
         <span className="accuracy__measures">

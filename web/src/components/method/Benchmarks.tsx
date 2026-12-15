@@ -397,14 +397,7 @@ function Strata({ family }: { family: Family }) {
       {apart.length ? (
         <>
           <p className="small bench__note">
-            Parts where no line is judged right in any organism, said as counts and never as a rate
-            {family.truth.openWithin ? (
-              <>
-                {" "}
-                (their lines are open: in the family&apos;s words, <Prose text={family.truth.openWithin} />)
-              </>
-            ) : null}
-            :
+            Parts where no line is judged right in any organism, said as counts and never as a rate:
           </p>
           <StrataTable family={family} rows={apart} />
         </>

@@ -17,7 +17,15 @@ import type {
 import docs from "../src/generated/idtrack_docs.json" with { type: "json" };
 import { databaseLabel } from "../src/lib/databases";
 import { readMatrix } from "../src/lib/explore/databaseMatrix";
-import { BENCHMARKS, comparable, familyRows, historyOf, measuredGraph, rateText } from "../src/lib/benchmarks";
+import {
+  BENCHMARKS,
+  comparable,
+  familyLines,
+  familyRows,
+  historyOf,
+  measuredGraph,
+  rateText,
+} from "../src/lib/benchmarks";
 import { facts, graphsSentence } from "../src/lib/explore/facts";
 import { handoffsOf, MAPPING_WORDS } from "../src/lib/explore/handoffs";
 import { historyColumns } from "../src/lib/explore/history";
@@ -63,12 +71,14 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   await page.goto(`/method?accuracy=family&organism=${data.organism}`);
   const table = page.getByRole("region", { name: "Accuracy of the benchmark families" });
   await expect(table.locator("tbody.bench__family")).toHaveCount(BENCHMARKS.families.length);
-  // Each family's row holds its first judge's rate in each organism; its fold "Counts and the weakest parts" holds the
-  // counts, every other judge's rate and the parts.
+  // Each family's row holds its first judge's rate in each organism (D, measured in parts on the tree, a row per part);
+  // its fold "Counts and the weakest parts" holds the counts, every other judge's rate and the parts.
   for (const family of BENCHMARKS.families) {
     const body = table.locator("tbody.bench__family", { hasText: family.title });
+    for (const line of familyLines(family))
+      for (const row of line.rows.values()) await expect(body).toContainText(rateText(row.rate, row).text);
     const [first, ...others] = familyRows(family);
-    for (const row of first?.rows.values() ?? []) await expect(body).toContainText(rateText(row.rate, row).text);
+    if (!first) continue;
     await body.getByRole("button", { name: "Counts and the weakest parts" }).click();
     for (const { rows } of others)
       for (const row of rows.values()) await expect(body).toContainText(rateText(row.rate, row).text);
@@ -91,17 +101,15 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   // hover card on its name.
   await page.getByRole("tab", { name: "The families" }).click();
   const one = page.locator("figure.rates");
-  for (const family of BENCHMARKS.families) await expect(one).toContainText(family.title);
-  const measured = BENCHMARKS.families.reduce((n, f) => n + (familyRows(f)[0]?.rows.size ?? 0), 0);
-  await expect(one.locator(".rates__dot")).toHaveCount(measured);
-  await expect(one.locator(".rates__dot--own")).toHaveCount(
-    BENCHMARKS.families.filter((f) => familyRows(f)[0]?.rows.has(data.organism)).length,
-  );
+  // A line per family, D's a line per part under the part's own name.
+  const lines = BENCHMARKS.families.flatMap((f) => familyLines(f));
+  for (const line of lines) await expect(one).toContainText(line.name);
+  await expect(one.locator(".rates__dot")).toHaveCount(lines.reduce((n, l) => n + l.rows.size, 0));
+  await expect(one.locator(".rates__dot--own")).toHaveCount(lines.filter((l) => l.rows.has(data.organism)).length);
   // What each family is judged against, a hint beside its name (shown on focus or pointing, a press does nothing more);
   // a truth that walks Ensembl's history says so there, in the benchmarks' words, and is tagged beside the name.
-  for (const family of BENCHMARKS.families) {
-    if (!familyRows(family).length) continue;
-    await one.getByRole("img", { name: `What ${family.title} is judged against` }).focus();
+  for (const { family, name } of lines) {
+    await one.getByRole("img", { name: `What ${name} is judged against` }).focus();
     // The note is drawn over the page, outside the table that holds its hint.
     const card = page.locator(".accuracy__measures");
     await expect(card).toContainText("Truth:");
@@ -111,15 +119,14 @@ test("Method: the benchmarks' rates as published, and whether this server's grap
   }
   // The history's keyed glyph after the name of each family whose truth walks it, wholly or in some of its parts.
   await expect(one.locator(".accuracy__family .history-mark")).toHaveCount(
-    BENCHMARKS.families.filter((f) => historyOf(f).reads).length,
+    lines.filter((l) => historyOf(l.family).reads).length,
   );
   // Every family in every organism, one press away under the plate.
   await page.getByRole("button", { name: "Every family in every organism" }).click();
   const summary = page.getByRole("region", { name: "Right / judged per family and organism" });
-  for (const family of BENCHMARKS.families) {
-    await expect(summary).toContainText(family.title);
-    const [first] = familyRows(family);
-    for (const row of first?.rows.values() ?? []) await expect(summary).toContainText(rateText(row.rate, row).text);
+  for (const line of lines) {
+    await expect(summary).toContainText(line.name);
+    for (const row of line.rows.values()) await expect(summary).toContainText(rateText(row.rate, row).text);
   }
   await page.getByRole("tab", { name: "Each family whole" }).click();
   // What the benchmarks judge against, the one source a truth shares with IDTrack and the provenance stand in one row

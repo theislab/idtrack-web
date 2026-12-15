@@ -287,7 +287,7 @@ export function taskHistory(task: string): "all" | "some" | null {
 /** Whether a family's truth leaves an answer at the old gene's place undetermined (the locus rule, or D's open lines
  *  judged within their place), so that an answer a bridge reaches there is never counted right. */
 export function placeUndetermined(family: Family): boolean {
-  const said = [...family.truth.undetermined, family.truth.openWithin ?? ""].join(" ");
+  const said = family.truth.undetermined.join(" ");
   return /\bat the (?:old )?place is undetermined\b/.test(said);
 }
 

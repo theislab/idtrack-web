@@ -39,7 +39,6 @@
         "opening": "Nothing of IDTrack. A imports A*'s truth and never copies it, so a correction of that truth reaches A as a revision set: the strict walk with living ids, sessions placed where their effect appears; the broad walk with returned ids; copies on haplotypes, patches and alternative loci reported apart; the locus rule, with places projected through Ensembl's assembly exceptions and mapped across assemblies by the chain files; the core genes the GTF lacks (human 48 to 51, cynomolgus 112).",
         "items": [],
         "history": true,
-        "openWithin": null,
         "undetermined": [
           "an answer in `broad` but not in `expect` is undetermined.",
           "the locus rule: where the history reaches nothing, an answer at the old place is undetermined and one elsewhere wrong.",
@@ -1047,7 +1046,6 @@
           }
         ],
         "history": true,
-        "openWithin": null,
         "undetermined": [
           "an answer in `broad` but not in `expect` is undetermined.",
           "the locus rule: where the history reaches nothing, an answer at the old place is undetermined and one elsewhere wrong.",
@@ -1513,7 +1511,6 @@
           }
         ],
         "history": true,
-        "openWithin": null,
         "undetermined": ["An answer within the reach is open, one outside it wrong."]
       },
       "rows": [
@@ -2870,7 +2867,6 @@
           }
         ],
         "history": true,
-        "openWithin": null,
         "undetermined": []
       },
       "rows": [
@@ -4147,7 +4143,6 @@
           }
         ],
         "history": true,
-        "openWithin": null,
         "undetermined": [
           "A symbol that is no display name at the release read is `open`.",
           "one whose genes Ensembl retired without successor is `open` within the genes that carry it at 115.",
@@ -4312,7 +4307,6 @@
         "opening": "Nothing of IDTrack. The made-unique forms are read against every release's names too: the core cross-references and the GTF of each release; synonyms only where the truth holds them (BioMart's synonym tables, the core synonym extract of 115), recorded on each such line.",
         "items": [],
         "history": false,
-        "openWithin": null,
         "undetermined": []
       },
       "rows": [

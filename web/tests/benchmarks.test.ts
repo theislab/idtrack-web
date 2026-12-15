@@ -37,7 +37,6 @@ import { description } from "./fixtures";
 import {
   firstClause,
   firstSentence,
-  openWithinOf,
   percent,
   assembliesOf,
   readingOf,
@@ -269,9 +268,6 @@ describe("the benchmarks' rules for what a rate may say", () => {
         if (h) expect(wrongOnly(family, h.stratum)).toBe(false);
       }
     }
-    expect(
-      openWithinOf("## Truth\n\njudged with F0's `open_within` (nothing is undetermined, elsewhere wrong).\n"),
-    ).toBe("nothing is undetermined, elsewhere wrong");
   });
 
   it("write no interval of zero width: exact bounds for all right or all wrong, Wilson otherwise, from the counts", () => {
