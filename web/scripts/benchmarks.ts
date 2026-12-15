@@ -1,8 +1,8 @@
 // The measured accuracy of idtrack shown on the Method page, generated from the published results of the benchmark
 // repository (github.com/theislab/idtrack-reproducibility) at one commit: the tree its README names as the release's
-// (`main`), each family's totals on that tree as its methods document states them ("Totals" under "On main"), checked
+// (`v0.2.0`), each family's totals on that tree as its methods document states them ("Totals" under "On v0.2.0"), checked
 // line by line against the result files they are sums of, the graphs the families were asked on, and the comparison
-// with other tools (family G: `results/g/main/all/tool_task.tsv`, as the table "g:rates" of its document shows it).
+// with other tools (family G: `results/g/v0.2.0/all/tool_task.tsv`, as the table "g:rates" of its document shows it).
 // Nothing is typed by hand: every number is read from a file of the repository at the commit the generated file names.
 //
 //   npm run benchmarks -- --from <checkout>          read a local clone of the repository (its HEAD, or --commit <sha>)
@@ -35,7 +35,7 @@ export const REPOSITORY = "https://github.com/theislab/idtrack-reproducibility";
 const RAW = "https://raw.githubusercontent.com/theislab/idtrack-reproducibility";
 
 /** The tree whose results are the release's: the README's table of trees names it and its commit. */
-export const TREE = "main";
+export const TREE = "v0.2.0";
 /** The families with a measured rate, in the order of the README's table of benchmarks. */
 export const FAMILIES = ["astar", "a", "b", "c", "d", "e"];
 /** The order the page shows them in: history travel (the method's claim) on average and where it is hardest, then
@@ -257,17 +257,22 @@ export function judgesOf(e: string): { now: string; decided: string; when: strin
   return { now: of("now"), decided: of("decided"), when: when?.[1] ?? null };
 }
 
-/** The release whose answers a tree has, as the README's row of the tree says ("release 0.1.2 (`7f71b26`"). */
-export function releaseOf(what: string): { release: string; commit: string } {
-  const [, release, commit] = /release (\d+\.\d+\.\d+) \(`?([0-9a-f]{7,40})`?/.exec(what) ?? [];
+/** The release whose answers a tree has, as the README's row of the tree says: a release it names with its own commit
+ *  ("whose answers are those of the release 0.1.2 (`7f71b26`"), else the release it is ("the release 0.2.0") at the
+ *  tree's own commit (the first of its cell). */
+export function releaseOf(what: string, treeCommit: string): { release: string; commit: string } {
+  const named = /release (\d+\.\d+\.\d+) \(`?([0-9a-f]{7,40})`?/.exec(what);
+  if (named?.[1] !== undefined && named[2] !== undefined) return { release: named[1], commit: named[2] };
+  const release = /\bthe release (\d+\.\d+\.\d+)\b/.exec(what)?.[1];
+  const commit = /\b([0-9a-f]{7,40})\b/.exec(treeCommit)?.[1];
   if (release === undefined || commit === undefined)
     throw new Error(`the README's tree names no release whose answers it has: '${what}'`);
   return { release, commit };
 }
 
-/** Every stratum of a family on the tree with a wrong answer, and how many it has without one, per organism, from
- *  the result files its totals sum (the same rule as `countsFromResults`; B and E by the judge `now`), each with the
- *  interval its file gives: the cluster bootstrap where it is there, else Wilson's. */
+/** Every stratum of a family's answer (the view `best`) on the tree with a wrong answer, and how many it has without
+ *  one, per organism, from the reports of the tree's main measurement (B and E by the judge the document says to
+ *  read), each with the interval its report gives: the cluster bootstrap where it is there, else Wilson's. */
 /** A stratum's counts and rate (with its interval) as its result file writes them. */
 interface Stratum {
   stratum: string;
@@ -281,20 +286,34 @@ interface Stratum {
   interval: string;
 }
 
-/** The result files a family's counts are read from: results/index.tsv, and B's and E's files by organism. */
+/** The result files a family's counts are read from: results/index.tsv, B's and E's summaries by organism, and the
+ *  reports of the views (`reportPath`), each read once. */
 interface ResultFiles {
   index: Row[];
   reportB: (organism: string) => string;
   eSummary: (organism: string) => string;
-  /** E's report of a judge (`now_report.tsv`, `decided_report.tsv`): its strata, view `*`. */
-  eReport: (organism: string, judge: string) => string;
+  /** A report by its path (`reportPath`), or null where the repository has none. */
+  report: (path: string) => string | null;
 }
+
+/** The report of a row of totals, by stratum and view (`*`, `best`, `all`): B's and E's by the judge
+ *  (`<judge>_report.tsv`), the others' by the tree or the part measured (`report.tsv`). */
+export function reportPath(family: string, part: string | null, judge: string | null, organism: string): string {
+  if (family === "b" || family === "e") return `results/${family}/${TREE}/${organism}/${judge ?? "now"}_report.tsv`;
+  return `results/${family}/${part ?? TREE}/${organism}/report.tsv`;
+}
+
+/** B's strata that its totals leave out: the summary rows of its groups, and B2's moved names read at an old release
+ *  (the part whose history ends has no rate). */
+const notBStratum = (stratum: string) =>
+  stratum.startsWith("group ") || stratum === "b2_moved_from" || stratum === "b2_moved_from: history ends";
 
 export function strataOf(
   family: string,
   organisms: [string, string][],
   files: ResultFiles,
   judge: string | null,
+  viewed: boolean,
 ): {
   judge: string | null;
   rows: (Stratum & { organism: string })[];
@@ -306,58 +325,25 @@ export function strataOf(
   // Per stratum: whether some organism judged one of its lines right, and whether some judged one wrong.
   const anyRight = new Map<string, boolean>();
   for (const [, organism] of organisms) {
-    let rows: Stratum[];
-    if (family === "b") {
-      rows = tsv(files.reportB(organism))
-        .filter(
-          (r) =>
-            cell(r, "judge") === judge &&
-            !cell(r, "stratum").startsWith("group ") &&
-            cell(r, "stratum") !== "b2_moved_from" &&
-            cell(r, "stratum") !== "b2_moved_from: history ends",
-        )
-        .map((r): Stratum => ({
-          stratum: cell(r, "stratum"),
-          n: Number(cell(r, "n")),
-          right: Number(cell(r, "right")) + Number(cell(r, "expected_error")),
-          wrong: Number(cell(r, "wrong")) + Number(cell(r, "error")),
-          undetermined: Number(cell(r, "undetermined")) + Number(cell(r, "timeout")),
-          rate: cell(r, "rate"),
-          low: cell(r, "boot_low") || cell(r, "wilson_low"),
-          high: cell(r, "boot_high") || cell(r, "wilson_high"),
-          interval: cell(r, "boot_low") ? "cluster" : "wilson",
-        }));
-    } else if (family === "e") {
-      // E's strata of the judge, as its report writes them (the view `*`: every line once); for the judge `now` the
-      // same rows results/index.tsv holds.
-      rows = tsv(files.eReport(organism, judge ?? "now"))
-        .filter((r) => cell(r, "view") === "*")
-        .map((r): Stratum => ({
-          stratum: cell(r, "stratum"),
-          n: Number(cell(r, "n")),
-          right: Number(cell(r, "right")) + Number(cell(r, "expected_error")),
-          wrong: Number(cell(r, "wrong")) + Number(cell(r, "error")),
-          undetermined: Number(cell(r, "undetermined")) + Number(cell(r, "timeout")),
-          rate: cell(r, "rate"),
-          low: cell(r, "boot_low") || cell(r, "wilson_low"),
-          high: cell(r, "boot_high") || cell(r, "wilson_high"),
-          interval: cell(r, "boot_low") ? "cluster" : "wilson",
-        }));
-    } else {
-      rows = files.index
-        .filter((r) => cell(r, "family") === family && cell(r, "tree") === TREE && cell(r, "organism") === organism)
-        .map((r): Stratum => ({
-          stratum: cell(r, "stratum"),
-          n: Number(cell(r, "n")),
-          right: Number(cell(r, "right")),
-          wrong: Number(cell(r, "wrong")) + Number(cell(r, "error")),
-          undetermined: Number(cell(r, "undetermined")) + Number(cell(r, "timeout")),
-          rate: cell(r, "rate"),
-          low: cell(r, "low"),
-          high: cell(r, "high"),
-          interval: cell(r, "interval"),
-        }));
-    }
+    // The strata of the tree's main measurement as its report writes them: of the answer (the view `best`) where each
+    // line is read in both views (the family's totals give both), else every line once (the view `*`).
+    const text = files.report(reportPath(family, null, judge, organism));
+    if (text === null) continue;
+    const report = tsv(text);
+    const view = viewed ? "best" : "*";
+    const rows = report
+      .filter((r) => cell(r, "view") === view && !(family === "b" && notBStratum(cell(r, "stratum"))))
+      .map((r): Stratum => ({
+        stratum: cell(r, "stratum"),
+        n: Number(cell(r, "n")),
+        right: Number(cell(r, "right")) + Number(cell(r, "expected_error")),
+        wrong: Number(cell(r, "wrong")) + Number(cell(r, "error")),
+        undetermined: Number(cell(r, "undetermined")) + Number(cell(r, "timeout")),
+        rate: cell(r, "rate"),
+        low: cell(r, "boot_low") || cell(r, "wilson_low"),
+        high: cell(r, "boot_high") || cell(r, "wilson_high"),
+        interval: cell(r, "boot_low") ? "cluster" : "wilson",
+      }));
     const judged = rows.filter((r) => r.right + r.wrong > 0);
     if (!judged.length) continue;
     clean[organism] = judged.filter((r) => r.wrong === 0).length;
@@ -376,8 +362,10 @@ export function strataOf(
 
 /** The judge a family's document says to read on the tree ("its `decided` rate is the one to read"), or null. */
 export function readJudgeOf(markdown: string): string | null {
+  // A family measured in parts on the tree has no section "On <tree>" and no judge to read.
+  if (!markdown.split("\n").some((l) => l.trim() === `### On ${TREE}`)) return null;
   const text = section(markdown, `### On ${TREE}`).join(" ");
-  return /its `(\w+)` rate is the one to read/.exec(text)?.[1] ?? null;
+  return /`(\w+)` rate is the one to read/.exec(text)?.[1] ?? null;
 }
 
 /** How the family's truth judges an open line, in its document's words (`open_within` (...)), or null. */
@@ -520,7 +508,8 @@ export function strataMeaningsOf(markdown: string, codes: readonly string[]): Re
 
 /** The assemblies of each organism over its releases, as the harness's table of chain files names them ("NCBI36
  *  (48-54), GRCh37 (55-75), GRCh38 (76-)"), by organism key: each assembly's name and its first and last release
- *  (null: to the snapshot). */
+ *  (null: to the snapshot). The table also names organisms of the repository's other experiments, which the families
+ *  do not measure: their rows are not read, and every organism of the families must have its row. */
 export function assembliesOf(
   harness: string,
   organisms: [string, string][],
@@ -533,7 +522,7 @@ export function assembliesOf(
   const out: Record<string, { name: string; first: number; last: number | null }[]> = {};
   for (const [word = "", cell = ""] of tableRows(lines.slice(start + 1, end < 0 ? lines.length : end))) {
     const key = ORGANISM.get(word);
-    if (!key) throw new Error(`the harness's table of assemblies names an organism '${word}'`);
+    if (!key) continue;
     out[key] = [...cell.matchAll(/([\w.]+) \((\d+)-(\d*)\)/g)].map(([, name = "", first = "", last = ""]) => ({
       name,
       first: Number(first),
@@ -541,6 +530,8 @@ export function assembliesOf(
     }));
     if (!out[key].length) throw new Error(`the harness names no assembly of ${word}`);
   }
+  const missing = organisms.filter(([, key]) => !(key in out)).map(([word]) => word);
+  if (missing.length) throw new Error(`the harness's table of assemblies has no row of ${missing.join(", ")}`);
   return out;
 }
 
@@ -653,7 +644,6 @@ const integer = (text: string): number => {
   return Number(text.replaceAll(",", ""));
 };
 
-/** The first table of a family's "On main" section that opens with `| family | organism |`: its totals. */
 /** A row of a family's totals as its document writes it, with the organism by its key. */
 export interface Total {
   organism: string;
@@ -663,46 +653,116 @@ export interface Total {
   right: number;
   wrong: number;
   undetermined: number;
+  /** The lines that ran out of time, where the table counts them apart (E); else counted among `undetermined`. */
+  timeout: number | null;
   rate: string;
   low: string;
   high: string;
-  reference: string | null;
-  referenceNote: string | null;
+  /** The rate of IDTrack's answer (the view `best`) and of its listing (the view `all`), where the family's lines
+   *  have both views (`answer (view best)`, `listing (view all)` of the table). */
+  answer: string | null;
+  listing: string | null;
 }
 
+/** The parts a family measures apart on the tree under a section of their own ("### D2 on `<tree>`: the dating of a
+ *  list"), each by its part (`<tree>_d2`) and its name as the page gives it ("D2, the dating of a list"). */
+export function partsOf(markdown: string): { part: string; name: string }[] {
+  const pattern = new RegExp(`^### (\\w+) on \`${TREE.replaceAll(".", "\\.")}\`: (.+)$`);
+  return markdown.split("\n").flatMap((l) => {
+    const [, code, title] = pattern.exec(l.trim()) ?? [];
+    return code && title ? [{ part: `${TREE}_${code.toLowerCase()}`, name: `${code}, ${title}` }] : [];
+  });
+}
+
+/** A family's totals on the tree, each row read by the columns its table's header names: the tables of its section
+ *  "On <tree>" that open with `| family | organism |`, or, for a family measured in parts on the tree (D: "D2 on
+ *  `<tree>`", ...), each part's table, `| organism |` first, its rows of the part `<tree>_<part>`. */
 export function totalsOf(markdown: string, family: string, organisms: [string, string][]): Total[] {
   const ORGANISM = new Map(organisms);
-  const lines = section(markdown, "### On main");
-  const head = lines.findIndex((l) => l.startsWith("| family | organism | n | right | wrong | undetermined |"));
-  if (head < 0) throw new Error(`${family}: no table of totals under 'On main'`);
-  const end = lines.findIndex((l, i) => i > head && !l.startsWith("|"));
-  const rows = tableRows(lines.slice(head + 1, end < 0 ? lines.length : end)).map((cells): Total => {
-    if (cells.length !== 8) throw new Error(`${family}: a row of totals has ${cells.length} cells`);
-    const [label = "", organism = "", n = "", right = "", wrong = "", undetermined = "", rate = "", reference = ""] =
-      cells;
-    const named = /^(\w+)(?: \((now|decided)\)| \[(now|decided)\]| \[(\w+)\])?$/.exec(label);
-    if (named?.[1] !== family) throw new Error(`${family}: a row of totals is labelled '${label}'`);
-    const [, value, low, high] = /^(\d\.\d+) \((\d\.\d+)–(\d\.\d+)\)$/.exec(rate) ?? [];
-    if (value === undefined || low === undefined || high === undefined)
-      throw new Error(`${family}: a rate is written '${rate}'`);
-    const key = ORGANISM.get(organism);
-    if (!key) throw new Error(`${family}: an organism is named '${organism}'`);
-    return {
-      organism: key,
-      part: named[4] ?? null,
-      judge: named[2] ?? named[3] ?? null,
-      n: integer(n),
-      right: integer(right),
-      wrong: integer(wrong),
-      undetermined: integer(undetermined),
-      rate: value,
-      low,
-      high,
-      reference: /^\d\.\d+$/.test(reference) ? reference : null,
-      referenceNote: /^\d\.\d+$/.test(reference) ? null : reference,
+  const lines = markdown.split("\n");
+  const tables: { part: string | null; header: string[]; rows: string[][] }[] = [];
+  const tableAt = (body: string[], head: number, part: string | null) => {
+    const end = body.findIndex((l, i) => i > head && !l.startsWith("|"));
+    const [header = [], ...rows] = tableRows(body.slice(head, end < 0 ? body.length : end));
+    tables.push(
+      part === null
+        ? { part, header, rows }
+        : { part, header: ["family", ...header], rows: rows.map((r) => [family, ...r]) },
+    );
+  };
+  if (lines.some((l) => l.trim() === `### On ${TREE}`)) {
+    const body = section(markdown, `### On ${TREE}`);
+    body.forEach((l, i) => {
+      if (l.startsWith("| family | organism | n | right | wrong")) tableAt(body, i, null);
+    });
+  } else {
+    for (const heading of lines.filter((l) =>
+      new RegExp(`^### (\\w+) on \`${TREE.replaceAll(".", "\\.")}\`:`).test(l),
+    )) {
+      const part = /^### (\w+) on /.exec(heading)?.[1]?.toLowerCase() ?? "";
+      const body = section(markdown, heading.trim());
+      const head = body.findIndex((l) => l.startsWith("| organism | n | right | wrong"));
+      if (head >= 0) tableAt(body, head, `${TREE}_${part}`);
+    }
+  }
+  if (!tables.length) throw new Error(`${family}: no table of totals on ${TREE}`);
+  return tables.flatMap(({ part, header, rows }) => {
+    const at = (name: string | RegExp, optional = false): number => {
+      const i = header.findIndex((h) => (typeof name === "string" ? h === name : name.test(h)));
+      if (i < 0 && !optional) throw new Error(`${family}: a table of totals has no column '${String(name)}'`);
+      return i;
     };
+    const columns = {
+      label: at("family"),
+      organism: at("organism"),
+      n: at("n"),
+      right: at("right"),
+      wrong: at(/^wrong\b/),
+      undetermined: at("undetermined"),
+      timeout: at("timeout", true),
+      rate: at(/^rate\b/),
+      answer: at("answer (view best)", true),
+      listing: at("listing (view all)", true),
+    };
+    if (columns.answer < 0 !== columns.listing < 0)
+      throw new Error(`${family}: a table of totals gives one view's rate without the other's`);
+    return rows.map((cells): Total => {
+      if (cells.length !== header.length) throw new Error(`${family}: a row of totals has ${cells.length} cells`);
+      const get = (i: number) => cells[i] ?? "";
+      const label = get(columns.label);
+      const named = /^(\w+)(?: \((now|decided)\)| \[(now|decided)\]| \[([\w.]+)\])?$/.exec(label);
+      if (named?.[1] !== family) throw new Error(`${family}: a row of totals is labelled '${label}'`);
+      const [, value, low, high] = /^(\d\.\d+) \((\d\.\d+)–(\d\.\d+)\)$/.exec(get(columns.rate)) ?? [];
+      if (value === undefined || low === undefined || high === undefined)
+        throw new Error(`${family}: a rate is written '${get(columns.rate)}'`);
+      const key = ORGANISM.get(get(columns.organism));
+      if (!key) throw new Error(`${family}: an organism is named '${get(columns.organism)}'`);
+      // The wrong answers, with the views' own counts beside them where the table gives them ("829,689 (11,120 ·
+      // 818,569)", the views `best` and `all`): the total is read.
+      const wrongTotal = /^([\d,]+)(?: \([\d,]+ · [\d,]+\))?$/.exec(get(columns.wrong))?.[1];
+      if (wrongTotal === undefined) throw new Error(`${family}: wrong answers are written '${get(columns.wrong)}'`);
+      const view = (i: number): string | null => {
+        if (i < 0) return null;
+        if (!/^\d\.\d{5}$/.test(get(i))) throw new Error(`${family}: a view's rate is written '${get(i)}'`);
+        return get(i);
+      };
+      return {
+        organism: key,
+        part: named[4] ?? part,
+        judge: named[2] ?? named[3] ?? null,
+        n: integer(get(columns.n)),
+        right: integer(get(columns.right)),
+        wrong: integer(wrongTotal),
+        undetermined: integer(get(columns.undetermined)),
+        timeout: columns.timeout < 0 ? null : integer(get(columns.timeout)),
+        rate: value,
+        low,
+        high,
+        answer: view(columns.answer),
+        listing: view(columns.listing),
+      };
+    });
   });
-  return rows;
 }
 
 /** The rows of a tab-separated file, by its header. */
@@ -733,50 +793,72 @@ interface Counts {
   right: number;
   wrong: number;
   undetermined: number;
+  timeout: number;
 }
 
 /** The counts a row of totals is the sum of, read from the result files by the rule the family's document states. */
 export function countsFromResults(family: string, row: Total, files: ResultFiles): Counts {
-  if (family === "b") {
-    // "the groups of report_b.tsv, B2 its measured part": every stratum of the judge, B2's moved names read at an old
-    // release by the part whose history continues (the part whose history ends has no rate, and its summary rows
-    // ("group ...") are not strata).
-    const rows = tsv(files.reportB(row.organism)).filter(
-      (r) =>
-        cell(r, "judge") === row.judge &&
-        !cell(r, "stratum").startsWith("group ") &&
-        cell(r, "stratum") !== "b2_moved_from" &&
-        cell(r, "stratum") !== "b2_moved_from: history ends",
+  const counts = (rows: Row[]): Counts => ({
+    n: sum(rows, "n"),
+    right: sum(rows, "right") + (family === "b" || family === "e" ? sum(rows, "expected_error") : 0),
+    wrong: sum(rows, "wrong") + sum(rows, "error"),
+    undetermined: sum(rows, "undetermined"),
+    timeout: sum(rows, "timeout"),
+  });
+  if (family === "b")
+    // "the groups of report_b.tsv, B2 its measured part": every stratum of the judge, but those B's totals leave out.
+    return counts(
+      tsv(files.reportB(row.organism)).filter(
+        (r) => cell(r, "judge") === row.judge && !notBStratum(cell(r, "stratum")),
+      ),
     );
-    return {
-      n: sum(rows, "n"),
-      right: sum(rows, "right") + sum(rows, "expected_error"),
-      wrong: sum(rows, "wrong") + sum(rows, "error"),
-      undetermined: sum(rows, "undetermined") + sum(rows, "timeout"),
-    };
-  }
-  if (family === "e") {
-    // "sums over the strata of e_summary.tsv": an expected error is a right answer, an error a wrong one.
-    const rows = tsv(files.eSummary(row.organism)).filter((r) => cell(r, "judge") === row.judge);
-    return {
-      n: sum(rows, "n"),
-      right: sum(rows, "right") + sum(rows, "expected_error"),
-      wrong: sum(rows, "wrong") + sum(rows, "error"),
-      undetermined: sum(rows, "undetermined") + sum(rows, "timeout"),
-    };
-  }
+  // "sums over the strata of e_summary.tsv": an expected error is a right answer, an error a wrong one.
+  if (family === "e") return counts(tsv(files.eSummary(row.organism)).filter((r) => cell(r, "judge") === row.judge));
   // The other families' totals are the sums over their strata in results/index.tsv, of the tree or its named part.
   const tree = row.part ?? TREE;
   const rows = files.index.filter(
     (r) => cell(r, "family") === family && cell(r, "tree") === tree && cell(r, "organism") === row.organism,
   );
   if (!rows.length) throw new Error(`${family} ${tree} ${row.organism}: no rows in results/index.tsv`);
-  return {
-    n: sum(rows, "n"),
-    right: sum(rows, "right"),
-    wrong: sum(rows, "wrong") + sum(rows, "error"),
-    undetermined: sum(rows, "undetermined") + sum(rows, "timeout"),
+  return counts(rows);
+}
+
+/** A view's counts in a row's report, over its strata: the right answers, the wrong ones (an error among them), the
+ *  undetermined ones and the lines. An expected error (the documented error of an item that holds one, as a list's
+ *  blank) is a right answer, as the benchmark's scorer counts it and as the views' rates of its tables are written. */
+export interface ViewCounts {
+  n: number;
+  right: number;
+  wrong: number;
+  undetermined: number;
+}
+
+/** The answer's (the view `best`) and the listing's (the view `all`) counts of a row of totals, from its report. */
+export function viewsFromResults(family: string, row: Total, files: ResultFiles): Record<"best" | "all", ViewCounts> {
+  const path = reportPath(family, row.part, row.judge, row.organism);
+  const text = files.report(path);
+  if (text === null) throw new Error(`${family} ${row.organism}: no report ${path}`);
+  const report = tsv(text);
+  const of = (view: string): ViewCounts => {
+    const rows = report.filter((r) => cell(r, "view") === view);
+    if (!rows.length) throw new Error(`${path} has no rows of the view '${view}'`);
+    return {
+      n: sum(rows, "n"),
+      right: sum(rows, "right") + sum(rows, "expected_error"),
+      wrong: sum(rows, "wrong") + sum(rows, "error"),
+      undetermined: sum(rows, "undetermined") + sum(rows, "timeout"),
+    };
   };
+  return { best: of("best"), all: of("all") };
+}
+
+/** The anchor GitHub gives a Markdown heading: lower case, every character but a letter, a digit, a space or a hyphen
+ *  left out, each space a hyphen ("On v0.2.0" -> "on-v020"). */
+export function githubAnchor(heading: string): string {
+  return heading
+    .toLowerCase()
+    .replace(/[^a-z0-9 -]/g, "")
+    .replace(/ /g, "-");
 }
 
 /** Wilson's 95 % interval of a share. */
@@ -831,7 +913,8 @@ export function treeOf(readme: string): { name: string; commit: string; what: st
 /** The graphs a tree was asked on, by organism: `[graphs.<tree>]` of results.toml. */
 export function graphsOf(toml: string): Record<string, string> {
   const lines = toml.split("\n");
-  const start = lines.findIndex((l) => l.trim() === `[graphs.${TREE}]`);
+  // TOML quotes a key that holds a dot: `[graphs."v0.2.0"]`.
+  const start = lines.findIndex((l) => l.trim() === `[graphs.${TREE}]` || l.trim() === `[graphs."${TREE}"]`);
   if (start < 0) throw new Error(`results.toml has no [graphs.${TREE}]`);
   const graphs: Record<string, string> = {};
   for (const line of lines.slice(start + 1)) {
@@ -901,10 +984,17 @@ export function toolsOf(
   const tools = rows.map(([tool = "", task = "", ...cells]) => {
     const shown = cells.map((text, i) => {
       if (text === "–") return null;
-      const [, rate, idtrack, kept] = /^(\d+) \/ (\d+) \(([\d,]+)\)$/.exec(text) ?? [];
-      if (rate === undefined || idtrack === undefined || kept === undefined)
+      // The tool's rate, IDTrack's answer's by the exact test and IDTrack's listing's, in per cent, and the kept lines.
+      const [, rate, idtrack, listing, kept] = /^(\d+) \/ (\d+) \/ (\d+) \(([\d,]+)\)$/.exec(text) ?? [];
+      if (rate === undefined || idtrack === undefined || listing === undefined || kept === undefined)
         throw new Error(`G's table has a cell '${text}'`);
-      return { organism: organisms[i], tool: Number(rate), idtrack: Number(idtrack), kept: integer(kept) };
+      return {
+        organism: organisms[i],
+        tool: Number(rate),
+        idtrack: Number(idtrack),
+        listing: Number(listing),
+        kept: integer(kept),
+      };
     });
     // The subject of tool_task.tsv the row shows: the one the repository names so (SUBJECT_NAMES of its report).
     const subjects = [...subjectNames.entries()].filter(([, name]) => name === tool).map(([subject]) => subject);
@@ -933,8 +1023,9 @@ export function toolsOf(
         if (!(coverage >= 0 && coverage <= 1))
           throw new Error(`G's row '${tool} ${task}': coverage '${cell(r, "coverage")}'`);
         const rate = Number(cell(r, "rate_all"));
-        const idtrack = Number(cell(r, "idtrack_rate_all"));
-        if (percent(rate) !== s.tool || percent(idtrack) !== s.idtrack)
+        const idtrack = Number(cell(r, "idtrack_rate_answer"));
+        const listing = Number(cell(r, "idtrack_rate_all"));
+        if (percent(rate) !== s.tool || percent(idtrack) !== s.idtrack || percent(listing) !== s.listing)
           throw new Error(`G's row '${tool} ${task}' (${organisms[i]}) differs from tool_task.tsv`);
         return {
           organism: organisms[i],
@@ -944,8 +1035,10 @@ export function toolsOf(
           undetermined: Number(cell(r, "undetermined_all")),
           error: Number(cell(r, "error_all")),
           rate: cell(r, "rate_all"),
-          idtrack: cell(r, "idtrack_rate_all"),
-          idtrackN: Number(cell(r, "idtrack_n_all")),
+          // IDTrack's answer by the exact test, on the same kept lines, and its listing beside it.
+          idtrack: cell(r, "idtrack_rate_answer"),
+          idtrackN: Number(cell(r, "idtrack_n_answer")),
+          listing: cell(r, "idtrack_rate_all"),
           posed: Number(cell(r, "posed")),
           notAnswered: Number(cell(r, "not_answered")),
           coverage: cell(r, "coverage"),
@@ -960,6 +1053,7 @@ export function toolsOf(
         c &&
         (!/^\d(\.\d{1,4})?$/.test(c.rate) ||
           !/^\d(\.\d{1,4})?$/.test(c.idtrack) ||
+          !/^\d(\.\d{1,4})?$/.test(c.listing) ||
           !/^\d(\.\d{1,4})?$/.test(c.coverage))
       )
         throw new Error(`G's row '${t.tool} ${t.task}' has a rate of more than 4 decimals`);
@@ -1046,39 +1140,82 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
     if (text === undefined) throw new Error(`no result file of ${organism}`);
     return text;
   };
-  const eReports = new Map<string, string>();
-  for (const [, organism] of ORGANISMS)
-    for (const judge of ["now", "decided"])
-      eReports.set(`${organism}|${judge}`, await read(`results/e/${TREE}/${organism}/${judge}_report.tsv`));
+  const documents = new Map<string, string>();
+  for (const key of FAMILIES) documents.set(key, await read(`docs/families/${key}.md`));
+  // The reports the rows of totals and the strata read: each row's, and the tree's main measurement's of every
+  // organism (a family measured only in parts has none), read once.
+  const totals = new Map(FAMILIES.map((key) => [key, totalsOf(documents.get(key) ?? "", key, ORGANISMS)]));
+  const reports = new Map<string, string | null>();
+  const paths = new Set<string>();
+  for (const [key, rows] of totals) {
+    for (const row of rows) paths.add(reportPath(key, row.part, row.judge, row.organism));
+    for (const row of rows.filter((r) => r.part === null)) paths.add(reportPath(key, null, row.judge, row.organism));
+  }
+  for (const path of paths) reports.set(path, await read(path));
   const files: ResultFiles = {
     index,
     reportB: (o) => fileOf(b, o),
     eSummary: (o) => fileOf(e, o),
-    eReport: (o, judge) => fileOf(eReports, `${o}|${judge}`),
+    report: (path) => reports.get(path) ?? null,
   };
   const harness = await read("docs/harness.md");
   const assemblies = assembliesOf(harness, ORGANISMS);
-  const documents = new Map<string, string>();
-  for (const key of FAMILIES) documents.set(key, await read(`docs/families/${key}.md`));
   const families = [];
   for (const key of FAMILIES) {
     const path = `docs/families/${key}.md`;
     const document = documents.get(key) ?? "";
-    const rows = totalsOf(document, key, ORGANISMS);
-    for (const row of rows) {
+    const totalRows = totals.get(key) ?? [];
+    const rows = totalRows.map((row) => {
       const counted = countsFromResults(key, row, files);
+      const expected = {
+        ...counted,
+        undetermined: counted.undetermined + (row.timeout === null ? counted.timeout : 0),
+      };
       for (const field of ["n", "right", "wrong", "undetermined"] as const)
-        if (counted[field] !== row[field])
+        if (expected[field] !== row[field])
           throw new Error(
-            `${key} ${row.part ?? row.judge ?? ""} ${row.organism}: ${field} is ${row[field]} in ${path}, ${counted[field]} in the results`,
+            `${key} ${row.part ?? row.judge ?? ""} ${row.organism}: ${field} is ${row[field]} in ${path}, ${expected[field]} in the results`,
           );
+      if (row.timeout !== null && row.timeout !== counted.timeout)
+        throw new Error(
+          `${key} ${row.organism}: timeout is ${row.timeout} in ${path}, ${counted.timeout} in the results`,
+        );
+      if (row.n !== row.right + row.wrong + row.undetermined + (row.timeout ?? 0))
+        throw new Error(`${key} ${row.part ?? row.judge ?? ""} ${row.organism}: its counts do not sum to its lines`);
       const judged = row.right + row.wrong;
       const [low, high] = wilson(row.right, judged);
       const digits = row.rate.length - 2;
-      const close = (a: number, b: string) => Math.abs(a - Number(b)) <= 1.5 * 10 ** -digits;
+      const close = (a: number, b: string, d = digits) => Math.abs(a - Number(b)) <= 1.5 * 10 ** -d;
       if (!close(row.right / judged, row.rate) || !close(low, row.low) || !close(high, row.high))
         throw new Error(`${key} ${row.organism}: the rate ${row.rate} (${row.low}–${row.high}) is not its counts'`);
-    }
+      // The row the page shows: IDTrack's answer (the view `best`) with its counts and Wilson's interval, the listing
+      // (the view `all`) beside it; a row whose lines have one reading each (D2, E) is that reading.
+      if (row.answer === null || row.listing === null) {
+        const { timeout: _timeout, answer: _answer, listing: _listing, ...rest } = row;
+        return { ...rest, undetermined: row.undetermined + (row.timeout ?? 0), listing: null };
+      }
+      const views = viewsFromResults(key, row, files);
+      const shown = (view: ViewCounts, rate: string, name: string) => {
+        if (!close(view.right / (view.right + view.wrong), rate, 5))
+          throw new Error(
+            `${key} ${row.part ?? row.judge ?? ""} ${row.organism}: the ${name} is ${rate} in ${path}, ${String(view.right / (view.right + view.wrong))} in its report`,
+          );
+        return view;
+      };
+      const answer = shown(views.best, row.answer, "answer (view best)");
+      const listing = shown(views.all, row.listing, "listing (view all)");
+      const [answerLow, answerHigh] = wilson(answer.right, answer.right + answer.wrong);
+      return {
+        organism: row.organism,
+        part: row.part,
+        judge: row.judge,
+        ...answer,
+        rate: row.answer,
+        low: answerLow.toFixed(5),
+        high: answerHigh.toFixed(5),
+        listing: { rate: row.listing, right: listing.right, wrong: listing.wrong },
+      };
+    });
     // The judges in the order the document's totals give them, the one it says to read on the tree first.
     const judges = [...new Set(rows.map((r) => r.judge))];
     const readJudge = readJudgeOf(document);
@@ -1086,7 +1223,13 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
       throw new Error(`${key}: the document says to read the judge '${readJudge}', which its totals do not give`);
     const order = readJudge === null ? judges : [readJudge, ...judges.filter((j) => j !== readJudge)];
     rows.sort((x, y) => order.indexOf(x.judge) - order.indexOf(y.judge));
-    const strata = strataOf(key, ORGANISMS, files, order[0] ?? null);
+    const strata = strataOf(
+      key,
+      ORGANISMS,
+      files,
+      order[0] ?? null,
+      totalRows.some((r) => r.part === null && r.answer !== null),
+    );
     const rowsNamed = strata.rows.map((r) => ({
       ...r,
       words: stratumWordsOf(document, r.stratum, r.organism, assemblies),
@@ -1097,7 +1240,9 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
       key,
       ...family,
       measures: readerText(family.measures),
-      source: `${path}#on-main`,
+      // The section of the tree's totals ("On <tree>"; a family measured in parts on it, its results), by the anchor
+      // GitHub gives its heading.
+      source: `${path}#${document.split("\n").some((l) => l.trim() === `### On ${TREE}`) ? githubAnchor(`On ${TREE}`) : "results"}`,
       readJudge,
       truth: {
         source: `${path}#truth`,
@@ -1106,6 +1251,7 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
         undetermined: undeterminedOf(document, (file) => documents.get(file) ?? null),
       },
       rows,
+      parts: partsOf(document),
       strata: {
         ...strata,
         rows: rowsNamed,
@@ -1119,7 +1265,7 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
   const reading = readingOf(gDocument);
   const g = toolsOf(
     gDocument,
-    tsv(await read("results/g/main/all/tool_task.tsv")),
+    tsv(await read(`results/g/${TREE}/all/tool_task.tsv`)),
     ORGANISMS,
     pythonDict(names, "SUBJECT_NAMES"),
   );
@@ -1128,7 +1274,7 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
       "Generated by scripts/benchmarks.ts from the published results of idtrack-reproducibility at the commit: do not edit.",
     repository: REPOSITORY,
     commit,
-    tree: { ...tree, answers: releaseOf(tree.what) },
+    tree: { ...tree, answers: releaseOf(tree.what, tree.commit) },
     truth: readmeTruthOf(readme),
     historyCaveat: historyCaveatOf(harness),
     intervals: intervalsOf(await read("docs/methods.md")),
@@ -1137,7 +1283,7 @@ export async function benchmarks(read: (path: string) => Promise<string>, commit
     families,
     tools: {
       ...described["g"],
-      source: "results/g/main/all/tool_task.tsv",
+      source: `results/g/${TREE}/all/tool_task.tsv`,
       table: "docs/families/g.md#results",
       ...g,
       tools: g.tools.map((t) => ({
