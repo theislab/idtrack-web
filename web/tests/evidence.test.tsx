@@ -5,7 +5,7 @@
 // spelling. A mark's card says each fact once.
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import type { ConversionResult } from "../src/api/types";
+import type { ConversionResult, LimitsResponse } from "../src/api/types";
 import { EvidenceCard } from "../src/components/Evidence";
 import docs from "../src/generated/idtrack_docs.json";
 import limitations from "../src/generated/limitations.json";
@@ -15,7 +15,6 @@ import { groupedInteger } from "../src/lib/numbers";
 import { readRelease } from "../src/lib/values";
 import { readVocabulary, spaced, titleOf } from "../src/lib/vocabulary";
 import { LimitsContext, VocabularyContext } from "../src/lib/vocabularyContext";
-import type { LimitsResponse } from "../src/api/types";
 import { conversions, fixture, vocabularyResponse } from "./fixtures";
 
 const vocabulary = readVocabulary(vocabularyResponse());
@@ -140,7 +139,7 @@ describe("an evidence card", () => {
         </LimitsContext>
       </VocabularyContext.Provider>,
     );
-    const [bound, other] = [...document.querySelectorAll(".evidence__card")].map((c) => c.textContent ?? "");
+    const [bound, other] = [...document.querySelectorAll(".evidence__card")].map((c) => c.textContent);
     expect(bound).toContain(`This server stops every search at ${groupedInteger(limits.search_states)} states`);
     expect(bound).toContain(
       `IDTrack itself, at its default of ${groupedInteger(docs.searchBudget.budget)}, follows the reading`,
