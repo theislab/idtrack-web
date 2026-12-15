@@ -875,7 +875,7 @@ Notes on the tools' versions (every version is exact in `web/package-lock.json`)
 
 - **ESLint stays at 9** (9.39.5), which npm marks as no longer supported: the accessibility lint, `eslint-plugin-jsx-a11y` 6.10.2, accepts no ESLint after 9, and the page's accessibility rules matter more than the newer ESLint. It is a development tool only; move to ESLint 10 when that plugin accepts it.
 - **TypeScript stays at 5.9**: `openapi-typescript` (which generates the api's types) and `typescript-eslint` accept no TypeScript 6 or 7 yet.
-- **`npm audit`** reports advisories in `picomatch` and `minimatch`, used by Vite, Vitest and ESLint at build and test time, for which no fixed version exists; nothing of them is in the built page (`npm audit --omit=dev`: found 0 vulnerabilities).
+- **`npm audit`** finds no advisory in the lock's packages, the development tools included (`npm audit`: found 0 vulnerabilities); an advisory found later in a development tool (Vite, Vitest, ESLint) reaches nothing of the built page (`npm audit --omit=dev`), and a release moves the lock past it where a fixed version exists.
 
 ### 14.2 Install
 
@@ -885,11 +885,11 @@ $ npm ci
 npm warn deprecated eslint@9.39.5: This version is no longer supported. ...
 added ... packages, and audited ... packages in ...
 ...
-$ npm audit --omit=dev
+$ npm audit
 found 0 vulnerabilities
 ```
 
-From an empty npm cache this took 1.5 minutes. `npm ci` installs exactly `package-lock.json` and fails if it disagrees with `package.json`. Two warnings are known and accepted (14.1): the deprecation notice of ESLint 9, and the advisories `npm audit` reports in development tools; nothing of them reaches the built page (`--omit=dev`: none). A package is added with `npm install --save-exact <package>@<version>` and the lock file committed with it; the versions of this lock were chosen at least two weeks old (`npm install --before=<date>`).
+From an empty npm cache this took 1.5 minutes. `npm ci` installs exactly `package-lock.json` and fails if it disagrees with `package.json`. One warning is known and accepted (14.1): the deprecation notice of ESLint 9. A package is added with `npm install --save-exact <package>@<version>` and the lock file committed with it; the versions of this lock were chosen at least two weeks old (`npm install --before=<date>`).
 
 ### 14.3 The api's types and IDTrack's limitations
 
