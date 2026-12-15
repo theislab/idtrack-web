@@ -89,12 +89,13 @@ export function plain(text: string): string {
 }
 
 /** Text for a reader of the page rather than a programmer: an aside in parentheses that opens with code (a reference
- *  to the package's interface) is left out, and so is a sentence that opens with code (an instruction for a call). */
+ *  to the package's interface) is left out, and so is a sentence that opens with code or sets an argument of a call in
+ *  Python's spelling (`explain=True`): an instruction for a call. */
 export function forReaders(text: string): string {
   return text
     .replace(/ \(`[^()]*\)/g, "")
     .split(/(?<=\.) (?=\S)/)
-    .filter((sentence) => !sentence.startsWith("`"))
+    .filter((sentence) => !sentence.startsWith("`") && !/`[^`]*\b(?:None|True|False)\b[^`]*`/.test(sentence))
     .join(" ");
 }
 

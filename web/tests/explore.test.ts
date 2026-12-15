@@ -80,6 +80,9 @@ describe("database names", () => {
     expect(
       forReaders("A step has no score (`PathStep.weight` is `None`) and ranks below. `x=False` turns it off."),
     ).toBe("A step has no score and ranks below.");
+    expect(forReaders("A holder is right less often. With `explain=True` the steps say which case it is.")).toBe(
+      "A holder is right less often.",
+    );
     for (const text of [docs.mappingScore.text, ...docs.assemblyMapping.paragraphs])
       expect(text).not.toMatch(/\b(None|True|False)\b/);
   });
