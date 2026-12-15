@@ -484,12 +484,9 @@ export function csvRows(text: string): string[][] {
   return rows;
 }
 
-/** What a build of each organism's graph costs, as the performance page measured it: the first build's time with
- *  Ensembl's tables on disk and its peak memory (the first of the row's "first / with the derived tables stored"), by
- *  organism (the page's table, ``docs/performance/organisms.csv``, names each column by the organism's short name,
- *  which "Supported organisms" gives beside the organism's own name). An organism the page has not measured (its
- *  cells "not measured") has no entry, so no page states a cost the documentation does not. */
-export function buildCostsOf(table: string, organisms: string): Record<string, { time: string; memory: string }> {
+/** Every name of each organism as "Supported organisms" gives it (its own name and its short names, as written in
+ *  lower case), to the organism's own name. */
+function organismNames(organisms: string): Map<string, string> {
   const named = listTableOf(sectionOf(organisms, "Supported organisms", "-"));
   const organismOf = new Map<string, string>();
   for (const [, identifiers] of named.slice(1)) {
@@ -497,6 +494,50 @@ export function buildCostsOf(table: string, organisms: string): Record<string, {
     const [organism, ...short] = names;
     if (organism) for (const name of [organism, ...short]) organismOf.set(name, organism);
   }
+  return organismOf;
+}
+
+/** The budget of states that bounds every search and the largest search IDTrack measured in each organism (the
+ *  section of docs/limitations.rst labelled `limitation-budget`): its title, the default `budget_states` it states, and
+ *  per organism of its table (named by its short name, which "Supported organisms" gives beside the organism's own
+ *  name) the states of the largest search and what that search is. */
+export function searchBudgetOf(
+  rst: string,
+  organisms: string,
+): { title: string; budget: number; items: Record<string, { states: number; what: string }> } {
+  const lines = rst.split("\n");
+  const label = lines.findIndex((l) => l.trim() === ".. _limitation-budget:");
+  if (label < 0) throw new Error("docs/limitations.rst has no section labelled 'limitation-budget'");
+  const head = lines.findIndex((l, i) => i > label && l.trim() !== "");
+  const title = (lines[head] ?? "").trim();
+  if (!/^~{3,}$/.test(lines[head + 1] ?? "")) throw new Error("the label 'limitation-budget' names no subsection");
+  const rest = lines.slice(head + 2);
+  const end = rest.findIndex((l, i) => /^\S/.test(l) && /^([~-])\1{2,}$/.test(rest[i + 1] ?? ""));
+  const body = end < 0 ? rest : rest.slice(0, end);
+  const budget = /``budget_states``:\s*([\d,]+) search states by default/.exec(body.join(" "));
+  if (!budget) throw new Error(`'${title}' states no default budget_states`);
+  const [header, ...rows] = listTableOf(body);
+  if (header?.[0] !== "Organism" || header[2] !== "States of the largest search" || header[3] !== "What it is")
+    throw new Error(`the table of '${title}' is not of the largest search by organism: ${String(header)}`);
+  const organismOf = organismNames(organisms);
+  const items: Record<string, { states: number; what: string }> = {};
+  for (const [name, , states, what] of rows) {
+    const organism = organismOf.get((name ?? "").toLowerCase());
+    if (!organism) throw new Error(`the table of '${title}' names no organism of the organisms' page: '${name ?? ""}'`);
+    if (!/^[\d,]+$/.test(states ?? ""))
+      throw new Error(`the largest search of ${organism} is not a count: '${states ?? ""}'`);
+    items[organism] = { states: Number((states ?? "").replace(/,/g, "")), what: what ?? "" };
+  }
+  return { title, budget: Number((budget[1] ?? "").replace(/,/g, "")), items };
+}
+
+/** What a build of each organism's graph costs, as the performance page measured it: the first build's time with
+ *  Ensembl's tables on disk and its peak memory (the first of the row's "first / with the derived tables stored"), by
+ *  organism (the page's table, ``docs/performance/organisms.csv``, names each column by the organism's short name,
+ *  which "Supported organisms" gives beside the organism's own name). An organism the page has not measured (its
+ *  cells "not measured") has no entry, so no page states a cost the documentation does not. */
+export function buildCostsOf(table: string, organisms: string): Record<string, { time: string; memory: string }> {
+  const organismOf = organismNames(organisms);
   const [head, ...rows] = csvRows(table);
   const row = (start: string) => {
     const found = rows.find((r) => (r[0] ?? "").startsWith(start));
@@ -704,6 +745,10 @@ async function main() {
       items: buildCostsOf(performance, organisms),
     },
     crosswalks: { ...crosswalksLeadOf(crosswalks), source: blob("docs/crosswalks.rst", "") },
+    searchBudget: (() => {
+      const budget = searchBudgetOf(limitations, organisms);
+      return { ...budget, source: blob("docs/limitations.rst", sectionId(budget.title)) };
+    })(),
     counts: {
       source: `${REPOSITORY}/blob/${commit}/idtrack/build/builder.py`,
       concepts: blob("docs/concepts.rst", "the-graph"),

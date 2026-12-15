@@ -684,6 +684,31 @@
     "text": "A portal, a consortium or a reader who works in R often needs one table: every gene id of the release their data were annotated with, and what became of each at a later release.",
     "source": "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/crosswalks.rst"
   },
+  "searchBudget": {
+    "title": "A name that once named hundreds of genes takes a minute or two; a budget of states bounds every search",
+    "budget": 10000000,
+    "items": {
+      "homo_sapiens": { "states": 6371, "what": "a name of many genes (a tie)" },
+      "mus_musculus": { "states": 4153903, "what": "a family's name read at release 52 (a tie, about 70 to 90 s)" },
+      "sus_scrofa": { "states": 230348, "what": "a family's accession read at release 60 (a tie)" },
+      "macaca_mulatta": { "states": 187239, "what": "a family's name read at release 53 (a tie)" },
+      "macaca_fascicularis": { "states": 9822, "what": "a name of many genes (a tie)" },
+      "rattus_norvegicus": {
+        "states": 3422014,
+        "what": "a family's accession read at release 57 (a tie, about 50 to 65 s)"
+      },
+      "danio_rerio": {
+        "states": 6293041,
+        "what": "a family's accession read at release 59 (a tie, about two minutes)"
+      },
+      "callithrix_jacchus": { "states": 12612, "what": "a name of many genes (a tie)" },
+      "pan_troglodytes": { "states": 13989, "what": "a name on a chromosome's many genes" },
+      "gorilla_gorilla": { "states": 10297, "what": "a family's accession read at release 61 (a tie)" },
+      "oryctolagus_cuniculus": { "states": 42209, "what": "a name of many genes (a tie)" },
+      "microcebus_murinus": { "states": 11809, "what": "an identifier that reaches no gene at the target" }
+    },
+    "source": "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/limitations.rst#a-name-that-once-named-hundreds-of-genes-takes-a-minute-or-two-a-budget-of-states-bounds-every-search"
+  },
   "counts": {
     "source": "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/idtrack/build/builder.py",
     "concepts": "https://github.com/theislab/idtrack/blob/f37b9dd5efa0bca2d45f0187286fa88c33e4d8b9/docs/concepts.rst#the-graph",

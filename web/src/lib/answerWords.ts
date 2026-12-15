@@ -40,7 +40,7 @@ export function pathEvents(
 }
 
 /** Words joined as a list is said ("a", "a and b", "a, b and c"). */
-function joined(words: readonly string[]): string {
+export function joined(words: readonly string[]): string {
   return words.length > 2
     ? `${words.slice(0, -1).join(", ")} and ${words[words.length - 1] ?? ""}`
     : words.join(" and ");

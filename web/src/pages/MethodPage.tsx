@@ -3,7 +3,7 @@
 // limitations, the data this server answers from and the bounds it enforces (tabs), and how to cite IDTrack (its own
 // citation, and a sentence for a methods section from this server's versions) in a drawer.
 import { docsPage } from "../lib/links";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { usePhone } from "../lib/usePhone";
 import { Absent, Button, CopyButton, Link, Mono, Prose, TableFrame } from "../components/ui";
 import { ReleaseSpan } from "../components/ReleaseDate";
@@ -14,7 +14,8 @@ import { HoverCard } from "../components/v2/HoverCard";
 import { Tabs } from "../components/v2/Tabs";
 import type { LimitsResponse } from "../api/types";
 import { byteSize, groupedInteger, pythonFloat } from "../lib/numbers";
-import { organismName } from "../lib/organismNames";
+import { joined } from "../lib/answerWords";
+import { commonName, organismName } from "../lib/organismNames";
 import { citationOf } from "../lib/answerProvenance";
 import { useOrganisms } from "../lib/organisms";
 import { href } from "../lib/router";
@@ -335,6 +336,59 @@ export function BrowserKept() {
   );
 }
 
+/** What the bound of one search's states refuses here: of the largest search IDTrack measured in each organism this
+ *  server holds (its documentation's measure, `searchBudget` of `src/generated/idtrack_docs.json`), those that count
+ *  more than the bound, each with what it is, the others as fitting, and IDTrack's own default beside it. */
+function StatesBound({ bound }: { bound: number }) {
+  const { organisms } = useOrganisms();
+  const measured: Partial<Record<string, { states: number; what: string }>> = docs.searchBudget.items;
+  const held = organisms.flatMap((o) => {
+    const largest = measured[o.organism];
+    return largest ? [{ organism: o.organism, ...largest }] : [];
+  });
+  if (!held.length) return null;
+  const name = (organism: string) => commonName(organism) ?? organismName(organism);
+  const over = held.filter((h) => h.states > bound).sort((a, b) => b.states - a.states);
+  const within = held.filter((h) => h.states <= bound).map((h) => name(h.organism));
+  const measure = (
+    <a href={docs.searchBudget.source}>
+      IDTrack&apos;s measure<span aria-hidden="true">&nbsp;↗</span>
+    </a>
+  );
+  return (
+    <p>
+      A search counts its work in states, the same on every machine.{" "}
+      {over.length ? (
+        <>
+          Of the largest search IDTrack measured in each organism here,{" "}
+          {over.length === 1 ? "this one counts" : "these count"} more than this server&apos;s{" "}
+          <Mono>{groupedInteger(bound)}</Mono> and {over.length === 1 ? "is" : "are"} refused here (
+          <Mono>search_budget_exceeded</Mono>):{" "}
+          {over.map((h, i) => (
+            <Fragment key={h.organism}>
+              {i ? "; " : ""}
+              {name(h.organism)}, <Mono>{groupedInteger(h.states)}</Mono> states, {h.what}
+            </Fragment>
+          ))}
+          .{" "}
+          {within.length ? (
+            <>
+              {within.length === 1 ? "That" : "Those"} of {joined(within)} {within.length === 1 ? "fits" : "fit"}.{" "}
+            </>
+          ) : null}
+          IDTrack itself allows <Mono>{groupedInteger(docs.searchBudget.budget)}</Mono> states by default and answers{" "}
+          {over.length === 1 ? "it" : "them"}: {measure}.
+        </>
+      ) : (
+        <>
+          The largest search IDTrack measured in each organism here fits this server&apos;s{" "}
+          <Mono>{groupedInteger(bound)}</Mono>: {measure}.
+        </>
+      )}
+    </p>
+  );
+}
+
 /** The bounds this server enforces, as it reports them. */
 function ServerLimits() {
   const limits = useLimits();
@@ -356,6 +410,7 @@ function ServerLimits() {
           </div>
         ))}
       </dl>
+      {limits ? <StatesBound bound={limits.search_states} /> : null}
       <BrowserKept />
     </>
   );

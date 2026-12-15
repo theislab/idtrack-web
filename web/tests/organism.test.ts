@@ -31,6 +31,7 @@ import {
   isDocumentation,
   namesOf,
   projectionsOf,
+  searchBudgetOf,
   sourcesOf,
 } from "../scripts/idtrack-docs.ts";
 import { conversions, description, fixture } from "./fixtures";
@@ -157,6 +158,31 @@ describe("idtrack's documentation, read by the generator", () => {
       '"Peak memory of the build: first / with the derived tables stored","1.8 / 1.7 GB","not measured"\n';
     expect(csvRows('"a ""b""","c"\n')).toEqual([['a "b"', "c"]]);
     expect(buildCostsOf(table, organisms)).toEqual({ sus_scrofa: { time: "10 min", memory: "1.8 GB" } });
+  });
+
+  it("reads the default budget of states and the largest search of each organism from the section labelled so", () => {
+    const organisms =
+      "Supported organisms\n-------------------\n\n.. list-table::\n\n    * - Organism\n      - Names\n" +
+      '    * - Pig\n      - ``"sus_scrofa"`` or ``"pig"``\n    * - Lemur\n      - ``"microcebus_murinus"`` or ``"mouse lemur"``\n';
+    const section = (header: string) =>
+      "Known costs\n-----------\n\n.. _limitation-budget:\n\nA budget of states bounds every search\n" +
+      "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n\nEvery search has a budget (``budget_states``: 10,000,000 search states " +
+      "by default; a state is a gene).\n\n.. list-table::\n    :header-rows: 1\n\n" +
+      `    * - Organism\n      - Askings\n      - ${header}\n      - What it is\n` +
+      "    * - Pig\n      - 698,400\n      - 230,348\n      - a family's accession read at release 60 (a tie)\n" +
+      "    * - Mouse lemur\n      - 694,020\n      - 11,809\n      - an identifier that reaches no gene\n\n" +
+      "The next cost\n~~~~~~~~~~~~~\n\n.. list-table::\n\n    * - Organism\n      - 1\n      - 2\n      - 3\n";
+    expect(searchBudgetOf(section("States of the largest search"), organisms)).toEqual({
+      title: "A budget of states bounds every search",
+      budget: 10_000_000,
+      items: {
+        sus_scrofa: { states: 230_348, what: "a family's accession read at release 60 (a tie)" },
+        microcebus_murinus: { states: 11_809, what: "an identifier that reaches no gene" },
+      },
+    });
+    // A table of another kind is refused, never read as this one.
+    expect(() => searchBudgetOf(section("Seconds"), organisms)).toThrow(/not of the largest search/);
+    expect(() => searchBudgetOf("Known costs\n-----------\n", organisms)).toThrow(/limitation-budget/);
   });
 });
 

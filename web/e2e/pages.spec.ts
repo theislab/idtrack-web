@@ -638,6 +638,8 @@ test("Method: the five acts one at a time, the citation in a drawer, the data, t
   await expect(cite).toBeFocused();
   await page.getByRole("tab", { name: "This server's limits" }).click();
   await expect(page.locator("dl.limits > div").first()).toBeVisible();
+  // What the bound of a search's states refuses here, from IDTrack's measure of the largest search of each organism.
+  await expect(page.getByText("A search counts its work in states", { exact: false })).toBeVisible();
   await expectAccessible(page);
   await shot(page, info, "27-method");
 });
