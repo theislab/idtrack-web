@@ -33,11 +33,11 @@ Every check passed.
 
 ## 3. The IDTrack commit
 
-The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version (`tag = "v<version>"`); until IDTrack's tag of the next version exists, the source names that version's commit (`rev`): the api now pins commit `80c550b72f9eea170ae95987d4c673098cc9d60e`, IDTrack 0.2.0 before its tag:
+The api depends on IDTrack at one commit of its GitHub repository, set in **one place**: the sources table of uv in `api/pyproject.toml`, which `api/uv.lock` records with its commit. A release of the api pins IDTrack's tag of the same version (`tag = "v<version>"`); until IDTrack's tag of the next version exists, the source names that version's commit (`rev`). The api pins IDTrack 0.2.0 by its tag, `v0.2.0`, commit `80c550b72f9eea170ae95987d4c673098cc9d60e`:
 
 ```toml
 [tool.uv.sources]
-idtrack = { git = "https://github.com/theislab/idtrack.git", rev = "80c550b72f9eea170ae95987d4c673098cc9d60e" }
+idtrack = { git = "https://github.com/theislab/idtrack.git", tag = "v0.2.0" }
 ```
 
 The api carries IDTrack's version: IDTrack, this repository and IDTrack's benchmark repository ([`idtrack-reproducibility`](https://github.com/theislab/idtrack-reproducibility)) carry one version number, and each release of IDTrack tags all three `v<version>`. A release of the api and the frontend (`version` of `api/pyproject.toml` and `web/package.json`) pins IDTrack's tag of that version, `tag = "v<version>"`, and `/api/v1/version` reports the IDTrack that answers (`idtrack_version` `0.2.0`, `idtrack_commit`). The lock holds the commit the source named when it was locked (for a tag, the commit the tag named then), and `uv sync --locked` installs that commit, whatever the tag names later. To move the api to another IDTrack release:
