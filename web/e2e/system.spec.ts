@@ -31,7 +31,14 @@ const PAGES: [string, string, (page: Page) => Promise<void>][] = [
   ],
   ["answer", convertUrl(data.long), waitForResult],
   ["backward", convertUrl(data.backward), waitForResult],
-  ["batch", `/batch?organism=${data.organism}`, () => Promise.resolve()],
+  [
+    "batch",
+    `/batch?organism=${data.organism}`,
+    async (page) => {
+      // The page's own form: the head drawn from the server's frame before the code runs is replaced once it runs.
+      await expect(page.getByRole("form", { name: "Batch conversion" })).toBeVisible();
+    },
+  ],
   [
     "names",
     `/names?organism=${data.organism}&name=${data.name}`,
