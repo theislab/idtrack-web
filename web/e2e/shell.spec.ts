@@ -565,7 +565,12 @@ test.describe("the masthead's tools", () => {
     // The readings name their subject at rest on a wide screen; narrower, pointing opens nothing (the panel holds them).
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/convert?organism=${data.organism}`);
-    await expect(page.locator(".load-monitor__rest")).toContainText(/^Server\s*CPU/);
+    // The subject, then the readings (a state's word stands between them while the server is not ok, as under the
+    // tests' own load).
+    await expect(page.locator(".load-monitor__subject")).toBeVisible();
+    await expect(page.locator(".load-monitor__subject")).toHaveText("Server");
+    await expect(page.locator(".load-monitor__readings")).toBeVisible();
+    await expect(page.locator(".load-monitor__readings")).toContainText(/^CPU/);
     await page.setViewportSize({ width: 1100, height: 900 });
     const box = await page.locator(".load-monitor").boundingBox();
     await page.locator(".load-monitor__trigger").hover();
