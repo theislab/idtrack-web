@@ -77,7 +77,8 @@ jobs:
 
   e2e:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # The end-to-end tests take about 40 minutes on the runner's two workers.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
