@@ -83,7 +83,7 @@ function LimitationItem({ item, n }: { item: LimitationSection; n: number }) {
             </p>
           ))}
           <a href={`${docs.limitations.source.replace(/#.*$/, "")}#${item.anchor}`} className="limitations-list__link">
-            {item.title}, in IDTrack&apos;s documentation
+            <Prose text={item.title} />, in IDTrack&apos;s documentation
             <span aria-hidden="true">&nbsp;↗</span>
           </a>
         </div>

@@ -429,7 +429,7 @@ export function limitationSectionsOf(
   const heads = lines.flatMap((l, i) => (/^\S/.test(l) && /^~{3,}$/.test(lines[i + 1] ?? "") ? [i] : []));
   if (!heads.length) throw new Error("the section 'Limitations' has no subsections");
   return heads.map((head, k) => {
-    const title = (lines[head] ?? "").trim();
+    const title = plain((lines[head] ?? "").trim());
     const body = paragraphs(lines.slice(head + 2, heads[k + 1] ?? lines.length));
     const lead = leadOf(body[0] ?? "", plain);
     if (lead === null) throw new Error(`the limitation '${title}' does not open with a lead in bold`);

@@ -118,7 +118,8 @@ export function sectionsOf(rst: string): Limitation[] {
       .join("\n")
       .trim();
     const lead = leadOf(body, plain);
-    const title = (section[head] ?? "").trim();
+    // The title as the page writes text, as the lead is (its anchor is the same: markup is no letter or digit).
+    const title = plain((section[head] ?? "").trim());
     if (lead === null) throw new Error(`the limitation '${title}' does not open with a lead sentence in bold`);
     return { title, anchor: sectionId(title), lead };
   });

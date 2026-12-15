@@ -2897,7 +2897,7 @@ function NoteLine({ note: n }: { note: Note }) {
           <a className="emark-line__limitation" href={href} target="_blank" rel="noreferrer">
             Its known limitation
             <span className="visually-hidden">
-              {section ? `: ${section.title}` : ""} (IDTrack&apos;s documentation, opens in a new tab)
+              {section ? `: ${section.title.replace(/`/g, "")}` : ""} (IDTrack&apos;s documentation, opens in a new tab)
             </span>
             <span aria-hidden="true"> ↗</span>
           </a>

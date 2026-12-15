@@ -106,7 +106,7 @@ export function EvidenceCard({
         <span className="evidence__card-limitation">
           <span className="evidence__card-source">Known limitation:</span>{" "}
           <a href={mark.limitation.href} target="_blank" rel="noreferrer">
-            {mark.limitation.title}
+            <Prose text={mark.limitation.title} />
             <span className="visually-hidden"> (IDTrack&apos;s documentation, opens in a new tab)</span>
             <span aria-hidden="true"> ↗</span>
           </a>
