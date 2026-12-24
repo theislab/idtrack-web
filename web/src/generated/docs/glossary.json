@@ -1,0 +1,280 @@
+{
+  "page": "docs-glossary",
+  "path": "/docs/glossary",
+  "title": "Glossary",
+  "lede": ["The words of this site and of its answers, each with one meaning."],
+  "sections": [
+    {
+      "id": "bring",
+      "title": "What you bring",
+      "blocks": [
+        {
+          "kind": "terms",
+          "items": [
+            {
+              "id": "identifier",
+              "term": "Identifier",
+              "content": ["Any text that stands for a gene, a transcript or a protein: an ID, a name or a number."]
+            },
+            {
+              "id": "gene-id",
+              "term": "Gene ID",
+              "content": [
+                "Ensembl’s name for a gene, such as ",
+                { "kind": "code", "text": "ENSG00000141510" },
+                ", often with a version after a dot. An ID stays the same when the gene’s symbol changes."
+              ]
+            },
+            {
+              "id": "version",
+              "term": "Version",
+              "content": ["The number after the dot, which rises when the model of the gene changes."]
+            },
+            {
+              "id": "symbol",
+              "term": "Symbol",
+              "content": ["A gene’s short name, such as TP53, approved by a naming committee or written by a database."]
+            },
+            {
+              "id": "hgnc",
+              "term": "HGNC",
+              "content": ["The HUGO Gene Nomenclature Committee, which approves the symbols of human genes."]
+            },
+            {
+              "id": "synonym",
+              "term": "Synonym",
+              "content": ["A name that a database records for a gene beside its own name for it."]
+            },
+            {
+              "id": "accession",
+              "term": "Accession",
+              "content": ["An ID issued by another database, such as NM_000546 or P04637."]
+            },
+            {
+              "id": "database",
+              "term": "Database",
+              "content": [
+                "A source of identifiers that Ensembl links to its genes, such as HGNC, RefSeq or UniProt. EntrezGene is its name for the numbers of NCBI Gene."
+              ]
+            },
+            { "id": "list", "term": "List", "content": ["The identifiers of one dataset, gene set or table."] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time",
+      "title": "Time and place",
+      "blocks": [
+        {
+          "kind": "terms",
+          "items": [
+            {
+              "id": "ensembl",
+              "term": "Ensembl",
+              "content": [
+                "A public catalogue of the genes of many species, kept at the European Bioinformatics Institute. IDTrack reads its records."
+              ]
+            },
+            {
+              "id": "release",
+              "term": "Release",
+              "content": ["One numbered edition of Ensembl, such as 116 of June 2026. There are several a year."]
+            },
+            {
+              "id": "source-release",
+              "term": "Source release",
+              "content": [
+                "The release an identifier was written at, whose meaning it is given. On the form: ",
+                { "kind": "em", "content": ["Written at"] },
+                "."
+              ]
+            },
+            { "id": "target-release", "term": "Target release", "content": ["The release the answer belongs to."] },
+            {
+              "id": "target-database",
+              "term": "Target database",
+              "content": ["The database whose IDs the answer gives."]
+            },
+            {
+              "id": "range",
+              "term": "Range",
+              "content": [
+                "Releases in a row, written 74–75: those a list fits alike, or those an identifier is read at."
+              ]
+            },
+            {
+              "id": "assembly",
+              "term": "Assembly",
+              "content": ["The genome sequence a release is built on, such as GRCh37 (also hg19) or GRCh38 (hg38)."]
+            },
+            {
+              "id": "place",
+              "term": "Place",
+              "content": [
+                "Where a gene lies on an assembly: sequence, strand, first and last base. An ",
+                { "kind": "em", "content": ["identical place"] },
+                " agrees in all four, once both genes are on one assembly."
+              ]
+            },
+            {
+              "id": "retired",
+              "term": "Retired",
+              "content": [
+                "Said of a gene ID that Ensembl no longer lists. The release it was ",
+                { "kind": "em", "content": ["last listed at"] },
+                " is the last that has it, and another ID may follow it."
+              ]
+            },
+            {
+              "id": "history-travel",
+              "term": "History travel",
+              "content": ["Following a gene from release to release by Ensembl’s own records."]
+            },
+            {
+              "id": "graph",
+              "term": "Graph",
+              "content": [
+                "All identifiers of one organism and the links between them over all its releases, in one file."
+              ]
+            },
+            {
+              "id": "digest",
+              "term": "Digest",
+              "content": ["A fingerprint of what a graph contains. Equal digests mean equal data."]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "follow",
+      "title": "How one gene follows another",
+      "blocks": [
+        {
+          "kind": "terms",
+          "items": [
+            {
+              "id": "gene-history",
+              "term": "Ensembl’s gene history",
+              "content": [
+                "The events Ensembl records between releases: a new version, a replacement, a split, a merge, an end."
+              ]
+            },
+            {
+              "id": "recorded-link",
+              "term": "Recorded link",
+              "content": ["A step that Ensembl’s gene history states."]
+            },
+            {
+              "id": "successor-by-transcripts",
+              "term": "Successor by transcripts",
+              "content": ["The gene that has the old gene’s transcripts, found by Ensembl’s own records of them."]
+            },
+            {
+              "id": "inferred-link",
+              "term": "Inferred link",
+              "content": [
+                "A step that IDTrack makes where Ensembl’s gene history and the transcripts name no gene, to the gene at the identical place or through a shared identifier."
+              ]
+            },
+            {
+              "id": "shared-identifier",
+              "term": "Shared identifier",
+              "content": ["One identifier that two genes have had."]
+            },
+            {
+              "id": "score",
+              "term": "Score",
+              "content": ["Ensembl’s figure, at most 1, for how well a gene fits its successor."]
+            },
+            { "id": "path", "term": "Path", "content": ["The steps from your text to the answer."] }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "answer",
+      "title": "The answer",
+      "blocks": [
+        {
+          "kind": "terms",
+          "items": [
+            { "id": "status", "term": "Status", "content": ["What came back, one of seven words."] },
+            {
+              "id": "tie",
+              "term": "Tie",
+              "content": [
+                "Several genes that the evidence cannot rank. All of them are returned. The API’s status ",
+                { "kind": "code", "text": "tie" },
+                " also covers one gene with several IDs in the database you asked for, which the pages count apart."
+              ]
+            },
+            { "id": "candidate", "term": "Candidate", "content": ["Any gene the search reached."] },
+            {
+              "id": "corroborated",
+              "term": "Corroborated",
+              "content": [
+                "Two or three independent sources of evidence name the answer, and none names only other genes."
+              ]
+            },
+            {
+              "id": "single",
+              "term": "Single",
+              "content": ["One independent source of evidence names the answer, and none contradicts it."]
+            },
+            {
+              "id": "contested",
+              "term": "Contested",
+              "content": ["One kind of evidence names only other genes than the answer."]
+            },
+            {
+              "id": "change",
+              "term": "Change",
+              "content": [
+                "What became of the name or the gene: unchanged, renamed, reassigned, replaced, split, merged or retired."
+              ]
+            },
+            {
+              "id": "warning",
+              "term": "Warning",
+              "content": ["A sentence that changes how far an answer can be trusted."]
+            },
+            { "id": "note", "term": "Note", "content": ["A sentence that only tells you something about an answer."] },
+            {
+              "id": "other-reading",
+              "term": "Other reading",
+              "content": ["Another meaning of the same text. It never replaces the answer."]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lists",
+      "title": "Lists",
+      "blocks": [
+        {
+          "kind": "terms",
+          "items": [
+            {
+              "id": "dated",
+              "term": "Dated",
+              "content": ["Said of a list whose range lies on one assembly and spans three years at most."]
+            },
+            {
+              "id": "crosswalk",
+              "term": "Crosswalk",
+              "content": ["A table of the gene IDs of one release with their answers at another."]
+            },
+            {
+              "id": "copy",
+              "term": "Copy",
+              "content": ["A name that a single-cell tool made unique with a suffix, such as TBCE-1."]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

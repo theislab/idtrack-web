@@ -1,0 +1,24 @@
+{
+  "about": "Written by scripts/fonts.ts: do not edit.",
+  "fonts": [
+    {
+      "family": "IDTrack Serif",
+      "package": "@fontsource-variable/source-serif-4",
+      "source": "70159c9eb53694e6203cf5947d9263ca28d4ba4af1db796d58867ef8288aa7ad",
+      "files": {
+        "idtrack-serif.woff2": "129da69b54bc5dd41ee205291281449bfdefeb214d334fd46cbbcdcd0d74c66e",
+        "idtrack-serif-italic.woff2": "910297384ddc426802a5df09de9ce3e1678f5247c857340ea19ca8742f15561b",
+        "LICENSE-idtrack-serif.txt": "0963ca61ef2d7c6a1744f4d35c57ef651442123d2c67e7541a5b62bbba075cf1"
+      }
+    },
+    {
+      "family": "Inter",
+      "package": "@fontsource-variable/inter",
+      "source": "d450d47f79977d7358de5ff1e049c47fc70bbfef9582a83b3cc3c9a965b51030",
+      "files": {
+        "inter-italic-ascii.woff2": "60399c8c024a7d809dc5962762a4bb1701f1cc4f3fe488a408eaab987268c68a",
+        "LICENSE-inter.txt": "70c62aafa4765084fca7fc42a9869a26a69af6a5a1782a77761231e5bbb4c70b"
+      }
+    }
+  ]
+}

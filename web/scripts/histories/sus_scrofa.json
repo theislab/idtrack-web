@@ -1,0 +1,104 @@
+{
+  "checked_on": "09d6124037ca8b84f68666980bf873302c7b0c44548c03d646c55e50c729d4fe",
+  "first": 0,
+  "histories": [
+    {
+      "identifier": "ENSSSCG00000013167",
+      "from_release": 56,
+      "form": "gene"
+    },
+    {
+      "identifier": "ENSSSCP00000015612",
+      "from_release": 56,
+      "form": "protein"
+    },
+    {
+      "identifier": "ENSSSCT00000012602",
+      "from_release": 56,
+      "form": "transcript"
+    },
+    {
+      "identifier": "100152699",
+      "from_release": 56,
+      "form": "ncbi"
+    },
+    {
+      "identifier": "NLRC4",
+      "from_release": 67,
+      "form": "symbol"
+    },
+    {
+      "identifier": "NM_214439",
+      "from_release": 106,
+      "form": "refseq"
+    },
+    {
+      "identifier": "ENSSSCG00000015178",
+      "from_release": 56,
+      "form": "gene"
+    },
+    {
+      "identifier": "REXO1",
+      "from_release": 66,
+      "form": "symbol"
+    },
+    {
+      "identifier": "P60662",
+      "from_release": 97,
+      "form": "uniprot"
+    },
+    {
+      "identifier": "FAM53C",
+      "from_release": 66,
+      "form": "symbol"
+    },
+    {
+      "identifier": "ENSSSCG00000028682",
+      "from_release": 67,
+      "form": "gene"
+    },
+    {
+      "identifier": "IGJ",
+      "from_release": 89,
+      "form": "synonym"
+    },
+    {
+      "identifier": "TNFRSF25",
+      "from_release": 67,
+      "form": "symbol"
+    },
+    {
+      "identifier": "ENSSSCT00000012936",
+      "from_release": 56,
+      "form": "transcript"
+    },
+    {
+      "identifier": "RBM12",
+      "from_release": 90,
+      "form": "symbol"
+    },
+    {
+      "identifier": "ENSSSCG00000003560",
+      "from_release": 56,
+      "form": "gene"
+    },
+    {
+      "identifier": "NM_001001268",
+      "from_release": 90,
+      "form": "refseq"
+    },
+    {
+      "identifier": "ENSSSCP00000027783",
+      "from_release": 67,
+      "form": "protein"
+    }
+  ],
+  "found": {
+    "rule": "The genes: every gene ID that holds a protein and a symbol of the organism's name authority at its first release, and that later passed to another gene ID, ended, or changed its symbol. The questions: each gene's ID, its symbol, its synonyms, its first transcript and protein, its reviewed UniProt accession, its RefSeq mRNA and its NCBI gene ID, read at that release, and where the ID ended also at its last. A question stands for the choice where its answer is one to three genes, or a gene ID that ended without one; where something happened on its way; where every warning of the answer is one of what its kind shows; and where its path can be drawn clearly: at most seven gene IDs, at most twice a turn within three releases of the one before, a parting no sooner than four releases after the path came to the ID, no turn at the last three releases, and ten releases or more from where it begins to where it ends. What happened is, of a path, the first that holds: retired, a name of several genes, split, an inferred link, a successor by its transcripts, merged, a new ID, renamed. The answer must also be what the last release says, so that one who knows the gene agrees with the picture: several genes only where Ensembl records that the gene split, or where a name was a synonym of each; a synonym is that of each of them still, and the symbol of none; every gene of an answer has a symbol of its own; a gene renamed has another name at the end than where it was read; an identifier that is still given to a gene is answered by it, and the gene had a symbol where it was read, which is a name of an answer still, so that no gene ID passed on to a neighbour looks like a gene renamed; and a gene ended without another only where no gene of the last release, on the reference sequence or off it, has or ever had one of its names or holds its transcript, its protein or its records. The choice: first those chosen by hand from what is left (web/scripts/histories/by_hand/), none of them by an inferred link; then one after another, the question whose kind of identifier and whose kind of event are the furthest from their shares (most turn, part or join; no more than three in a hundred rest on an inferred link, no more than five end without a gene), then the one to which most happened, of a gene with many names and in the years the chosen show least; none of a family of gene IDs, a gene answered with, or a course of events that was chosen before; no more than three of one series of names, the identifier's or its gene's; no more than 44 in a hundred of one look, so that no two neighbours in their order look alike; no name of a clone or of a series, or that is a word; and none of those left out by hand. A graph that gives fewer than ten has no file.",
+    "script": "scripts/make_histories.py",
+    "date": "2026-12-24",
+    "genes": 5245,
+    "questions": 44823,
+    "able": 17399
+  }
+}

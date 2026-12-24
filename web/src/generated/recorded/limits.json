@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {
+      "type": "application/json",
+      "text": "{\"batch_max\":1000,\"dating_max\":10000,\"join_max\":1000,\"join_readings_max\":3000,\"identifier_max_length\":256,\"body_max_bytes\":1048576,\"list_body_max_bytes\":548096,\"uri_max_bytes\":16384,\"response_max_bytes\":33554432,\"request_seconds\":20.0,\"queue_seconds\":15.0,\"search_seconds\":10.0,\"search_states\":200000,\"rate_per_minute\":120,\"rate_burst\":30,\"read_share\":10,\"network_share\":16,\"rate_search_seconds\":15.0,\"rate_search_burst_seconds\":120.0,\"queue_max\":64,\"head_seconds\":5.0,\"body_seconds\":30.0,\"answer_cache_bytes\":67108864,\"allowances_enforced\":true,\"allowance_fields\":[\"rate_per_minute\",\"rate_burst\",\"read_share\",\"network_share\",\"rate_search_seconds\",\"rate_search_burst_seconds\",\"rate_concurrent_searches\"],\"rate_concurrent_searches\":2,\"send_seconds\":30.0,\"send_min_bytes_per_second\":65536,\"sending_max_bytes\":268435456}",
+      "from": "the bounds of a server with the default settings"
+    }
+  ]
+}

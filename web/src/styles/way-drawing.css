@@ -1,0 +1,292 @@
+/* The drawings of the six ways (components/ways/WayDrawing.tsx): the marks of the figures' one grammar (life.css) at the
+   size of a sign. A drawing fills its box, and every place along it is a share of its width. */
+
+.way-drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+}
+
+/* A wash of the same share is fainter on a dark ground. */
+@media screen {
+  :root[data-theme="dark"] .way-drawing {
+    --wd-shade: 1.4;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .way-drawing {
+    --wd-shade: 1.4;
+  }
+}
+
+.way-drawing__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* The bands of the names, as under the words of a life; a bar of a list is one of many, so its green is stronger. */
+.wd-band,
+.wd-first {
+  fill: var(--ink-1);
+  fill-opacity: calc(0.08 * var(--wd-shade, 1));
+}
+
+.wd-band-asked {
+  fill: var(--hue-external);
+  fill-opacity: calc(0.22 * var(--wd-shade, 1));
+}
+
+.wd-bar {
+  fill: var(--ink-1);
+  fill-opacity: calc(0.1 * var(--wd-shade, 1));
+}
+
+.wd-bar-used {
+  fill: var(--hue-external);
+  fill-opacity: calc(0.29 * var(--wd-shade, 1));
+}
+
+.wd-window {
+  fill: var(--hue-history);
+  fill-opacity: calc(0.12 * var(--wd-shade, 1));
+}
+
+:is(.wd-band, .wd-band-asked, .wd-bar, .wd-bar-used, .wd-window, .wd-line) {
+  shape-rendering: crispedges;
+}
+
+/* The lines, in the drawings' three weights. */
+.wd-edge {
+  stroke: var(--ink-3);
+}
+
+.wd-edge-asked {
+  stroke: var(--hue-external);
+}
+
+.wd-post,
+.wd-post-idle {
+  stroke: var(--ink-1);
+}
+
+/* Under a knob that nothing was chosen with. */
+.wd-post-idle {
+  stroke-dasharray: 3.5 3;
+}
+
+.wd-gene {
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-2);
+}
+
+.wd-path {
+  stroke: var(--hue-history);
+  stroke-width: var(--thread-3);
+}
+
+/* The same where the transcripts lead on, as in a life. */
+.wd-path-by {
+  stroke: var(--hue-history);
+  stroke-width: var(--thread-3);
+  stroke-dasharray: 6 4;
+}
+
+/* From where a release was asked back to the last that lists the ID. */
+.wd-back {
+  stroke: var(--ink-3);
+  stroke-dasharray: 2 3;
+}
+
+.wd-on {
+  stroke: var(--hue-history);
+  stroke-width: var(--thread-2);
+}
+
+.wd-on-thin {
+  stroke: var(--hue-history);
+}
+
+.wd-tick {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.wd-wrong,
+.wd-cross {
+  fill: none;
+  stroke: var(--state-danger);
+  stroke-width: var(--thread-2);
+}
+
+.wd-wrong {
+  stroke-dasharray: 4 3;
+}
+
+.wd-sign,
+.way-drawing__svg > svg {
+  overflow: visible;
+}
+
+/* The points. */
+.wd-read {
+  fill: var(--way-ground, var(--paper));
+  stroke: var(--hue-history);
+  stroke-width: var(--thread-2);
+}
+
+.wd-answer {
+  fill: var(--hue-history);
+}
+
+.wd-event {
+  fill: var(--hue-event);
+}
+
+.wd-event--later {
+  fill: var(--thread-context);
+}
+
+.wd-count {
+  fill: var(--ink-1);
+}
+
+.wd-ground {
+  fill: var(--way-ground, var(--paper));
+}
+
+/* The layers of an organism: their sheet is stretched to the box, and their lines are not. */
+.wd-layers,
+.wd-outer {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+
+.wd-layers {
+  stroke: var(--thread-context);
+  stroke-width: var(--thread-1);
+  stroke-opacity: 0.55;
+}
+
+.wd-outer {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+/* The words: a gene's names in the sans, what a list or a table holds in the mono. */
+.way-drawing text {
+  fill: var(--ink-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+.way-drawing .wd-id {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+}
+
+.way-drawing .wd-id--used {
+  fill: color-mix(in srgb, var(--ink-asked) 55%, var(--ink-1));
+}
+
+.way-drawing .wd-id--now {
+  fill: var(--ink-1);
+  font-weight: var(--weight-strong);
+}
+
+.way-drawing .wd-id--asked {
+  fill: var(--ink-asked);
+  font-weight: var(--weight-strong);
+}
+
+.way-drawing .wd-name {
+  font-size: var(--text-lg);
+}
+
+.way-drawing[data-rich] .wd-name {
+  font-size: var(--text-2xl);
+}
+
+.way-drawing[data-rich] .wd-word {
+  font-size: var(--text-lg);
+}
+
+.way-drawing :is(.wd-name--asked, .wd-word--asked) {
+  fill: var(--ink-asked);
+}
+
+.way-drawing :is(.wd-name--now, .wd-word--now) {
+  fill: var(--ink-1);
+}
+
+.way-drawing :is(.wd-name--now, .wd-word--asked) {
+  font-weight: var(--weight-strong);
+}
+
+.way-drawing .wd-years {
+  fill: var(--ink-1);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+}
+
+.way-drawing[data-rich] .wd-years {
+  font-size: var(--text-xl);
+}
+
+/* The pairs of the key: beside them the names of the earlier list; without words they take that room too. */
+.wd-pairs {
+  --names: calc(var(--space-7) + var(--space-1));
+
+  width: calc(100% - var(--names));
+  margin-inline-start: var(--names);
+}
+
+.way-drawing[data-words="none"] :is(text, .wd-ground) {
+  display: none;
+}
+
+.way-drawing[data-words="none"] .wd-pairs {
+  width: 100%;
+  margin-inline-start: 0;
+}
+
+/* A gene ID stands behind its name on the same band, which has half the width. */
+@container (width < 400px) {
+  .wd-id--gene {
+    display: none;
+  }
+}
+
+/* An ID stands over its own line, which has two fifths of the width. */
+@container (width < 280px) {
+  .way-drawing .wd-id--asked {
+    display: none;
+  }
+}
+
+@container (width < 160px) {
+  /* At half the height every second name of the list stands, twice as high: thinner bars would run into one there. */
+  .wd-row-between {
+    display: none;
+  }
+
+  .way-drawing:not([data-rich]) :is(.wd-bar, .wd-bar-used) {
+    height: 9.375%;
+  }
+
+  .wd-on-thin {
+    transform: translateY(0.75px);
+  }
+
+  .way-drawing__svg :is(text, .wd-ground) {
+    display: none;
+  }
+
+  .wd-pairs {
+    width: 100%;
+    margin-inline-start: 0;
+  }
+}

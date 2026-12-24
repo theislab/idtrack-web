@@ -1,0 +1,484 @@
+/* Print (DESIGN.md, "Print"): any page as dark ink on white, whatever the theme (the dark theme's tokens hold on the
+   screen only: tokens.css), inside set margins, without what only a screen can use: the masthead, the footer, the tabs,
+   the forms, the buttons. Two lines over the page say what it is and where it was (PrintHead.tsx). A figure is drawn
+   for the sheet's width and its Key stands open (lib/printing.ts). An answer fits one A4 sheet. */
+
+/* Of a figure drawn for an upright sheet and for one held across, the paper's (lib/printing.ts). */
+.sheet-across {
+  display: none;
+}
+
+@media print {
+  @page {
+    margin: 16mm 14mm;
+  }
+
+  /* The page is as wide as its figures are drawn, in the middle of a wider paper: 182 mm, an upright A4 sheet
+     (lib/printing.ts, SHEET). */
+  #root {
+    max-width: 688px;
+    margin: 0 auto;
+  }
+
+  :root {
+    color-scheme: light;
+
+    --paper: #ffffff;
+    --surface: #ffffff;
+    --axis-3: 200px;
+
+    /* The title of every sheet has one size, 18 points. */
+    --heading-title: 24px;
+  }
+
+  body,
+  #root {
+    display: block;
+    min-height: 0;
+    padding-bottom: 0;
+    background: #ffffff;
+    color: #000000;
+  }
+
+  /* The sheet is taken at once: what arrives on the screen has arrived. */
+  *,
+  *::before,
+  *::after {
+    animation-delay: 0s !important;
+    animation-duration: 0s !important;
+    transition: none !important;
+  }
+
+  .mast,
+  .foot,
+  .skip,
+  .ways-head--over,
+  .way-keys,
+  .consent,
+  .segmented,
+  .plate__key,
+  .plate__controls,
+  .fold__toggle,
+  .expandable:not(.expandable--open),
+  .button,
+  .menu__trigger,
+  .copy-mark,
+  .info,
+  .surface-root,
+  form,
+  .answer__ways,
+  .asked .button,
+  .recent,
+  .palette,
+  .reload-notice {
+    display: none !important;
+  }
+
+  /* Without its keys a page is named by its title. */
+  .ways-head--title {
+    display: block;
+    margin: 0 0 var(--space-5);
+    border: 0;
+  }
+
+  .ways-title {
+    padding: 0;
+    border: 0;
+  }
+
+  main,
+  main > .page {
+    min-height: 0;
+    max-width: none;
+    padding: 0;
+  }
+
+  /* The parts of a page follow one another as plain blocks: a browser that moves a figure of a grid to the next sheet
+     may lose it. */
+  main > .page {
+    display: block;
+  }
+
+  p,
+  li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  h1,
+  h2,
+  h3,
+  .part-head,
+  .answer-section__head {
+    break-after: avoid;
+  }
+
+  figure,
+  tr,
+  .notice {
+    break-inside: avoid;
+  }
+
+  /* The drawing of many genes, a row each, goes on over the sheets the same way. */
+  .page--answer .plate:has(.answer-end--row),
+  .page--answer .plate:has(.answer-end--row) .life {
+    break-inside: auto;
+  }
+
+  /* A figure of rows begins where it stands and goes on over the sheets, parted between two rows. */
+  figure:has(.rrows, .life-rows, .list-table, .bridge__knots) {
+    break-inside: auto;
+  }
+
+  .rrow,
+  .life-row,
+  .list-row,
+  .bridge-knot {
+    break-inside: avoid;
+  }
+
+  .rule__head,
+  .rrows__head,
+  .plate__sign:first-child {
+    break-after: avoid;
+  }
+
+  /* No finger points at paper: a row is as high as its words and its line. */
+  .rrows.rrows--stacked .rrow {
+    min-height: 0;
+    padding-bottom: var(--space-3);
+  }
+
+  .rrows.rrows--stacked .rrow__words {
+    padding-top: 0;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  /* A drawing or a table wider than the sheet is made as wide as the sheet, never cut at its edge. */
+  .plate svg {
+    max-width: 100%;
+  }
+
+  /* The home on a sheet: the title, its sentence, the disc and what its marks count, one under the other. */
+  .hero,
+  .hero__sheet,
+  .rings {
+    display: block;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .hero__title,
+  .hero__lede {
+    margin-bottom: var(--space-4);
+  }
+
+  .hero__more {
+    display: none;
+  }
+
+  /* The disc takes what the words leave of the sheet's height, and is never parted. */
+  .rings__disc {
+    width: min(600px, 100vh - 400px);
+    margin: var(--space-7) auto var(--space-5);
+    break-inside: avoid;
+  }
+
+  .rings__caption {
+    margin: 0;
+  }
+
+  /* A browser prints a canvas as what was drawn on it, which begins by wiping its whole place: the path's would wipe the
+     disc under it. As a group of its own, which less than full ink makes of it, it wipes nothing but itself. */
+  .rings__path,
+  .rings__pen {
+    opacity: 0.999;
+  }
+
+  .rings__play {
+    display: none;
+  }
+
+  .rings__lines {
+    justify-content: center;
+  }
+
+  /* And its second plate on the next, at the release the reader left it at: the names and what is read in the gutter, the
+     drawings at the right, no row parted. The parts under it are for a hand. */
+  #years {
+    content-visibility: visible;
+  }
+
+  .years {
+    --years-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr);
+
+    break-before: page;
+    width: auto;
+    padding: 0;
+  }
+
+  .years__head .lede,
+  .years__line,
+  .years .dial__aside-words,
+  .years-room,
+  .yours-room {
+    display: none;
+  }
+
+  .years__dial {
+    position: relative;
+    top: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .years__dial::after {
+    inset-inline: 0;
+  }
+
+  .years__post {
+    inset: 0 auto 0 var(--axis-3);
+    width: calc(100% - var(--axis-3));
+  }
+
+  .years__row {
+    grid-template-rows: auto 1fr;
+    break-inside: avoid;
+  }
+
+  .years__way {
+    grid-area: 1 / 1;
+    padding-block: var(--space-2) 0;
+  }
+
+  .years__reading {
+    grid-area: 2 / 1;
+    display: grid;
+    gap: 0;
+    padding-block: 0 var(--space-2);
+  }
+
+  .years__drawing {
+    grid-area: 1 / 2 / 3 / 3;
+    padding-block: var(--space-1);
+  }
+
+  .table-wrap {
+    overflow: visible;
+  }
+
+  .table-frame__cue {
+    display: none;
+  }
+
+  .table .mono {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  a[href] {
+    color: inherit;
+  }
+
+  /* No press unfolds anything on paper, and no focus needs its room. */
+  .fold__frame,
+  .fold__clip {
+    display: block;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  /* The Key under its figure, in two columns of the sheet, whole on one: columns that a sheet's end cuts go on beside
+     the page, and the browser then shrinks all of it. */
+  .plate__legend {
+    break-inside: avoid;
+  }
+
+  .plate__legend.plate__legend .fig-legend.fig-legend {
+    display: block;
+    max-width: none;
+    columns: 2;
+    column-gap: var(--grid-gap);
+  }
+
+  .plate__legend .fig-legend.fig-legend li {
+    display: flex;
+    break-inside: avoid;
+    padding-bottom: var(--space-1);
+  }
+
+  /* An answer on one sheet: a sheet's type and spaces, the plate with the IDs at the ends of its lines, its reasons
+     under it. Left to the page: the gene in the other databases, each a conversion of its own; and what stands
+     closed. */
+  .page.page--answer {
+    padding-top: 0;
+
+    --text-2xs: 9px;
+    --text-sm: 10.5px;
+    --text-md: 11px;
+    --text-lg: 12px;
+    --text-xl: 14px;
+    --text-2xl: 15px;
+    --heading-section: 15px;
+    --heading-panel: 11.5px;
+    --leading-text: 1.35;
+    --leading-caption: 1.35;
+    --space-1: 2px;
+    --space-2: 3px;
+    --space-3: 5px;
+    --space-4: 8px;
+    --space-5: 10px;
+    --space-6: 12px;
+    --space-7: 18px;
+    --rhythm-first: 10px;
+    --rhythm-block: 12px;
+
+    font-size: var(--text-md);
+  }
+
+  .page--answer .asked {
+    min-height: 0;
+  }
+
+  /* No grid, in which a browser parts a title from what it is the title of. */
+  .page--answer .answer-section {
+    display: block;
+    padding-top: var(--space-4);
+  }
+
+  .page--answer .answer-section__head {
+    margin-bottom: var(--space-3);
+  }
+
+  /* How it was read stands beside its path, and the two citations beside one another; a table has the sheet's width. */
+  .page--answer :is(.answer-section__body:has(> .why__part), .cite) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-5) var(--grid-gap);
+  }
+
+  .page--answer :is(.why__part:has(.table, .weighed, .votes), .evidence-check) {
+    grid-column: 1 / -1;
+  }
+
+  .page--answer .cite__text {
+    font-size: var(--text-md);
+  }
+
+  .page--answer .signature__body {
+    padding-block: var(--space-3) 0;
+  }
+
+  .page--answer :is(.why__part, .cite > section) {
+    align-content: start;
+    break-inside: avoid;
+  }
+
+  .page--answer .plate__legend.plate__legend .fig-legend.fig-legend {
+    columns: 3;
+  }
+
+  .page--answer .table :is(th, td) {
+    padding: var(--space-1) var(--space-3) var(--space-1) 0;
+  }
+
+  .page--answer :is(.answer__rests, .weighed, .why__part > p, .evidence-check, blockquote) {
+    max-width: none;
+  }
+
+  /* The words and the genes of a table share the sheet's width. */
+  .page--answer .table .cell-wrap {
+    min-width: 0;
+  }
+
+  /* A sheet made before the check has answered says nothing of it. */
+  .evidence-check--waiting,
+  .page--answer .why__checks,
+  .page--answer .answer-section:has(> .answer-section__head > #databases) {
+    display: none;
+  }
+
+  .print-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    margin-bottom: var(--space-5);
+    padding-bottom: var(--space-2);
+    border-bottom: 1px solid var(--line-strong);
+    font-size: var(--text-2xs);
+    color: var(--ink-2);
+  }
+
+  .print-head__day {
+    margin-left: auto;
+  }
+
+  .print-head__address {
+    flex-basis: 100%;
+    color: var(--ink-3);
+    overflow-wrap: anywhere;
+  }
+}
+
+/* A sheet held across: a time axis is wide, and the words stand beside the picture rather than over it. */
+@media print and (orientation: landscape) {
+  .sheet-upright {
+    display: none;
+  }
+
+  .sheet-across {
+    display: block;
+  }
+
+  /* 251.4 mm, US Letter. */
+  #root {
+    max-width: 950px;
+  }
+
+  /* What stands over a drawing leaves it the sheet's height. */
+  :root {
+    --rhythm-first: var(--space-5);
+  }
+
+  .lede.lede {
+    max-width: none;
+  }
+
+  /* The home as on the screen: the title at the head of the left column and what the marks count at its foot, the disc
+     at the right as high as the sheet. */
+  .hero__sheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: 1fr auto;
+    column-gap: var(--grid-gap);
+  }
+
+  .hero__words {
+    display: block;
+    grid-area: 1 / 1;
+  }
+
+  .rings {
+    display: contents;
+  }
+
+  .rings__disc {
+    grid-area: 1 / 2 / 3 / 3;
+    width: calc(100vh - 136px);
+    margin: var(--space-5) 0 0;
+  }
+
+  .rings__caption {
+    grid-area: 2 / 1;
+    place-self: end start;
+    text-align: left;
+  }
+
+  .rings__lines {
+    display: block;
+  }
+}

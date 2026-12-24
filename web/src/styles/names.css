@@ -1,0 +1,60 @@
+/* Names (pages/NamesPage.tsx): the field, the picture of the genes a name has named, and its databases gene by gene. */
+
+.names-answer,
+.names-example {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  margin-top: var(--rhythm-first);
+}
+
+.names-example__title {
+  margin: 0 0 var(--space-5);
+  min-height: 2lh;
+  max-width: var(--measure);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-text);
+  text-wrap: pretty;
+}
+
+.names-none,
+.names-spelled {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.names-gene {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: 1.5;
+}
+
+.names-gene__now {
+  color: var(--ink-2);
+}
+
+/* The rows by database follow the lives on their rule, their heading in the gutter beside the assemblies' lines. */
+.names-databases {
+  padding-top: var(--space-7);
+}
+
+.names-databases__head {
+  width: fit-content;
+  margin-bottom: var(--space-3);
+  background: var(--paper);
+}
+
+.names-more {
+  width: fit-content;
+  margin: var(--space-5) 0 0;
+  background: var(--paper);
+  font-size: var(--text-sm);
+}

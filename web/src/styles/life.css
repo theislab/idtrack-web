@@ -1,0 +1,549 @@
+/* The life line (DESIGN.md, "The life line"; components/life/): the one drawing of a gene. The strokes, sizes and
+   weights of its marks are written with the marks (lib/life/marks.ts), which a saved picture shares; here are their
+   inks, by tone, and what the page adds: the links of the lanes, what can be pointed at, the drawing along time. */
+
+.life,
+.life__box {
+  position: relative;
+  min-width: 0;
+}
+
+.life__svg {
+  display: block;
+  overflow: visible;
+}
+
+/* On paper, what stands on one sheet of an opened drawing. */
+.life__strip {
+  position: relative;
+  break-inside: avoid;
+}
+
+.life__strip > svg {
+  display: block;
+  overflow: hidden;
+}
+
+/* Until the frame is measured the drawing keeps the height of one gene. */
+.life__waiting {
+  min-height: 120px;
+}
+
+.life-mark {
+  font-family: var(--font-sans);
+  pointer-events: none;
+}
+
+.life-mono {
+  font-family: var(--font-mono);
+}
+
+.life-serif {
+  font-family: var(--font-display);
+}
+
+.life-fill--none {
+  fill: none;
+}
+
+.life-fill--ink {
+  fill: var(--ink-1);
+}
+
+.life-fill--quiet {
+  fill: var(--ink-3);
+}
+
+.life-fill--history {
+  fill: var(--hue-history);
+}
+
+.life-fill--event {
+  fill: var(--hue-event);
+}
+
+.life-fill--asked {
+  fill: var(--hue-external);
+}
+
+.life-fill--asked-text {
+  fill: var(--ink-asked);
+}
+
+.life-fill--assembly {
+  fill: var(--hue-handoff);
+}
+
+.life-fill--paper {
+  fill: var(--fig-ground, var(--paper));
+}
+
+.life-fill--tie {
+  fill: var(--state-warn);
+}
+
+.life-fill--gene {
+  fill: var(--thread-context);
+}
+
+.life-fill--apart {
+  fill: var(--state-danger);
+}
+
+/* The bands of the names: the ink and the green of the identifier asked, strong enough for a printer and a projector and
+   thin enough that the words on them keep their contrast (tests/palette.test.ts holds both). */
+.life-fill--band {
+  fill: var(--ink-1);
+  fill-opacity: 0.08;
+}
+
+.life-fill--wash {
+  fill: var(--hue-external);
+  fill-opacity: 0.22;
+}
+
+/* The same inks in a strip: a small area needs more of them to be seen, on a band too. */
+.life-fill--trace {
+  fill: var(--ink-1);
+  fill-opacity: 0.45;
+}
+
+.life-fill--strip {
+  fill: var(--hue-external);
+  fill-opacity: 0.65;
+}
+
+/* A name of a list, over the releases that have it: a row of many, so its green is stronger than a band's under words. */
+.life-fill--lane {
+  fill: var(--hue-external);
+  fill-opacity: 0.19;
+}
+
+:root[data-theme="dark"] {
+  .life-fill--band {
+    fill-opacity: 0.115;
+  }
+
+  .life-fill--wash {
+    fill-opacity: 0.29;
+  }
+
+  .life-fill--lane {
+    fill-opacity: 0.34;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    .life-fill--band {
+      fill-opacity: 0.115;
+    }
+
+    .life-fill--wash {
+      fill-opacity: 0.29;
+    }
+
+    .life-fill--lane {
+      fill-opacity: 0.34;
+    }
+  }
+}
+
+/* The span of releases asked for, through the plate. */
+.life-fill--range {
+  fill: var(--hue-history);
+  fill-opacity: 0.1;
+}
+
+.life-stroke--ink {
+  stroke: var(--ink-1);
+}
+
+.life-stroke--quiet {
+  stroke: var(--ink-3);
+}
+
+.life-stroke--gene {
+  stroke: var(--thread-context);
+}
+
+.life-stroke--history {
+  stroke: var(--hue-history);
+}
+
+.life-stroke--apart {
+  stroke: var(--state-danger);
+}
+
+.life-stroke--asked {
+  stroke: var(--hue-external);
+}
+
+.life-stroke--assembly {
+  stroke: var(--hue-handoff);
+}
+
+.life-stroke--event {
+  stroke: var(--hue-event);
+}
+
+.life-stroke--paper {
+  stroke: var(--fig-ground, var(--paper));
+}
+
+/* A lane's gene ID: the drawing's only links. Their box is 24 px high, and 44 px under a finger where the ID stands in
+   the gutter alone; under a line it reaches down, off the line's own marks. Its size is the drawing's, in px as the
+   drawing's own texts are. */
+.life__gene {
+  position: absolute;
+  font-size: var(--text-sm);
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.life__gene a {
+  display: block;
+  padding: calc((24px - 1em) / 2) 0;
+}
+
+.life__gene strong {
+  font-weight: var(--weight-strong);
+}
+
+.life__gene--asked a {
+  font-weight: var(--weight-strong);
+  color: var(--ink-asked);
+}
+
+@media (pointer: coarse) {
+  .life__gene a {
+    padding: calc((var(--finger) - 1em) / 2) 0;
+  }
+
+  .life__gene--under a {
+    margin-bottom: calc(24px - 1em - var(--finger) / 2);
+    padding: calc((24px - 1em) / 2) 0 calc(var(--finger) - 24px - (24px - 1em) / 2);
+  }
+
+  .life__gene--close a {
+    margin-bottom: 0;
+    padding: calc((24px - 1em) / 2) 0;
+  }
+}
+
+/* What can be pointed at; a hand where a press gives something. */
+.life__hit {
+  outline: none;
+  cursor: default;
+}
+
+.life__hit--presses {
+  cursor: pointer;
+}
+
+/* What can be pressed darkens under the pointer, and an event's mark grows: the look says it before the press. */
+.life__lit--presses .life-stroke--gene,
+.life__lit--presses .life-stroke--quiet {
+  stroke: var(--ink-1);
+}
+
+.life__lit--presses .life-fill--quiet {
+  fill: var(--ink-1);
+}
+
+.life__svg .life__lit--presses .life-fill--band {
+  fill-opacity: 0.18;
+}
+
+.life__svg .life__lit--presses .life-fill--wash {
+  fill-opacity: 0.38;
+}
+
+.life__lit--presses circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(1.35);
+}
+
+.life__area {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.life__hit-line {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 16px;
+  pointer-events: stroke;
+}
+
+@media (pointer: coarse) {
+  .life__hit-line {
+    stroke-width: 28px;
+  }
+}
+
+/* What is pointed at stands over the rest, which recedes. */
+.life__svg > .life-mark,
+.life__svg > g > .life-mark {
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.life__svg[data-lit] > .life-mark,
+.life__svg[data-lit] > g:not(.life__lit) > .life-mark {
+  opacity: 0.35;
+}
+
+/* Pointing at a line of the Key lights its marks. */
+.plate[data-lit-glyph] :is(.life, .list-plate) [data-entry] {
+  opacity: 0.2;
+}
+
+.plate[data-lit-glyph="gene"] .life [data-entry~="gene"],
+.plate[data-lit-glyph="path"] .life [data-entry~="path"],
+.plate[data-lit-glyph="link"] .life [data-entry~="link"],
+.plate[data-lit-glyph="asked"] .life [data-entry~="asked"],
+.plate[data-lit-glyph="name"] .life [data-entry~="name"],
+.plate[data-lit-glyph="asked-strip"] .life [data-entry~="asked-strip"],
+.plate[data-lit-glyph="asked-line"] .life [data-entry~="asked-line"],
+.plate[data-lit-glyph="asked-id"] .life [data-entry~="asked-id"],
+.plate[data-lit-glyph="name-second"] .life [data-entry~="name-second"],
+.plate[data-lit-glyph="name-strip"] .life [data-entry~="name-strip"],
+.plate[data-lit-glyph="name-line"] .life [data-entry~="name-line"],
+.plate[data-lit-glyph="renamed"] .life [data-entry~="renamed"],
+.plate[data-lit-glyph="more"] .life [data-entry~="more"],
+.plate[data-lit-glyph="event"] .life [data-entry~="event"],
+.plate[data-lit-glyph="aside"] .life [data-entry~="aside"],
+.plate[data-lit-glyph="none"] .life [data-entry~="none"],
+.plate[data-lit-glyph="version"] .life [data-entry~="version"],
+.plate[data-lit-glyph="assembly"] .life [data-entry~="assembly"],
+.plate[data-lit-glyph="met"] .life [data-entry~="met"],
+.plate[data-lit-glyph="followed"] .life [data-entry~="followed"],
+.plate[data-lit-glyph="changed"] .life [data-entry~="changed"],
+.plate[data-lit-glyph="held"] .life [data-entry~="held"],
+.plate[data-lit-glyph="apart"] .life [data-entry~="apart"],
+.plate[data-lit-glyph="unsure"] .life [data-entry~="unsure"],
+.plate[data-lit-glyph="fits"] .life [data-entry~="fits"],
+.plate[data-lit-glyph="found"] .list-plate [data-entry~="found"],
+.plate[data-lit-glyph="since"] .list-plate [data-entry~="since"],
+.plate[data-lit-glyph="outline"] .list-plate [data-entry~="outline"],
+.plate[data-lit-glyph="sum"] .list-plate [data-entry~="sum"],
+.plate[data-lit-glyph="read"] .list-plate [data-entry~="read"],
+.plate[data-lit-glyph="bracket"] .list-plate [data-entry~="bracket"],
+.plate[data-lit-glyph="assembly"] .list-plate [data-entry~="assembly"],
+.plate[data-lit-glyph="ring"] .life [data-entry~="ring"],
+.plate[data-lit-glyph="new"] .life [data-entry~="new"],
+.plate[data-lit-glyph="retired"] .life [data-entry~="retired"],
+.plate[data-lit-glyph="split"] .life [data-entry~="split"],
+.plate[data-lit-glyph="through"] .life [data-entry~="through"] {
+  opacity: 1;
+}
+
+/* What IDTrack followed is drawn once, along time, from the release read. */
+.life__time {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: life-time var(--dur-draw) var(--ease-in-out) both;
+}
+
+.life__time--back {
+  transform-origin: right;
+}
+
+/* What a press adds is drawn in a third of that. */
+.life__time--added {
+  animation-duration: calc(var(--dur-draw) / 3);
+}
+
+/* The steps by which a drawing was opened, in one line over it, in the room that stands there already. */
+.life-steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+/* Under the words that name one drawing among several. */
+p + .life-steps {
+  margin-top: var(--space-2);
+}
+
+.life-steps__list {
+  display: contents;
+  list-style: none;
+}
+
+.life-steps__step {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+.life-steps__step--all {
+  color: var(--ink-2);
+}
+
+/* What is asked is there at once most of the time: only a wait is said. */
+.life-steps__asking {
+  animation: life-steps-asking var(--dur-2) 0.6s backwards;
+}
+
+@keyframes life-steps-asking {
+  from {
+    opacity: 0;
+  }
+}
+
+.close-glyph {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: var(--thread-2);
+}
+
+@media (hover: hover) {
+  .life-steps__step:hover .close-glyph {
+    stroke: var(--ink-1);
+  }
+}
+
+@keyframes life-time {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* A list of lives (LifeRows.tsx): each row's words over its life; a row's words are its
+   link, 44 px high at least. */
+.life-rows {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.life-row {
+  min-width: 0;
+}
+
+.life-row + .life-row {
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.life-row__link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-height: var(--finger);
+  padding: var(--space-2) 0;
+  color: var(--ink-1);
+  text-decoration: none;
+}
+
+.life-row__name {
+  font-weight: var(--weight-strong);
+}
+
+.life-row__text {
+  text-decoration: underline solid var(--ink-3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .life-row__link:hover .life-row__text {
+    text-decoration-color: var(--ink-1);
+  }
+}
+
+/* A forced palette: every line in the page's ink, what is followed in the highlight, and nothing by a tint alone. */
+@media (forced-colors: active) {
+  .life-stroke--history {
+    stroke: Highlight;
+  }
+
+  .life-fill--history {
+    fill: Highlight;
+  }
+
+  .life-stroke--gene,
+  .life-stroke--quiet,
+  .life-stroke--asked,
+  .life-stroke--assembly {
+    stroke: GrayText;
+  }
+
+  .life-stroke--ink,
+  .life-stroke--event,
+  .life-stroke--apart {
+    stroke: CanvasText;
+  }
+
+  .life-stroke--paper {
+    stroke: Canvas;
+  }
+
+  .life-fill--gene {
+    fill: GrayText;
+  }
+
+  .life-fill--ink,
+  .life-fill--quiet,
+  .life-fill--event,
+  .life-fill--asked,
+  .life-fill--asked-text,
+  .life-fill--assembly,
+  .life-fill--tie,
+  .life-fill--apart {
+    fill: CanvasText;
+  }
+
+  .life-fill--paper {
+    fill: Canvas;
+  }
+
+  .life-fill--band,
+  .life-fill--trace,
+  .life-fill--lane,
+  .life-fill--wash,
+  .life-fill--strip {
+    fill: none;
+    stroke: GrayText;
+    stroke-width: 1px;
+  }
+
+  .life-fill--lane,
+  .life-fill--wash,
+  .life-fill--strip {
+    stroke: CanvasText;
+  }
+}
+
+/* On paper: the whole drawing on one page, its tints printed. */
+@media print {
+  .life {
+    break-inside: avoid;
+    print-color-adjust: exact;
+  }
+
+  .life__time {
+    animation: none;
+  }
+}

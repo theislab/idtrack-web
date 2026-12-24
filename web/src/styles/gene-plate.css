@@ -1,0 +1,78 @@
+/* A gene's plate (components/gene/; DESIGN.md, "A gene's page"): the words of its groups of rows, in the gutter or, on a
+   phone, over their rows, and its tables. The marks themselves are the life line's (life.css). */
+
+@import "./media.css";
+
+/* On paper a gene's plate begins where it stands and goes on over the sheets it needs, each group whole on one. */
+@media print {
+  .gene-plate .plate,
+  .life.gene-rows {
+    break-inside: auto;
+  }
+
+  .gene-group {
+    break-inside: avoid;
+  }
+}
+
+.gene-group {
+  position: relative;
+}
+
+.gene-group__head {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  justify-items: start;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--ink-3);
+}
+
+/* A heading to a screen reader, and to the eye a word of the drawing's gutter. */
+.gene-group__title {
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+.gene-group__count {
+  font-size: var(--text-sm);
+  line-height: 16px;
+}
+
+/* Over its rows: the title at the left, the press that opens the rest at the right. */
+.gene-group--under .gene-group__head {
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--finger);
+}
+
+.gene-group--under .gene-group__fold {
+  min-height: var(--finger);
+  margin-left: auto;
+}
+
+.gene-plate {
+  position: relative;
+}
+
+.gene-tables {
+  display: grid;
+  gap: var(--space-7);
+  min-width: 0;
+}
+
+.gene-tables__part {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.gene-tables__part > p {
+  margin: 0;
+  color: var(--ink-2);
+}

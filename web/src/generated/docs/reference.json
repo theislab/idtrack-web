@@ -1,0 +1,1316 @@
+{
+  "page": "api-reference",
+  "path": "/docs/api/reference",
+  "title": "API reference",
+  "lede": [
+    "Every endpoint, in four groups, with a request of each. An endpoint has a page of its own, where you fill in its request, send it and read the answer. ",
+    { "kind": "link", "to": "/docs/api/fields", "content": ["Every field"] },
+    " is all of it on one page, for your browser’s search."
+  ],
+  "sections": [
+    {
+      "id": "conversion",
+      "title": "Conversion",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "What an identifier, or a list of them, is at the release you name. Ensembl retired ENSG00000117289 after release 75 and names no successor. The answer is TXNIP’s ID of today, which has three of its five transcripts, and a note says so."
+          ]
+        },
+        {
+          "kind": "request",
+          "request": {
+            "operation": "convert",
+            "method": "GET",
+            "path": "/api/v1/organisms/{organism}/convert",
+            "values": { "organism": "homo_sapiens", "identifier": "ENSG00000117289", "to_database": "HGNC Symbol" },
+            "body": null
+          },
+          "shown": {
+            "kind": "json",
+            "text": "{\n  \"candidates\": [{ \"gene\": \"ENSG00000265972.8\", \"target\": \"TXNIP\", … }],\n  \"status\": \"converted\",\n  \"notes\": [\n    {\n      \"text\": \"Ensembl's gene record of ENSG00000117289.7 is silent; at 116 ENSG00000265972.8 (TXNIP) holds 3 of its 5 transcripts of release 75 (ENST00000425134, ENST00000486597 and ENST00000488537).\",\n      …\n    },\n    …\n  ],\n  \"decided_by\": \"content\",\n  …\n}"
+          }
+        },
+        {
+          "kind": "table",
+          "head": ["Endpoint", "What it answers"],
+          "rows": [
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/convert",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/convert" }]
+                  }
+                ],
+                ["Convert one identifier: every candidate, the best marked, what decided it, optionally its path"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/convert-each-database",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/convert/each-database" }]
+                  }
+                ],
+                ["Convert one identifier into every database: an answer for each the target release can end in"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/verify-evidence",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/convert/evidence-check" }]
+                  }
+                ],
+                ["Convert one identifier and check its evidence again: every row found again, the answer decided again"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/convert-batch",
+                    "content": [{ "kind": "code", "text": "POST /organisms/{organism}/convert/batch" }]
+                  }
+                ],
+                ["Convert a list: one answer per identifier in the order given, each with its own status"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/convert-genes",
+                    "content": [{ "kind": "code", "text": "POST /organisms/{organism}/convert/genes" }]
+                  }
+                ],
+                ["The IDs of a list of genes in several databases at once"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/dating",
+                    "content": [{ "kind": "code", "text": "POST /organisms/{organism}/dating" }]
+                  }
+                ],
+                ["When a list of identifiers was written: the range of releases it fits, or that it cannot tell"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/join",
+                    "content": [{ "kind": "code", "text": "POST /organisms/{organism}/join" }]
+                  }
+                ],
+                ["Join two lists through identifier history, beside every exact join, with IDTrack’s report"]
+              ]
+            }
+          ],
+          "addresses": true
+        }
+      ]
+    },
+    {
+      "id": "names",
+      "title": "Names",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "Which genes a name has named, and when. NAA38 named one gene until release 75, and has named another since 76."
+          ]
+        },
+        {
+          "kind": "request",
+          "request": {
+            "operation": "genes_named",
+            "method": "GET",
+            "path": "/api/v1/organisms/{organism}/genes-named",
+            "values": { "organism": "homo_sapiens", "name": "NAA38" },
+            "body": null
+          },
+          "shown": {
+            "kind": "json",
+            "text": "{\n  \"lives\": [\n    {\n      \"gene\": \"ENSG00000128534\",\n      \"names\": [\n        {\n          \"name\": \"LSM8\",\n          \"database\": \"HGNC Symbol\",\n          \"releases\": [[48, 56], [76, 116]]\n        },\n        {\n          \"name\": \"NAA38\",\n          \"database\": \"HGNC Symbol\",\n          \"releases\": [[57, 75]]\n        }\n      ],\n      …\n    },\n    {\n      \"gene\": \"ENSG00000183011\",\n      \"names\": [\n        {\n          \"name\": \"LSMD1\",\n          \"database\": \"HGNC Symbol\",\n          \"releases\": [[48, 75]]\n        },\n        {\n          \"name\": \"NAA38\",\n          \"database\": \"HGNC Symbol\",\n          \"releases\": [[76, 116]]\n        }\n      ],\n      …\n    }\n  ],\n  …\n}"
+          }
+        },
+        {
+          "kind": "table",
+          "head": ["Endpoint", "What it answers"],
+          "rows": [
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/genes-named",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/genes-named" }]
+                  }
+                ],
+                ["The genes a name names, per database and release, and what each is today"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/genes-around",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/genes-around" }]
+                  }
+                ],
+                ["What lies around genes: the life of each, its links to other gene IDs, and the genes of its names"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/names-near",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/names-near" }]
+                  }
+                ],
+                ["The gene symbols one letter away from a text"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/names-of",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/names-of" }]
+                  }
+                ],
+                ["The names external databases give a gene, per database and release"]
+              ]
+            }
+          ],
+          "addresses": true
+        }
+      ]
+    },
+    {
+      "id": "organisms",
+      "title": "Organisms",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "What the graph of an organism has: its releases, its databases, its history, and the life of every gene ID."
+          ]
+        },
+        {
+          "kind": "request",
+          "request": {
+            "operation": "gene_page",
+            "method": "GET",
+            "path": "/api/v1/organisms/{organism}/genes/{gene}",
+            "values": { "organism": "homo_sapiens", "gene": "ENSG00000167548" },
+            "body": null
+          },
+          "shown": {
+            "kind": "json",
+            "text": "{\n  \"gene\": \"ENSG00000167548\",\n  \"active\": [[48, 116]],\n  \"versions\": [{ \"gene\": \"ENSG00000167548.6\", \"active\": [[48, 49]], … }, …],\n  \"lives\": [\n    {\n      \"names\": [\n        {\n          \"name\": \"MLL2\",\n          \"database\": \"HGNC Symbol\",\n          \"releases\": [[48, 72]]\n        },\n        {\n          \"name\": \"KMT2D\",\n          \"database\": \"HGNC Symbol\",\n          \"releases\": [[73, 116]]\n        }\n      ],\n      …\n    }\n  ],\n  …\n}"
+          }
+        },
+        {
+          "kind": "table",
+          "head": ["Endpoint", "What it answers"],
+          "rows": [
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/list-organisms",
+                    "content": [{ "kind": "code", "text": "GET /organisms" }]
+                  }
+                ],
+                ["Every loaded organism and what its graph holds"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/describe-organism",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}" }]
+                  }
+                ],
+                ["What one organism’s graph holds: releases, assemblies, databases, its build"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/final-databases",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/final-databases" }]
+                  }
+                ],
+                ["The databases a conversion to a release can end in"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/databases-by-release",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/databases" }]
+                  }
+                ],
+                [
+                  "What a conversion to each release can end in: a release-by-database matrix, and each assembly’s databases"
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/history",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/history" }]
+                  }
+                ],
+                ["Ensembl’s gene history in the graph: gene IDs active per release, recorded links between releases"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/layers",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/layers" }]
+                  }
+                ],
+                ["Every gene ID counted by the release that lists it first, and how many of them each release lists"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/crosswalks",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/crosswalks" }]
+                  }
+                ],
+                ["The crosswalk files of the release made from the graph, each with its address and SHA-256"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/lineages",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/lineages" }]
+                  }
+                ],
+                ["The gene IDs of the graph with the links between them: releases, new versions, other IDs"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/gene-page",
+                    "content": [{ "kind": "code", "text": "GET /organisms/{organism}/genes/{gene}" }]
+                  }
+                ],
+                ["One gene ID’s whole life: its versions, places and names, and the links to and from it"]
+              ]
+            }
+          ],
+          "addresses": true
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "title": "Server",
+      "blocks": [
+        { "kind": "text", "content": ["Which IDTrack and which data answer. Keep both with a result."] },
+        {
+          "kind": "request",
+          "request": { "operation": "version", "method": "GET", "path": "/api/v1/version", "values": {}, "body": null },
+          "shown": {
+            "kind": "json",
+            "text": "{\n  \"idtrack_version\": \"0.2.0\",\n  \"graphs\": [\n    {\n      \"organism\": \"homo_sapiens\",\n      \"snapshot_release\": 116,\n      \"content_digest\": \"0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828\",\n      …\n    }\n  ],\n  …\n}"
+          }
+        },
+        {
+          "kind": "table",
+          "head": ["Endpoint", "What it answers"],
+          "rows": [
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/index",
+                    "content": [{ "kind": "code", "text": "GET /" }]
+                  }
+                ],
+                ["Where everything is: the API’s documents and every endpoint"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/health",
+                    "content": [{ "kind": "code", "text": "GET /health" }]
+                  }
+                ],
+                ["The server is up and holds its graphs (no allowance taken)"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/status",
+                    "content": [{ "kind": "code", "text": "GET /status" }]
+                  }
+                ],
+                ["The server’s load: CPU, memory and requests of every worker and the master"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/version",
+                    "content": [{ "kind": "code", "text": "GET /version" }]
+                  }
+                ],
+                ["The versions of the API, IDTrack and every loaded graph, its files, and the graphs IDTrack publishes"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/vocabulary",
+                    "content": [{ "kind": "code", "text": "GET /vocabulary" }]
+                  }
+                ],
+                ["What the codes of the answers mean: IDTrack’s own tables, the API’s where IDTrack has none"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/list-releases",
+                    "content": [{ "kind": "code", "text": "GET /releases" }]
+                  }
+                ],
+                ["The month Ensembl published each of its releases, as IDTrack states it"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/changes",
+                    "content": [{ "kind": "code", "text": "GET /changes" }]
+                  }
+                ],
+                ["What v1 of this API promises, and its changes with their dates"]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  {
+                    "kind": "link",
+                    "to": "/docs/api/reference/limits",
+                    "content": [{ "kind": "code", "text": "GET /limits" }]
+                  }
+                ],
+                ["The bounds this server enforces, as configured"]
+              ]
+            }
+          ],
+          "addresses": true
+        }
+      ]
+    },
+    {
+      "id": "headers",
+      "title": "Headers of an answer",
+      "blocks": [
+        {
+          "kind": "table",
+          "head": ["Header", "What it says"],
+          "rows": [
+            {
+              "cells": [
+                [{ "kind": "code", "text": "X-Request-ID" }],
+                [
+                  "The request’s ID (also ",
+                  { "kind": "code", "text": "error.request_id" },
+                  "): the client’s own ",
+                  { "kind": "code", "text": "X-Request-ID" },
+                  " where it sent one of 1 to 64 letters, digits and ",
+                  { "kind": "code", "text": "._:-" },
+                  ", else 32 hexadecimal digits the server made; quote it when reporting an ",
+                  { "kind": "code", "text": "internal_error" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "Idtrack-Version" }],
+                [
+                  "The version of IDTrack that answered (as ",
+                  { "kind": "code", "text": "idtrack_version" },
+                  " of ",
+                  { "kind": "code", "text": "GET /api/v1/version" },
+                  ")."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "Idtrack-Graph-Digest" }],
+                [
+                  "The content digest of the graph that answered (",
+                  { "kind": "code", "text": "content_digest" },
+                  " of the organism in ",
+                  { "kind": "code", "text": "GET /api/v1/version" },
+                  "): record it with the answer, so it stays tied to its graph without a second request."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "RateLimit-Policy" }],
+                [
+                  "Where the per-client allowances apply (",
+                  { "kind": "code", "text": "allowances_enforced" },
+                  " of ",
+                  { "kind": "code", "text": "GET /api/v1/limits" },
+                  "): each allowance as the IETF draft on rate-limit fields writes a policy, ",
+                  { "kind": "code", "text": "\"searches\";q=30;w=15" },
+                  ": its name (as ",
+                  { "kind": "code", "text": "allowance" },
+                  " of a ",
+                  { "kind": "code", "text": "429" },
+                  " names it), ",
+                  { "kind": "code", "text": "q" },
+                  " the most a client holds, ",
+                  { "kind": "code", "text": "w" },
+                  " the seconds in which an empty allowance fills again."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "RateLimit" }],
+                [
+                  "The client’s standing in the allowances this request drew on, ",
+                  { "kind": "code", "text": "\"searches\";r=29;t=1" },
+                  ": ",
+                  { "kind": "code", "text": "r" },
+                  " what is left (whole units: requests, or seconds of search), ",
+                  { "kind": "code", "text": "t" },
+                  " the seconds until it is full again."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "Server-Timing" }],
+                [
+                  "The server’s own time on the request, in milliseconds, as metrics ",
+                  { "kind": "code", "text": "name;dur=" },
+                  " (",
+                  { "kind": "code", "text": "x-metrics" },
+                  " gives the meaning of each): ",
+                  { "kind": "code", "text": "app" },
+                  ": the server’s whole time on the request, from the moment a worker took its connection until its answer started; it contains ",
+                  { "kind": "code", "text": "queue" },
+                  ", ",
+                  { "kind": "code", "text": "search" },
+                  " and ",
+                  { "kind": "code", "text": "write" },
+                  "; ",
+                  { "kind": "code", "text": "queue" },
+                  ": for a request that searched: the time it waited for a search thread, in the queue the workers share and in its worker; ",
+                  { "kind": "code", "text": "search" },
+                  ": for a request that searched: the search’s own time; ",
+                  { "kind": "code", "text": "write" },
+                  ": for a request that searched: the time spent writing its answer and compressing it; ",
+                  { "kind": "code", "text": "cache" },
+                  ": ",
+                  { "kind": "code", "text": "cache;desc=\"revalidated\"" },
+                  ": a ",
+                  { "kind": "code", "text": "304" },
+                  " to an ",
+                  { "kind": "code", "text": "If-None-Match" },
+                  " that names the answer’s ",
+                  { "kind": "code", "text": "ETag" },
+                  ". An answer sent again from the server’s memory (for up to ten minutes) is not named, so that no client learns what another asked."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "Retry-After" }],
+                ["Whole seconds to wait before sending the request again."]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "ETag" }],
+                [
+                  "The answer’s tag: what the server’s answers are made of (its versions, graphs and settings) and the request, digested, so a server started again over the same keeps it; send it as ",
+                  { "kind": "code", "text": "If-None-Match" },
+                  " to be answered ",
+                  { "kind": "code", "text": "304" },
+                  " while it holds (",
+                  { "kind": "code", "text": "-gzip" },
+                  " ends the tag of a compressed answer; either form matches)."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "Cache-Control" }],
+                [
+                  { "kind": "code", "text": "public, max-age=600" },
+                  ": an answer may be reused for ten minutes, then revalidated."
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "errors",
+      "title": "Every error",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "An error has the code of its cause. ",
+            { "kind": "link", "to": "/docs/api#errors", "content": ["What to do"] },
+            " about each status is in the guide."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`errors` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "Status", "What it says"],
+          "rows": [
+            {
+              "id": "error-invalid-request",
+              "cells": [
+                [{ "kind": "code", "text": "invalid_request" }, " The request is not in the form the endpoint takes."],
+                ["400"],
+                [
+                  "The request does not have the shape the endpoint takes: a missing or malformed parameter, a body that is not UTF-8 JSON of the documented shape (",
+                  { "kind": "code", "text": "details" },
+                  " lists each problem, ",
+                  { "kind": "code", "text": "argument" },
+                  " names the parameter when one is at fault)."
+                ]
+              ]
+            },
+            {
+              "id": "error-unknown-parameter",
+              "cells": [
+                [
+                  { "kind": "code", "text": "unknown_parameter" },
+                  " The request names a parameter or a key the endpoint does not take, or names one twice."
+                ],
+                ["400"],
+                [
+                  "A query parameter or a key of the body the endpoint does not take, or a query parameter given more than once (",
+                  { "kind": "code", "text": "argument" },
+                  " names the first, ",
+                  { "kind": "code", "text": "allowed" },
+                  " lists those it takes)."
+                ]
+              ]
+            },
+            {
+              "id": "error-invalid-identifier",
+              "cells": [
+                [
+                  { "kind": "code", "text": "invalid_identifier" },
+                  " An identifier is too long, or holds characters an identifier cannot hold."
+                ],
+                ["400"],
+                [
+                  "An identifier or name is longer than this server accepts, or holds control, surrogate, private-use or unassigned characters. In a list, one such item stops the whole request, and ",
+                  { "kind": "code", "text": "details" },
+                  " gives the place of each."
+                ]
+              ]
+            },
+            {
+              "id": "error-unknown-release",
+              "cells": [
+                [{ "kind": "code", "text": "unknown_release" }, " This release is not covered."],
+                ["400"],
+                [
+                  "A release the graph does not cover (",
+                  { "kind": "code", "text": "allowed" },
+                  " lists the graph’s releases)."
+                ]
+              ]
+            },
+            {
+              "id": "error-unknown-database",
+              "cells": [
+                [{ "kind": "code", "text": "unknown_database" }, " This database is not available at that release."],
+                ["400"],
+                [
+                  "A database the graph does not hold at that release (",
+                  { "kind": "code", "text": "allowed" },
+                  " lists those it holds; the message names the one most likely meant)."
+                ]
+              ]
+            },
+            {
+              "id": "error-unknown-identifier",
+              "cells": [
+                [{ "kind": "code", "text": "unknown_identifier" }, " This identifier is not known."],
+                ["400"],
+                [
+                  "A gene of the query (",
+                  { "kind": "code", "text": "names-of" },
+                  ", ",
+                  { "kind": "code", "text": "lineages" },
+                  ") is no gene ID of the graph."
+                ]
+              ]
+            },
+            {
+              "id": "error-missing-value",
+              "cells": [
+                [
+                  { "kind": "code", "text": "missing_value" },
+                  " An identifier is empty, or stands for a missing value."
+                ],
+                ["400"],
+                ["An identifier is empty or a spelling of a missing value, or a name to look up is empty."]
+              ]
+            },
+            {
+              "id": "error-invalid-argument",
+              "cells": [
+                [{ "kind": "code", "text": "invalid_argument" }, " A value this endpoint does not accept."],
+                ["400"],
+                [
+                  "An argument whose value is not accepted (an empty or over-long database name, a version a gene ID never had)."
+                ]
+              ]
+            },
+            {
+              "id": "error-invalid-input",
+              "cells": [
+                [{ "kind": "code", "text": "invalid_input" }, " IDTrack does not accept this input."],
+                ["400"],
+                ["Another input IDTrack does not accept (IDTrack’s message says which)."]
+              ]
+            },
+            {
+              "id": "error-unknown-organism",
+              "cells": [
+                [{ "kind": "code", "text": "unknown_organism" }, " This organism is not served here."],
+                ["404"],
+                [
+                  "An organism this server does not serve (",
+                  { "kind": "code", "text": "allowed" },
+                  " lists those it serves)."
+                ]
+              ]
+            },
+            {
+              "id": "error-unknown-gene",
+              "cells": [
+                [{ "kind": "code", "text": "unknown_gene" }, " No gene is known by this ID."],
+                ["404"],
+                [
+                  "The address names no gene of the graph: a name, a transcript ID, an ID of another organism, or a version the gene never had (",
+                  { "kind": "code", "text": "allowed" },
+                  " then lists those it had)."
+                ]
+              ]
+            },
+            {
+              "id": "error-not-found",
+              "cells": [
+                [{ "kind": "code", "text": "not_found" }, " There is nothing at this address."],
+                ["404"],
+                ["No such endpoint or file."]
+              ]
+            },
+            {
+              "id": "error-method-not-allowed",
+              "cells": [
+                [{ "kind": "code", "text": "method_not_allowed" }, " This address does not take this kind of request."],
+                ["405"],
+                [
+                  "The endpoint does not take this method (the ",
+                  { "kind": "code", "text": "Allow" },
+                  " header and ",
+                  { "kind": "code", "text": "allowed" },
+                  " list the methods it takes)."
+                ]
+              ]
+            },
+            {
+              "id": "error-request-timeout",
+              "cells": [
+                [{ "kind": "code", "text": "request_timeout" }, " The request did not arrive in time."],
+                ["408"],
+                [
+                  "The request’s head or body did not arrive within the time the server waits for it, or its client closed the connection before its search (which is then not run); send it again."
+                ]
+              ]
+            },
+            {
+              "id": "error-payload-too-large",
+              "cells": [
+                [{ "kind": "code", "text": "payload_too_large" }, " The request is larger than the server accepts."],
+                ["413"],
+                [
+                  "The request body is larger than the server accepts (",
+                  { "kind": "code", "text": "body_max_bytes" },
+                  " of ",
+                  { "kind": "code", "text": "/api/v1/limits" },
+                  ", for a list to convert or a join ",
+                  { "kind": "code", "text": "list_body_max_bytes" },
+                  "; ",
+                  { "kind": "code", "text": "details" },
+                  " names the bound)."
+                ]
+              ]
+            },
+            {
+              "id": "error-too-many-identifiers",
+              "cells": [
+                [{ "kind": "code", "text": "too_many_identifiers" }, " The list is longer than one request may hold."],
+                ["413"],
+                [
+                  "A list with more identifiers than the server accepts: ",
+                  { "kind": "code", "text": "batch_max" },
+                  " to convert, ",
+                  { "kind": "code", "text": "dating_max" },
+                  " to date, ",
+                  { "kind": "code", "text": "join_max" },
+                  " for each list of a join (",
+                  { "kind": "code", "text": "/api/v1/limits" },
+                  "; ",
+                  { "kind": "code", "text": "details" },
+                  " names the bound)."
+                ]
+              ]
+            },
+            {
+              "id": "error-too-many-readings",
+              "cells": [
+                [
+                  { "kind": "code", "text": "too_many_readings" },
+                  " A list would be read at too many releases for one join."
+                ],
+                ["413"],
+                [
+                  "A join that would read its lists more often than the server does (",
+                  { "kind": "code", "text": "join_readings_max" },
+                  " of ",
+                  { "kind": "code", "text": "/api/v1/limits" },
+                  "): an identifier is read once at every release its list is read at. Name the one release of each list ",
+                  { "kind": "code", "text": "details" },
+                  " names (",
+                  { "kind": "code", "text": "from_release_a" },
+                  ", ",
+                  { "kind": "code", "text": "from_release_b" },
+                  "), or send shorter lists."
+                ]
+              ]
+            },
+            {
+              "id": "error-uri-too-long",
+              "cells": [
+                [{ "kind": "code", "text": "uri_too_long" }, " The address is longer than the server accepts."],
+                ["414"],
+                [
+                  "The request’s path and query are longer than the server accepts (",
+                  { "kind": "code", "text": "uri_max_bytes" },
+                  " of ",
+                  { "kind": "code", "text": "/api/v1/limits" },
+                  "; ",
+                  { "kind": "code", "text": "details" },
+                  " names the bound)."
+                ]
+              ]
+            },
+            {
+              "id": "error-unsupported-media-type",
+              "cells": [
+                [
+                  { "kind": "code", "text": "unsupported_media_type" },
+                  " The request’s body is in a form the server does not read."
+                ],
+                ["415"],
+                [
+                  "A request body that is not JSON (",
+                  { "kind": "code", "text": "application/json" },
+                  "), nor, where a list is taken, one identifier a line (",
+                  { "kind": "code", "text": "text/plain" },
+                  "), in UTF-8; or one sent compressed (",
+                  { "kind": "code", "text": "Content-Encoding" },
+                  ")."
+                ]
+              ]
+            },
+            {
+              "id": "error-search-budget-exceeded",
+              "cells": [
+                [
+                  { "kind": "code", "text": "search_budget_exceeded" },
+                  " One identifier’s search needed more than its budget."
+                ],
+                ["422"],
+                [
+                  "One identifier’s search needed more than its budget (states or seconds); the same request fails again."
+                ]
+              ]
+            },
+            {
+              "id": "error-response-too-large",
+              "cells": [
+                [{ "kind": "code", "text": "response_too_large" }, " The answer is too large to send."],
+                ["422"],
+                [
+                  "The answer is larger than the server sends (",
+                  { "kind": "code", "text": "response_max_bytes" },
+                  " of ",
+                  { "kind": "code", "text": "/api/v1/limits" },
+                  "); it is not sent, never cut."
+                ]
+              ]
+            },
+            {
+              "id": "error-rate-limited",
+              "cells": [
+                [{ "kind": "code", "text": "rate_limited" }, " Too many requests from this address for now."],
+                ["429"],
+                [
+                  "This client sent more requests, or used more search time, than its allowance; wait the ",
+                  { "kind": "code", "text": "Retry-After" },
+                  " header’s seconds."
+                ]
+              ]
+            },
+            {
+              "id": "error-internal-error",
+              "cells": [
+                [{ "kind": "code", "text": "internal_error" }, " Something went wrong on the server."],
+                ["500"],
+                ["A fault of the server; quote the request ID when reporting it."]
+              ]
+            },
+            {
+              "id": "error-server-busy",
+              "cells": [
+                [{ "kind": "code", "text": "server_busy" }, " The server is busy."],
+                ["503"],
+                [
+                  "The server has more waiting work than it accepts: its queue of searches is full, the search waited longer for a search thread than ",
+                  { "kind": "code", "text": "queue_seconds" },
+                  " of ",
+                  { "kind": "code", "text": "/api/v1/limits" },
+                  ", or the server is stopping; the request was not searched. Retry after the ",
+                  { "kind": "code", "text": "Retry-After" },
+                  " header’s seconds, unchanged."
+                ]
+              ]
+            },
+            {
+              "id": "error-request-budget-exceeded",
+              "cells": [
+                [
+                  { "kind": "code", "text": "request_budget_exceeded" },
+                  " The search needed more time than one request may take."
+                ],
+                ["503"],
+                [
+                  "The request’s search needed more time than its budget (",
+                  { "kind": "code", "text": "request_seconds" },
+                  " of ",
+                  { "kind": "code", "text": "/api/v1/limits" },
+                  ", counted from when its search began); ",
+                  { "kind": "code", "text": "progress" },
+                  " says how far it went (identifiers, databases or genes). The time a search takes depends on the server’s load too, so the same request can succeed later; one that fails again needs fewer identifiers or databases per request."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "allowances", "title": "What a 429 counts" },
+        {
+          "kind": "table",
+          "codes": "`allowances` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "allowance-searches",
+              "cells": [
+                [{ "kind": "code", "text": "searches" }, " Searches"],
+                [
+                  "Searching requests (",
+                  { "kind": "code", "text": "rate_per_minute" },
+                  " per minute, ",
+                  { "kind": "code", "text": "rate_burst" },
+                  " at once)."
+                ]
+              ]
+            },
+            {
+              "id": "allowance-reads",
+              "cells": [
+                [{ "kind": "code", "text": "reads" }, " Reads"],
+                [
+                  "Every other request of the API (",
+                  { "kind": "code", "text": "read_share" },
+                  " times the searches’ allowance)."
+                ]
+              ]
+            },
+            {
+              "id": "allowance-search-seconds",
+              "cells": [
+                [{ "kind": "code", "text": "search_seconds" }, " Seconds of search"],
+                [
+                  "Seconds of search (",
+                  { "kind": "code", "text": "rate_search_seconds" },
+                  " per minute, a balance of ",
+                  { "kind": "code", "text": "rate_search_burst_seconds" },
+                  ")."
+                ]
+              ]
+            },
+            {
+              "id": "allowance-concurrent-searches",
+              "cells": [
+                [{ "kind": "code", "text": "concurrent_searches" }, " Searches at once"],
+                [
+                  "Searching requests in progress at once (",
+                  { "kind": "code", "text": "rate_concurrent_searches" },
+                  ")."
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "promise",
+      "title": "What v1 promises",
+      "blocks": [
+        {
+          "kind": "changes",
+          "recorded": {
+            "promise": [
+              "The form of v1 stays, from 23 December 2026 on: endpoints, parameters and fields are added, never removed or renamed, so a client leaves out the fields it does not know.",
+              "The values of an error's `code` and of the codes of an answer (`GET /api/v1/vocabulary`) keep their meaning; new ones may be added.",
+              "A change that cannot be made so gets an address of its own (`/api/v2`).",
+              "The answers can change with a new version of IDTrack or a new graph, so every answer names both (`Idtrack-Version`, `Idtrack-Graph-Digest`).",
+              "To repeat an answer, install that version of the package and take the graph with that digest; `GET /api/v1/version` gives its address."
+            ],
+            "changes": [
+              {
+                "date": "2026-12-24",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "`certainty` in every answer: whether it is settled, stands with something to know, or is left to decide, why (`because`), and the genes beside it with a claim of their own (`rivals`)."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`certainty`, `because` and `rivals`, the last columns of the table (TSV): how sure each row is, why, and the genes beside it."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`list_releases` of `POST .../convert/batch`: the releases that your whole list fits. A name that was another gene's then is `to_decide`, with `name_at_date` first in `because`. The answers are the same."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`synonyms_until` in `GET /organisms` and `GET /organisms/{organism}`: the databases whose synonyms Ensembl carried only up to a release before the last, with that release. A synonym that ends there was not given up by its database."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`had_by` in every answer (with `evidence=false`, in each that is not settled) and in `GET .../genes-named`: every gene that had the text, when, by which database, as its symbol, a name, a synonym or an identifier, and what the gene is at the target release. It is the same whatever release is asked."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`symbols_read` in every answer: what the genes read were called there, and whose symbol that is at the target release."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`form` in every answer: what a text that was not found is by its form (a variant, a number of OMIM or HGNC, a place on the genome, two names in one), and the identifiers in it to ask."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`current_version` in every answer: the version an accession has at the target release, where another was asked."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`authority_ids` in every answer: the numbers of its genes at the name authority (`HGNC:11998`)."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`not_added` in every answer, in a join and in each `certainty` of a join: the added fields that a fault of the server kept from being made. Before, one such fault failed the whole request. In the table (TSV) the `certainty` of such a row is `not_known`."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`y_copies` in every answer: which of the genes beside it are copies on Y of a gene on X."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`POST .../convert/genes`: the IDs of a list of genes in several databases at once, without a search of the list again."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`certainties`, `claims`, `name_kinds` and `text_forms` of `GET /api/v1/vocabulary`."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "A table asked with `provenance=true`, and a table of the clients, names in its line `# cite` how IDTrack is cited, after IDTrack's own lines. A reader that skips a fixed number of lines skips one more."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "The clients in Python and R take `--graph`, the digest of the graph to convert with, and stop where the server holds another; `--parts`, a folder for the finished parts; and `--help`."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`standard_columns` of `GET /api/v1/vocabulary` also names the API's own columns of the table (TSV), each with what it holds; before, IDTrack's alone."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "`from_release` `infer`, and `read_at` of `POST .../dating`, read names as they are used today, and a list that Ensembl's own annotation wrote at its date: one where 10% or more of the names are ones that only the annotation gives. Before, every list was read at its date. A list with Ensembl IDs for half or more of its identifiers still is, and the date is read only where it spans at most 30 releases and does not hold the target release, as before. To read any list at its date, send the releases of `dating.range` as `from_release` (`62-63`), which `reading` names too."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "`other_meanings` of an answer also holds the genes that had the text as a synonym or as a number, and is given for a text read at a release too; before, only for a name read without one."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "`GET .../genes-named` finds a name also where Ensembl gives it to a transcript or a protein of the gene, as it did with the names of NCBI and UniProt before release 63, and finds the accession of a transcript or a protein; `GET .../names-of` and `GET .../genes/{gene}` hold those names too."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "`/clients/idtrack_list.py` exits with 75 where the same command may do later, and with 1 where something must change; before, with 1 for both. The Nextflow process repeats a task that left with 75, from its finished parts."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "The balance of search time that an address can save up holds 120 seconds (`rate_search_burst_seconds` of `GET /api/v1/limits`); before, 30. What comes back a minute is as it was."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "The OpenAPI document leaves the answers open, as v1 adds fields and codes: the schema of an answer takes a field it does not name, and each list of codes takes another text beside those it names. Before, a client made from the document failed on what was added later. The bodies of requests still take no other key."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "The `title` of a code in `GET /api/v1/vocabulary` is written as a person would say it (`named_longest`: had the name longest); before, many were the code without its underscores."
+                  }
+                ]
+              },
+              {
+                "date": "2026-12-23",
+                "changes": [
+                  {
+                    "kind": "added",
+                    "text": "`POST .../convert/batch` and `POST .../dating` take a list as text, one identifier a line (`Content-Type: text/plain`), with the arguments in the query; a list converted so is answered as a table (TSV)."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`POST .../dating` takes a whole list (`dating_max` of `GET /api/v1/limits`) and `to_release`, and says where to read the list: `read_at`, with the reason in `reading`. A list asked with `from_release` `infer` carries `dating`, `read_at` and `reading` too."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`each_identifier` of `POST .../dating`: the releases at which each identifier of the list was found, as runs."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`each_identifier` of `POST .../join`: what each identifier of the two lists is to its gene, and at which releases, as runs."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`certainty` of `POST .../join`: how sure the answer of each identifier of the two lists is, as a conversion of its list says it. Each of the `rivals` of a `certainty` holds its `symbol`."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`symbol` in every candidate: the gene's official symbol at the target release, whatever `to_database` asks."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`symbols` in every answer: the symbol of every gene the answer names, those of its other readings too."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "A gene outside the reference sequence (on a haplotype, a patch or an alternative locus) has its names and its symbol in every answer; IDTrack's own table and `API.names_of` leave them out."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`display_names` in every answer and in a join: the name Ensembl shows for a gene that has no symbol, with its database."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`answers_requested_database` in every answer, and the last column of the table (TSV): whether it holds IDs of the database asked, or genes that have none there."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`symbol_of` in every answer: the genes whose symbol the identifier is at the target release."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`other_meanings` in every answer: the other genes a name stood for at other releases, where it was read without one."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`other_organism` in every answer: the organism an unknown Ensembl ID is of."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`path.lives` in every explained answer, and `lives` in `GET .../genes/{gene}`: when each gene ID is listed, in which versions and under which symbols, and when the identifier asked stands for it (`asked`) and is only its synonym (`synonym`), as runs of releases."
+                  },
+                  { "kind": "added", "text": "`evidence=false` leaves the rows of evidence out of an answer." },
+                  {
+                    "kind": "added",
+                    "text": "`warnings`, a column of the table (TSV) after IDTrack's: the codes of the notes to check."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`GET .../genes-named` answers `genes`: each gene of the name, with its names at the last release, and `lives`: when each is listed and under which symbols."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`GET .../genes-around`: several genes at once, each with its life, the recorded links that join it to other gene IDs, and the other gene IDs that have had its names."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`GET .../names-near`: the gene names of the graph that differ by one letter from a text that is none, and the name such a text is a numbered copy of (`copy_of`)."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "Where one identifier is to be sent, a list of one may be the text itself (`\"identifiers\": \"TP53\"`)."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "The clients `/clients/idtrack_list.py`, `/clients/idtrack_list.R` and `/clients/idtrack_list.nf`, which convert a list of any length."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`requests` of `GET /api/v1/status` counts the answers that were `searched`, sent `from_memory` and `revalidated`."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`GET .../layers`: every gene ID counted by the release that lists it first, and how many of them each release lists."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`commit` of `GET /api/v1/version` and of `GET /api/v1/health`: the build of the site that answers; `/health` also gives its `version`."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`faults`, `faults_last_300_seconds`, `last_fault_at` and `abandoned` of `requests` of `GET /api/v1/status`: the requests the server failed to answer, and those whose client had gone, which no error count holds any more."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`last_worker_exit_cause` of `GET /api/v1/status`: whether the last worker process that ended was stuck (`silent`) or `killed`."
+                  },
+                  {
+                    "kind": "added",
+                    "text": "`manifest_from_cache` of `GET /api/v1/version`: whether the store of the graphs did not answer when the server started, which then serves the files it had kept."
+                  },
+                  { "kind": "added", "text": "`GET /api/v1/changes`: this list." },
+                  {
+                    "kind": "changed",
+                    "text": "`from_release` `infer` reads a list at the range its identifiers fit best only where that range spans at most 30 releases and does not hold the target release; else each identifier is read as without a source release. Before, the list was read at any range."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "`GET .../genes/{gene}` answers `404 unknown_gene` where the address names no gene of the graph; before, `400 unknown_identifier` or `400 invalid_argument`."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "Each list of a join takes `join_max` identifiers, now 1,000; before, 100. A join takes at most `join_readings_max` readings (each different identifier once for every release its list is read at): one that would take more is `413 too_many_readings`, before any search, and its `details` name each list to be read at one release. A join that needs more than the time of one request is `503 request_budget_exceeded`."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "The crosswalk files of a graph are at `GET /api/v1/organisms/{organism}/crosswalks`; before, in `GET /api/v1/version`."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "The body of a list to convert, or of a join, holds at most `list_body_max_bytes` of `GET /api/v1/limits`; before, `body_max_bytes`."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "The clients give each identifier its own row also where a line of the list begins with `#`, as a comment on top of it does, and stop where the rows answered are not those asked for. Before, the rows of such a list were shifted by one from that line on: convert it again."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "The clients ask again where an answer breaks off, and go on from their finished parts after an interruption. The one in R takes the options of the one in Python (`--to-database \"HGNC Symbol\"`; before, the database and the organism by their places), and the Nextflow process takes them all as its second input; before, the database alone."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "A cell of a list's table (TSV) that holds a `#` stands in quotes, so that a reader told to skip comments leaves out no row."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "`report_classes` of `GET /api/v1/vocabulary` holds the classes of the two reports that the API and its files have, `join` and `crosswalk`; before, also those of one that the Python package alone makes."
+                  },
+                  {
+                    "kind": "changed",
+                    "text": "`GET .../showcase` and `GET .../showcase/queries` are gone. `GET .../lineages` gives its families in one fixed order; before, some came first, counted by `focus_families`."
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+/* The windows the site is composed for, named once (DESIGN.md, "Windows"). A stylesheet asks for a range by its name,
+   never by a number (stylelint.config.js holds it to that); what the code asks of the window reads the same names from
+   lib/media.ts, and tests/media.test.ts keeps the two alike.
+
+     phone   to 640 px       one column, sheets from the bottom, sections in a card, 16 px at the edges
+     slim    641 to 767      the same column with tables and drawings at their width, 24 px at the edges
+     split   768 to 1023     half a screen, a tablet: the sections in the masthead, two columns, tables whole
+     desk    1024 to 1279    contents at the side, three columns
+     full    from 1280       the sheet: twelve columns, 1232 px of text
+     large   from 1680       a wider column (1552 px) and the title's next step
+     vast    from 2240       the widest column (1872 px) and the title's last step
+
+   `--to-x` holds up to the end of x, `--from-x` from its beginning. A window lower than 820 px takes tighter steps
+   above its content (`--low`); a tablet held upright is a sheet of its own (`--upright`); the masthead stays in view where the window can spare it (`--masthead-stays`), and goes
+   with the page elsewhere. */
+
+@custom-media --phone (max-width: 640px);
+@custom-media --from-slim (min-width: 641px);
+@custom-media --to-slim (max-width: 767px);
+@custom-media --from-split (min-width: 768px);
+@custom-media --to-split (max-width: 1023px);
+@custom-media --from-desk (min-width: 1024px);
+@custom-media --to-desk (max-width: 1279px);
+@custom-media --from-full (min-width: 1280px);
+@custom-media --from-large (min-width: 1680px);
+@custom-media --from-vast (min-width: 2240px);
+@custom-media --low (max-height: 820px);
+@custom-media --upright (min-width: 768px) and (max-width: 1100px) and (max-aspect-ratio: 5 / 6);
+@custom-media --shallow (max-height: 599px);
+@custom-media --masthead-stays (min-width: 641px) and (min-height: 600px);

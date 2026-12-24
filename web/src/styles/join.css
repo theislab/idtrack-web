@@ -1,0 +1,778 @@
+/* Two lists joined (pages/JoinPage.tsx, components/join/): the two fields side by side from 768 px; then the answer: its
+   sentence, what is done with it, the plate on which the genes go over from list to list (life.css has the marks), and
+   the ways of joining compared. */
+
+@import "./media.css";
+
+/* ---- The form ------------------------------------------------------------------------------------------------- */
+
+.join-plate__rule {
+  grid-area: 5 / 1 / 6 / 3;
+  min-width: 0;
+}
+
+/* Where the rule stays in view over long lists, the way to a file stays on it. */
+@media screen and (--from-split) {
+  .join-plate:has(.rule__head--stays) .join-side__open {
+    position: sticky;
+    z-index: 3;
+    top: calc(var(--masthead-offset, 0px) + var(--field-top) - var(--control-s) - var(--space-2));
+  }
+}
+
+.join-side[data-over] :is(.list-field__text, .list-card) {
+  border-color: var(--ink-1);
+  border-style: dashed;
+}
+
+/* The lines between the fields. */
+.join-between {
+  display: block;
+  pointer-events: none;
+}
+
+/* The first line of a field stands so much nearer the rule than that of an answer. */
+.join-between:not([data-under]) {
+  position: relative;
+  top: calc(-1 * var(--space-1));
+}
+
+/* In pencil: the inks of the answer, each paler than any answer's. */
+.join-plate[data-pencil] {
+  --pencil-history: color-mix(in srgb, var(--hue-history) 45%, var(--thread-context));
+  --pencil-apart: color-mix(in srgb, var(--state-danger) 75%, var(--thread-context));
+
+  & .life-stroke--history {
+    stroke: var(--pencil-history);
+  }
+
+  & .life-stroke--apart {
+    stroke: var(--pencil-apart);
+  }
+
+  & .join-between .life-stroke--ink {
+    stroke: var(--ink-3);
+  }
+
+  & .bridge-head__date {
+    color: var(--ink-3);
+  }
+}
+
+.join-side .bridge-head__list > :first-child {
+  flex: none;
+}
+
+.join-side .list-read {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The choices of a table stand off the date under them. */
+.join-side .list-read__others:not(:empty) {
+  margin-bottom: var(--space-3);
+}
+
+.join-side .list-read:empty {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.join-side .list-read strong {
+  color: var(--ink-2);
+  font-weight: var(--weight-regular);
+}
+
+.join-side__hint {
+  max-width: 36em;
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* What a list whose names became dates is told, with the press that takes it where they are settled. */
+.join-dates {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  max-width: 36em;
+  margin-block: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+
+  & p {
+    margin: 0;
+  }
+}
+
+@media print, (--from-split) {
+  .join-plate > .join-side[data-side="b"] {
+    & .list-read {
+      text-align: left;
+    }
+
+    & :is(.join-side__hint, .join-dates) {
+      margin-left: auto;
+    }
+
+    & .join-dates {
+      justify-items: end;
+    }
+  }
+}
+
+@media screen and (--to-slim) {
+  .join-plate__rule {
+    margin-top: var(--space-4);
+  }
+
+  /* The lines between two fields are the plate's: none stand between them here, until the answer draws its own. */
+  .join-plate:not([data-pencil]) > .join-plate__rule {
+    display: none;
+  }
+}
+
+/* How far a join is stands beside the button that asked for it, in the bar that a long form keeps in view. */
+.join-state {
+  flex: 1 1 100%;
+}
+
+.join-state:empty {
+  display: none;
+}
+
+@media (--from-split) {
+  .join-state {
+    flex: 0 1 auto;
+  }
+
+  /* Wide enough that what is said of a lost connection takes two lines. */
+  .join-state > .list-progress {
+    width: min(34rem, 100%);
+  }
+}
+
+.join-state__list {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+
+/* Three lists or more, side by side as the columns of their table: of each what was read, its text or its file, its date
+   and where it is read, on common lines. */
+@media print, (--from-split) {
+  .list-plate.join-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+    column-gap: var(--space-6);
+
+    & > .join-side {
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+      row-gap: var(--space-2);
+      align-items: start;
+      min-width: 0;
+      padding-block: var(--space-3) var(--space-6);
+      border-top: 1px solid var(--line);
+    }
+
+    & .bridge-head {
+      display: contents;
+    }
+
+    & .bridge-head__list {
+      flex-direction: column;
+      gap: var(--space-1);
+      grid-row: 1;
+      align-self: start;
+    }
+
+    & .join-side__open {
+      grid-area: 2 / 1;
+
+      &:empty {
+        display: none;
+      }
+
+      width: auto;
+      margin: 0;
+    }
+
+    & .join-side__field {
+      grid-area: 3 / 1;
+      width: auto;
+      margin: 0;
+      place-self: stretch;
+    }
+
+    & .bridge-head__date {
+      grid-row: 4;
+      margin-top: var(--space-1);
+      font-size: var(--text-xl);
+    }
+
+    & .join-side__written {
+      grid-row: 5;
+      margin: 0;
+    }
+
+    & :is(.join-side__hint, .join-dates) {
+      grid-row: auto;
+    }
+  }
+}
+
+.join-side__open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.join-fault {
+  margin-top: var(--space-5);
+}
+
+/* What a join of lists converted in parts leaves out, in the place of it. */
+.join-ways-left {
+  margin: var(--space-5) 0 0;
+  max-width: var(--measure);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.bridge__alone .join-dates {
+  margin-block: 0 var(--space-4);
+}
+
+/* The lines that are not drawn, said in their place. */
+.bridge__more {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+/* ---- The answer ----------------------------------------------------------------------------------------------- */
+
+/* The answer's head: the sentence, what an exact join gets wrong, and what holds for both lists. */
+.join-head h1 {
+  max-width: 24em;
+}
+
+.join-head > .join-head__quiet {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* A list that is read as today and fits other releases: what that means for its names, and the press that reads it there. */
+.join-head > .join-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  max-width: none;
+
+  & p {
+    margin: 0;
+  }
+}
+
+/* What is done with the answer: taken along at the left, asked otherwise at the right. */
+.join-do {
+  --row-gap: var(--space-2);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--row-gap);
+  margin-bottom: var(--space-6);
+}
+
+/* How long the answer is there: no browser keeps a join. */
+.join-do__kept {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.join-do__apart {
+  flex: 1;
+}
+
+.join-do > .notice {
+  flex-basis: 100%;
+}
+
+/* More than two lists: a row a gene, a column a list. It scrolls in a frame of its own, with the gene and the lists in
+   view. */
+.many {
+  margin-bottom: var(--space-6);
+}
+
+.many__views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.many__frame .table-wrap {
+  max-height: max(26rem, 100vh - 12rem);
+  overflow: auto;
+  overscroll-behavior: auto;
+  border-block: 1px solid var(--line);
+}
+
+/* The genes stay at the left, so nothing fades out under them. */
+.many__frame .table-frame::before {
+  display: none;
+}
+
+.many__table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-sm);
+}
+
+.many__table :is(th, td) {
+  padding: 0 var(--space-4) 0 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: var(--weight-regular);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.many__table tbody :is(th, td):not(.list-table__space) {
+  height: 32px;
+  max-width: 18rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.many__table thead th {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding-block: var(--space-3);
+  background: var(--paper);
+  color: var(--ink-2);
+  vertical-align: top;
+}
+
+/* The gene stays in view beside every list. */
+.many__table tr > :first-child:not(.list-table__space) {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: var(--paper);
+}
+
+.many__table thead tr > :first-child:not(.list-table__space) {
+  z-index: 2;
+}
+
+.many__sort {
+  display: block;
+  max-width: 14rem;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The list in whose order the rows stand. */
+.many__sort[aria-pressed="true"] {
+  color: var(--ink-1);
+  font-weight: var(--weight-strong);
+}
+
+.many__sort[aria-pressed="true"]::after {
+  content: " \2193" / "";
+}
+
+@media (hover: hover) {
+  .many__sort:hover {
+    color: var(--ink-1);
+  }
+}
+
+.many__said {
+  display: block;
+  min-width: 7rem;
+  max-width: 14rem;
+  white-space: normal;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.many__aside,
+.many__absent,
+.many__none {
+  color: var(--ink-3);
+}
+
+/* A column taken along of the list before it. */
+.many__table :is(th, td).many__beside {
+  max-width: 10rem;
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+}
+
+.many-columns__list + .many-columns__list {
+  margin-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.many__tie {
+  color: var(--state-warn);
+}
+
+.many__same,
+.many__id {
+  color: var(--ink-2);
+}
+
+/* The heads of the two lists, each over its end of the plate. */
+.bridge__heads {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+}
+
+.bridge-head:last-child {
+  text-align: right;
+}
+
+.bridge-head__list > span {
+  margin-left: var(--space-1);
+}
+
+.bridge-head__read {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.bridge--none {
+  padding-bottom: var(--space-4);
+}
+
+/* In the place of the rule, and as high (BridgeFrame.tsx). */
+.bridge__why {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-inline: var(--axis-3);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* The lines of the plate, a block for each group that belongs together. What is far from the window is not drawn. */
+.bridge__knots {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bridge-knot {
+  content-visibility: auto;
+}
+
+.bridge-knot__drawing {
+  position: relative;
+}
+
+.bridge-knot__lines,
+.bridge-knot__texts {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+}
+
+/* A line is one press over the whole width. */
+.bridge-line {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 0 0 0 2px;
+  border: 0;
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+/* The line and the cross of two genes of one name, over the lines of the rows they cross: what is seen is drawn under it. */
+.bridge-line:has(> .bridge-line__reach) {
+  z-index: 1;
+}
+
+.bridge-line__reach {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: transparent;
+  pointer-events: none;
+}
+
+.bridge-line__reach * {
+  pointer-events: fill;
+}
+
+.bridge-line:focus-visible {
+  outline-offset: -2px;
+}
+
+.bridge-line[aria-expanded="true"] {
+  color: var(--ink-1);
+}
+
+@media (hover: hover) {
+  .bridge-line:hover {
+    background: color-mix(in srgb, var(--ink-1) 5%, transparent);
+    color: var(--ink-1);
+  }
+}
+
+@media (--to-slim) {
+  .bridge__heads {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Where a plate has no gutter the names stand over their lines, and an assembly's line stops at the words it meets, as
+   over a list. */
+.bridge__knots[data-under] .bridge-knot__texts text,
+.join-between[data-under] text {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+/* Each line grows once, from the earlier list to the later. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-arriving] .bridge-knot__lines {
+    animation: bridge-over 600ms var(--ease-in-out) both;
+  }
+}
+
+@keyframes bridge-over {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.bridge-knot__body {
+  position: relative;
+  padding: var(--space-3) 0 var(--space-6) var(--space-4);
+  background: var(--paper);
+}
+
+.bridge-knot__words {
+  max-width: var(--measure);
+  margin: 0 0 var(--space-4);
+}
+
+/* Identifiers side by side, as many to a line as there is room for. */
+.bridge-names {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bridge-names > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--text-sm);
+}
+
+.bridge-names a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.bridge-names__times,
+.bridge-names__also,
+.bridge-alone__count {
+  color: var(--ink-3);
+}
+
+@media (pointer: coarse) {
+  .bridge-names a {
+    min-height: var(--finger);
+  }
+}
+
+/* What is in one list alone, under the pairs. */
+.bridge__alone {
+  margin-top: var(--space-5);
+}
+
+.bridge-alone + .bridge-alone {
+  margin-top: var(--space-4);
+}
+
+.bridge-alone__why {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* The ways compared: a table whose bars take the room its words leave. */
+
+.join-ways__say {
+  margin: 0 0 var(--space-3);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* The bar stands on its row's line of words. */
+.join-ways__bar,
+.join-ways__bar-head {
+  width: 50%;
+  min-width: 96px;
+}
+
+.join-ways__svg {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin-top: var(--space-1);
+}
+
+.join-ways__whole {
+  fill: none;
+  stroke: var(--line-strong);
+  vector-effect: non-scaling-stroke;
+}
+
+.join-ways__way {
+  vertical-align: top;
+  text-align: left;
+}
+
+.join-ways__title {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+/* The list's letter is the second row's first cell: it keeps the column's own edge. */
+.join-ways tr > .join-ways__list {
+  padding-left: var(--space-3);
+  color: var(--ink-2);
+  font-weight: var(--weight-regular);
+}
+
+.join-ways .is-none {
+  color: var(--ink-3);
+}
+
+/* A way's two lists stand together: no line between them. */
+.join-ways tbody tr:not(:last-child) > :is(td, .join-ways__list) {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.join-ways tbody tr:not(:first-child) > :is(td, .join-ways__list) {
+  padding-top: var(--space-1);
+}
+
+.join-ways tbody:not(:last-child) > tr:last-child > *,
+.join-ways tbody:not(:last-child) > tr > .join-ways__way {
+  border-bottom: 1px solid var(--line);
+}
+
+.join-ways tbody:last-child > tr > .join-ways__way {
+  border-bottom: 0;
+}
+
+/* On a phone the numbers are the figure. */
+@media (--phone) {
+  .join-ways__bar,
+  .join-ways__bar-head {
+    display: none;
+  }
+
+  .join-ways :is(th, td) {
+    padding-inline: var(--space-1);
+  }
+
+  .join-ways thead .num {
+    white-space: normal;
+  }
+}
+
+/* The lives of a line. */
+.join-lives__said {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.join-lives__others {
+  margin: 0 0 var(--space-4);
+  max-width: var(--measure);
+}
+
+.join-lives__class {
+  margin: var(--space-4) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* On paper the lists keep their dates, which stand where another plate has its controls; and the lines go on over the
+   sheets, parted between two genes, without the signs that open them. */
+@media print {
+  .bridge > .plate__controls {
+    display: block !important;
+  }
+
+  .bridge__heads,
+  .bridge-alone__why {
+    break-after: avoid;
+  }
+
+  figure.bridge,
+  .bridge .life {
+    break-inside: auto;
+  }
+
+  .bridge-knot {
+    content-visibility: visible;
+    break-inside: avoid;
+  }
+
+  .bridge-line > .fold__chevron {
+    display: none;
+  }
+}

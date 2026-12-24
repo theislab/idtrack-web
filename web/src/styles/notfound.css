@@ -1,0 +1,223 @@
+/* The page of an address that is not a page of IDTrack, and the figure of every "no such" state
+   (components/NotFound.tsx, EndedLine.tsx). Calm: the title, one sentence, the figure, the way back. */
+
+@import "./media.css";
+
+/* The head is every page's (app.css, .page-head); the figure follows close under it. */
+.notfound__head {
+  margin-bottom: 0;
+}
+
+.notfound__figure {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: var(--space-7) 0;
+}
+
+/* The site's one figure of an ended line (lib/site/motif.ts): hairlines, the faint lineages at 30 % of the ink. */
+.notfound__figure line {
+  stroke: var(--ink-1);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+
+  /* Its hairlines on whole device pixels at every scale of the drawing (never two soft rows). */
+  shape-rendering: crispedges;
+}
+
+.notfound__faint {
+  opacity: 0.3;
+}
+
+.notfound__cap {
+  stroke-linecap: round;
+}
+
+.notfound__after {
+  stroke-dasharray: 1 5;
+  stroke-linecap: round;
+  opacity: 0.6;
+}
+
+/* The line in ink draws itself once to its end, then its dotted rest appears; under reduced motion it is still. */
+@media (prefers-reduced-motion: no-preference) {
+  .notfound__ended {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: notfound-run 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .notfound__cap,
+  .notfound__after,
+  .notfound__back {
+    animation: arrive 320ms 760ms ease-out both;
+  }
+}
+
+@keyframes notfound-run {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The address's conversion, one line under the lede. */
+.notfound__offer {
+  margin-top: var(--space-3);
+}
+
+.notfound__history {
+  white-space: nowrap;
+}
+
+/* The figure's room is held from the first drawing (the motif, then the thread that ends in its plate: the rule, the
+   strip, the signature line), so nothing under it moves when the lineages come. */
+.notfound__figure-room {
+  min-height: calc(60px + 304px + var(--space-3) + 2lh);
+  margin: var(--space-6) 0 var(--space-5);
+}
+
+.notfound__figure-room > .notfound__figure {
+  margin: 0;
+}
+
+/* The way back stands under the figure from the first moment. */
+.notfound__figure-room .plate__room {
+  min-height: 0;
+}
+
+.notfound__strip {
+  position: relative;
+  height: 304px;
+}
+
+.notfound__strip--small {
+  height: 184px;
+}
+
+/* The canvas takes its box's size (the strip's), never its backing store's: at any pixel density the drawing is the
+   strip, its thread ending at its last release on the rule. */
+.notfound__canvas,
+.notfound__marks {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.notfound__marks {
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* The cap of the thread's last release: a hairline across it, in ink. */
+.notfound__end {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+  stroke-linecap: butt;
+}
+
+/* The Key's marks, as the strip draws them. */
+.notfound__key-ended {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-3);
+}
+
+.notfound__key-context {
+  stroke: var(--thread-context);
+  stroke-width: 1;
+}
+
+/* The thread's id and the way to its history: in the plate's gutter at the thread's height (a lane's label), above
+   the strip on a phone. */
+.notfound__lane {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.notfound__lane--gutter {
+  position: absolute;
+  left: 0;
+  display: grid;
+  gap: 2px;
+  justify-items: start;
+}
+
+.notfound__lane-id {
+  font-size: var(--text-2xs);
+  color: var(--ink-1);
+}
+
+/* On the paper, over the lines of the assemblies. */
+.notfound__drawing > .notfound__lane {
+  width: fit-content;
+  margin-bottom: var(--space-2);
+  padding-right: var(--space-1);
+  background: var(--paper);
+}
+
+/* The way back: the site's sections as the masthead names and sets them, plain, 24 px apart (16 px at the narrowest
+   widths), one row. */
+.notfound__sections {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-4) 0 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.notfound__link {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .notfound__link:hover {
+    color: var(--ink-1);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-decoration-color: var(--ink-1);
+  }
+}
+
+@media (forced-colors: active) {
+  .notfound__figure line,
+  .notfound__end,
+  .notfound__key-ended {
+    stroke: CanvasText;
+  }
+
+  .notfound__key-context {
+    stroke: GrayText;
+  }
+}
+
+/* On a phone the plate's lines are the lane's id over the strip and the signature line (the claim beside the Key on up to
+   three rows, the request under them): the room is the narrowest's, so that
+   nothing under it moves on any phone. */
+@media (--phone) {
+  .notfound__figure-room {
+    min-height: calc(184px + 26px + 15px + var(--space-2) + var(--space-3) + 5.5lh);
+  }
+
+  .notfound__sections {
+    column-gap: var(--space-4);
+  }
+}
+
+@media (--phone) {
+  .notfound__sections li {
+    min-height: var(--finger);
+    display: flex;
+    align-items: center;
+  }
+}

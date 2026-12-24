@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Convert gene identifiers through Ensembl releases, genome assemblies and external databases with IDTrack, in the browser."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fafaf8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <!-- The three faces of the first screen, asked for at once (not after the stylesheet that names them). -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2"
+    />
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/fonts/idtrack-serif.woff2" />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      crossorigin
+      href="/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2"
+    />
+    <link rel="service-desc" href="/api/v1/openapi.json" type="application/json" />
+    <link rel="alternate" href="/llms.txt" type="text/markdown" title="The api, for language models" />
+    <title>IDTrack</title>
+    <script>
+      // The theme chosen earlier (light unless dark or the system's was chosen), before the first paint.
+      var theme = "light";
+      try {
+        var kept = localStorage.getItem("idtrack-theme");
+        if (kept === "dark" || kept === "system") theme = kept;
+      } catch (e) {}
+      document.documentElement.setAttribute("data-theme", theme);
+    </script>
+    <script>
+      // What the page will ask first (the server names it in the head: the words of the answers, and an answer's own
+      // conversion) is asked now, while the page's code is on its way, and the code takes the request over
+      // (api/client.ts, `takeEarly`). A `preload` would be asked twice in Safari, which gives none of them to a fetch.
+      window.idtrackEarly = {};
+      document.querySelectorAll('meta[name="idtrack-early"]').forEach(function (tag) {
+        var stop = new AbortController();
+        var asked = fetch(tag.content, { headers: { Accept: "application/json" }, signal: stop.signal });
+        asked.catch(function () {}); // read by the code that takes it over
+        window.idtrackEarly[tag.content] = { response: asked, stop: stop };
+      });
+    </script>
+    <script>
+      // What is pressed before the page's code is there is kept for it (main.tsx), which does it once the page stands:
+      // the last press alone, and whether it has ended.
+      (function () {
+        var stop = new AbortController();
+        var press = (window.idtrackPress = { on: null, ended: false, at: 0, stop: stop });
+        function keep(event) {
+          if (press.on) press.on.removeAttribute("data-pressed");
+          press.on = event.type === "pointercancel" ? null : event.target.closest("a[href], button");
+          press.ended = event.type === "click";
+          press.at = Date.now();
+          if (press.on && press.ended) press.on.setAttribute("data-pressed", "");
+        }
+        ["pointerdown", "pointercancel", "click"].forEach(function (type) {
+          addEventListener(type, keep, { capture: true, passive: true, signal: stop.signal });
+        });
+      })();
+    </script>
+    <script>
+      // The page's own code, named by the link `data-entry` (scripts/prerender.ts writes it; the development server's page
+      // names its script itself), is started once the browser has drawn the page that the server wrote: Safari draws
+      // nothing while a script of the page is on its way and the page's faces have yet to come. A page out of view is
+      // not drawn, and a face may never come: the code then waits for neither, and 3 s at most.
+      (function () {
+        var started = false;
+        var code;
+        function start() {
+          if (started) return;
+          started = true;
+          var entry = document.querySelector("link[data-entry]");
+          if (entry) import((code = entry.href)).catch(missing);
+        }
+        function read() {
+          if (document.hidden) return start();
+          requestAnimationFrame(function () {
+            setTimeout(start);
+          });
+        }
+        addEventListener("DOMContentLoaded", read);
+        setTimeout(start, 3000);
+
+        // It did not arrive: the page is loaded once more by itself, then says so above what the server wrote (which
+        // stays readable), and is loaded again when the connection returns.
+        function missing(error) {
+          // A fault of code that did arrive is no matter of the connection (every browser's words for one say "module").
+          if (!/module/.test(error && error.message)) throw error;
+          var arrived = performance.getEntriesByType("navigation")[0];
+          // Already a reload, this one's or the person's: once more would bring no other answer.
+          if (arrived && arrived.type !== "reload") return void setTimeout(load, 1000);
+          addEventListener("online", load);
+          say();
+        }
+        // Safari keeps the failure of a file and gives it to the next load too, without asking the server: the file fetched
+        // anew takes its place.
+        function load() {
+          function again() {
+            location.reload();
+          }
+          fetch(code, { cache: "reload", signal: AbortSignal.timeout(5000) }).then(again, again);
+        }
+        function say() {
+          var main = document.querySelector("main") || document.body;
+          var notice = document.createElement("div");
+          notice.className = "notice notice--danger page";
+          notice.setAttribute("role", "alert");
+          var title = document.createElement("h2");
+          title.className = "notice__title";
+          title.textContent = "This page’s code did not arrive";
+          var text = document.createElement("p");
+          text.textContent =
+            "What is missing here, and whatever you want to ask, waits for it. Check your connection, then load the page again.";
+          var button = document.createElement("button");
+          button.type = "button";
+          button.className = "button button--secondary";
+          button.textContent = "Load the page again";
+          button.addEventListener("click", load);
+          var actions = document.createElement("div");
+          actions.className = "notice__actions";
+          actions.append(button);
+          notice.append(title, text, actions);
+          main.prepend(notice);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

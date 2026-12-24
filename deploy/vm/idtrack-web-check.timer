@@ -1,0 +1,13 @@
+# The daily check: every morning at 08:00 Berlin time, after the security updates of the night (04:30 to 05:00,
+# deploy/vm/apt-daily-upgrade.conf; SETUP.md, section 10.10); a check missed while the machine was off runs at its
+# next start. Installed and enabled by `sudo deploy/vm/install_host.sh check`.
+[Unit]
+Description=Daily check of idtrack-web and its machine
+
+[Timer]
+OnCalendar=*-*-* 08:00:00 Europe/Berlin
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

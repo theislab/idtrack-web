@@ -1,0 +1,12 @@
+# The weekly window for a reboot that an update requires: Thursday night, 03:00 to 03:30 Berlin time (SETUP.md,
+# section 10.8). Installed and enabled by `sudo deploy/vm/install_host.sh updates`.
+[Unit]
+Description=Weekly window for a reboot that an installed update requires
+
+[Timer]
+OnCalendar=Thu *-*-* 03:00:00 Europe/Berlin
+RandomizedDelaySec=30min
+Persistent=false
+
+[Install]
+WantedBy=timers.target

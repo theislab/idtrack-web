@@ -1,0 +1,1735 @@
+{
+  "page": "docs-answers",
+  "path": "/docs/answers",
+  "title": "Reading an answer",
+  "lede": ["What comes back for one identifier, and what it rests on."],
+  "figure": {
+    "kind": "answer",
+    "request": { "organism": "homo_sapiens", "identifier": "ENSG00000117289", "from_release": "75" },
+    "caption": [
+      "Ensembl retired this ID of TXNIP and named no successor. ",
+      { "kind": "code", "text": "ENSG00000265972" },
+      " has three of its five transcripts."
+    ],
+    "graph": {
+      "organism": "homo_sapiens",
+      "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+      "releases": [
+        48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75,
+        76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
+        103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116
+      ],
+      "snapshot_release": 116,
+      "serving_assembly": {
+        "48": 36,
+        "49": 36,
+        "50": 36,
+        "51": 36,
+        "52": 36,
+        "53": 36,
+        "54": 36,
+        "55": 37,
+        "56": 37,
+        "57": 37,
+        "58": 37,
+        "59": 37,
+        "60": 37,
+        "61": 37,
+        "62": 37,
+        "63": 37,
+        "64": 37,
+        "65": 37,
+        "66": 37,
+        "67": 37,
+        "68": 37,
+        "69": 37,
+        "70": 37,
+        "71": 37,
+        "72": 37,
+        "73": 37,
+        "74": 37,
+        "75": 37,
+        "76": 38,
+        "77": 38,
+        "78": 38,
+        "79": 38,
+        "80": 38,
+        "81": 38,
+        "82": 38,
+        "83": 38,
+        "84": 38,
+        "85": 38,
+        "86": 38,
+        "87": 38,
+        "88": 38,
+        "89": 38,
+        "90": 38,
+        "91": 38,
+        "92": 38,
+        "93": 38,
+        "94": 38,
+        "95": 38,
+        "96": 38,
+        "97": 38,
+        "98": 38,
+        "99": 38,
+        "100": 38,
+        "101": 38,
+        "102": 38,
+        "103": 38,
+        "104": 38,
+        "105": 38,
+        "106": 38,
+        "107": 38,
+        "108": 38,
+        "109": 38,
+        "110": 38,
+        "111": 38,
+        "112": 38,
+        "113": 38,
+        "114": 38,
+        "115": 38,
+        "116": 38
+      },
+      "assemblies": [
+        {
+          "assembly": 38,
+          "name": "GRCh38",
+          "releases": [
+            76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101,
+            102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116
+          ],
+          "serves": [
+            76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101,
+            102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116
+          ],
+          "external_databases": [
+            "CCDS",
+            "CCDS label",
+            "Clone_based_ensembl_gene",
+            "Clone_based_vega_gene",
+            "EntrezGene",
+            "HGNC Symbol",
+            "Havana gene",
+            "Havana transcript",
+            "Havana translation",
+            "NCBI gene (formerly Entrezgene)",
+            "RFAM",
+            "RFAM label",
+            "RefSeq_mRNA",
+            "RefSeq_mRNA_predicted",
+            "RefSeq_ncRNA",
+            "RefSeq_ncRNA_predicted",
+            "RefSeq_peptide",
+            "RefSeq_peptide_predicted",
+            "UniProtKB Gene Name",
+            "Uniprot/SPTREMBL",
+            "Uniprot/SWISSPROT",
+            "Vega gene",
+            "Vega_gene",
+            "miRBase",
+            "miRBase label"
+          ],
+          "synonym_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)", "UniProtKB Gene Name"]
+        },
+        {
+          "assembly": 37,
+          "name": "GRCh37",
+          "releases": [
+            55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81,
+            82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106,
+            107, 108, 109, 110, 111, 112, 113, 114, 115, 116
+          ],
+          "serves": [55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75],
+          "external_databases": [
+            "CCDS",
+            "CCDS label",
+            "Clone_based_ensembl_gene",
+            "Clone_based_vega_gene",
+            "EntrezGene",
+            "HGNC (automatic)",
+            "HGNC (curated)",
+            "HGNC Symbol",
+            "Havana gene",
+            "Havana transcript",
+            "NCBI gene (formerly Entrezgene)",
+            "RFAM",
+            "RFAM gene name",
+            "RFAM label",
+            "RefSeq_mRNA",
+            "RefSeq_mRNA_predicted",
+            "RefSeq_ncRNA",
+            "RefSeq_ncRNA_predicted",
+            "RefSeq_peptide",
+            "RefSeq_peptide_predicted",
+            "UniProtKB Gene Name",
+            "Uniprot/SPTREMBL",
+            "Uniprot/SWISSPROT",
+            "Vega gene",
+            "Vega_gene",
+            "miRBase",
+            "miRBase gene name",
+            "miRBase label"
+          ],
+          "synonym_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)", "UniProtKB Gene Name"]
+        },
+        {
+          "assembly": 36,
+          "name": "NCBI36",
+          "releases": [48, 49, 50, 51, 52, 53, 54],
+          "serves": [48, 49, 50, 51, 52, 53, 54],
+          "external_databases": [
+            "CCDS",
+            "CCDS label",
+            "Clone_based_ensembl_gene",
+            "Clone_based_vega_gene",
+            "EntrezGene",
+            "HGNC (curated)",
+            "HGNC Symbol",
+            "Havana gene",
+            "Havana transcript",
+            "Havana translation",
+            "IMGT/GENE-DB",
+            "NCBI gene (formerly Entrezgene)",
+            "RFAM",
+            "RFAM label",
+            "RefSeq DNA",
+            "RefSeq peptide",
+            "RefSeq_mRNA",
+            "RefSeq_mRNA_predicted",
+            "RefSeq_ncRNA",
+            "RefSeq_ncRNA_predicted",
+            "RefSeq_peptide",
+            "RefSeq_peptide_predicted",
+            "UniProtKB/SpliceVariant",
+            "UniProtKB/Swiss-Prot",
+            "UniProtKB/TrEMBL",
+            "Uniprot/SPTREMBL",
+            "Uniprot/SWISSPROT",
+            "miRBase",
+            "miRBase label"
+          ],
+          "synonym_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)"]
+        }
+      ]
+    },
+    "recorded": {
+      "query_id": "ENSG00000117289",
+      "graph_id": "ENSG00000117289",
+      "match": "exact",
+      "known_versions": [],
+      "read_at": { "first": 75, "last": 75 },
+      "read_at_given": { "first": 75, "last": 75 },
+      "read_at_fallback": false,
+      "from_databases": ["base_ensembl_gene"],
+      "to_release": 116,
+      "final_database": "ensembl_gene",
+      "candidates": [
+        {
+          "gene": "ENSG00000265972.8",
+          "target": "ENSG00000265972.8",
+          "best": true,
+          "entry_gene": "ENSG00000117289.7",
+          "entry_databases": ["base_ensembl_gene"],
+          "authority": false,
+          "display_name": false,
+          "display_rank": 2,
+          "final_confidence": 0,
+          "path": [0, 1],
+          "final_path": [],
+          "route": "transcript_record",
+          "links": ["kept_transcript"],
+          "place_at_start": null,
+          "place_at_target": null,
+          "content": [3, 5],
+          "symbol": "TXNIP"
+        }
+      ],
+      "status": "converted",
+      "route": "transcript_record",
+      "change": "replaced",
+      "notes": [
+        {
+          "code": "transcript_record",
+          "tone": "warning",
+          "text": "Ensembl's gene record of ENSG00000117289.7 is silent; at 116 ENSG00000265972.8 (TXNIP) holds 3 of its 5 transcripts of release 75 (ENST00000425134, ENST00000486597 and ENST00000488537).",
+          "genes": ["ENSG00000265972.8"],
+          "releases": [75, 116]
+        },
+        {
+          "code": "replaced",
+          "tone": "fact",
+          "text": "ENSG00000117289.7 (TXNIP), read at 75, is replaced at 116 by another gene id, ENSG00000265972.8 (TXNIP), reached as the holder at 116 of the transcripts it had at 75.",
+          "genes": ["ENSG00000117289.7", "ENSG00000265972.8"],
+          "releases": [75, 116]
+        }
+      ],
+      "tie": false,
+      "decided_by": "content",
+      "record_answer": [],
+      "agreement": "single",
+      "origins_for": ["mapping"],
+      "origins_against": [],
+      "assembly_relation": "chain",
+      "fork": false,
+      "alternative_locus_genes": [],
+      "no_target": false,
+      "no_target_genes": [],
+      "other_readings": [],
+      "answer_genes": ["ENSG00000265972.8"],
+      "answer_read": ["ENSG00000117289.7"],
+      "evidence": [
+        {
+          "kind": "kept_transcript",
+          "entry_gene": "ENSG00000117289.7",
+          "gene": "ENSG00000265972.8",
+          "objects": ["ENST00000425134", "ENST00000486597", "ENST00000488537"],
+          "events": [],
+          "read_release": 75,
+          "held_release": 116,
+          "votes": true,
+          "place": null
+        },
+        {
+          "kind": "nearest_place",
+          "entry_gene": "ENSG00000117289.7",
+          "gene": "ENSG00000265972.8",
+          "objects": [],
+          "events": [],
+          "read_release": 75,
+          "held_release": 116,
+          "votes": false,
+          "place": "half"
+        },
+        {
+          "kind": "record_key",
+          "entry_gene": "ENSG00000117289.7",
+          "gene": "ENSG00000265972.8",
+          "objects": [
+            "EntrezGene:10628",
+            "HGNC:HGNC:16952",
+            "RefSeq_mRNA:NM_006472",
+            "RefSeq_peptide:NP_006463",
+            "Uniprot/SWISSPROT:Q9H3M7"
+          ],
+          "events": [],
+          "read_release": 75,
+          "held_release": 116,
+          "votes": false,
+          "place": null
+        }
+      ],
+      "error": null,
+      "path": {
+        "nodes": [
+          {
+            "id": "ENSG00000117289",
+            "kind": "base_ensembl_gene",
+            "label": "ENSG00000117289",
+            "databases": [],
+            "active": [],
+            "assemblies": [],
+            "non_reference": [],
+            "places": []
+          },
+          {
+            "id": "ENSG00000117289.7",
+            "kind": "ensembl_gene",
+            "label": "ENSG00000117289.7",
+            "databases": [],
+            "active": [[62, 75]],
+            "assemblies": [37],
+            "non_reference": [],
+            "places": [
+              {
+                "assembly": 37,
+                "region": "1",
+                "start": 145438469,
+                "end": 145442635,
+                "strand": 1,
+                "releases": [[62, 75]],
+                "reference": true
+              }
+            ]
+          },
+          {
+            "id": "ENSG00000265972.8",
+            "kind": "ensembl_gene",
+            "label": "ENSG00000265972.8",
+            "databases": [],
+            "active": [[116, null]],
+            "assemblies": [38],
+            "non_reference": [],
+            "places": [
+              {
+                "assembly": 38,
+                "region": "1",
+                "start": 145992435,
+                "end": 145996580,
+                "strand": -1,
+                "releases": [[116, 116]],
+                "reference": true
+              }
+            ]
+          }
+        ],
+        "steps": [
+          {
+            "kind": "entry",
+            "source": "ENSG00000117289",
+            "target": "ENSG00000117289.7",
+            "key": null,
+            "release": 75,
+            "old_release": null,
+            "new_release": null,
+            "weight": null,
+            "splits": 0,
+            "merges": 0,
+            "databases": ["base_ensembl_gene"],
+            "assembly": 37,
+            "old_assembly": null,
+            "reason": "entry",
+            "places": null
+          },
+          {
+            "kind": "kept_transcript",
+            "source": "ENSG00000117289.7",
+            "target": "ENSG00000265972.8",
+            "key": null,
+            "release": 116,
+            "old_release": null,
+            "new_release": null,
+            "weight": null,
+            "splits": 0,
+            "merges": 0,
+            "databases": [],
+            "assembly": null,
+            "old_assembly": null,
+            "reason": "kept_transcript",
+            "places": null
+          }
+        ],
+        "shared_identifiers": [],
+        "refused": [],
+        "lives": [
+          {
+            "gene": "ENSG00000117289",
+            "active": [[48, 75]],
+            "versions": [
+              { "version": 4, "active": [[48, 54]] },
+              { "version": 5, "active": [[55, 55]] },
+              { "version": 6, "active": [[56, 61]] },
+              { "version": 7, "active": [[62, 75]] }
+            ],
+            "names": [{ "name": "TXNIP", "database": "HGNC Symbol", "releases": [[48, 75]] }],
+            "asked": [[48, 75]],
+            "synonym": []
+          },
+          {
+            "gene": "ENSG00000265972",
+            "active": [[68, 116]],
+            "versions": [
+              { "version": 1, "active": [[68, 75]] },
+              { "version": 2, "active": [[76, 76]] },
+              { "version": 3, "active": [[77, 78]] },
+              { "version": 4, "active": [[79, 80]] },
+              { "version": 5, "active": [[81, 97]] },
+              { "version": 6, "active": [[98, 114]] },
+              { "version": 7, "active": [[115, 115]] },
+              { "version": 8, "active": [[116, 116]] }
+            ],
+            "names": [{ "name": "TXNIP", "database": "HGNC Symbol", "releases": [[76, 116]] }],
+            "asked": [],
+            "synonym": []
+          }
+        ]
+      },
+      "answers_requested_database": true,
+      "had_by": { "count": 0, "genes": [] },
+      "other_meanings": [],
+      "symbols_read": [
+        { "gene": "ENSG00000117289.7", "symbol": "TXNIP", "release": 75, "symbol_of": ["ENSG00000265972.8"] }
+      ],
+      "symbol_of": [],
+      "form": null,
+      "current_version": null,
+      "y_copies": [],
+      "certainty": { "code": "noted", "because": ["replaced", "note"], "rivals": [] },
+      "symbols": { "ENSG00000265972.8": "TXNIP" },
+      "display_names": {},
+      "authority_ids": { "ENSG00000265972.8": { "database": "HGNC", "id": "HGNC:16952" } },
+      "not_added": [],
+      "other_organism": null
+    }
+  },
+  "sections": [
+    {
+      "id": "reading",
+      "title": "What an answer says",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "The sentence at the top says what became of your gene. Under it are the status and how far the evidence agrees. The answer itself is at the end of its line in the drawing. The rest of the page is ",
+            { "kind": "link", "to": "/docs/answers#evidence", "content": ["the evidence"] },
+            "."
+          ]
+        },
+        { "kind": "heading", "id": "status", "title": "Status" },
+        {
+          "kind": "table",
+          "head": ["Status", "What came back", "What to do"],
+          "rows": [
+            {
+              "cells": [
+                ["Converted ", { "kind": "code", "text": "converted" }],
+                ["One gene."],
+                ["Read what is above the drawing, then use it."]
+              ]
+            },
+            {
+              "cells": [
+                ["Not settled ", { "kind": "code", "text": "converted" }],
+                [
+                  "One gene, and another that your text can mean as well: ",
+                  { "kind": "em", "content": ["HBD or HBB"] },
+                  " where both have a name."
+                ],
+                [
+                  { "kind": "link", "to": "/docs/answers#which-gene", "content": ["Take the one your source means"] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                ["Converted, certainty unknown ", { "kind": "code", "text": "converted" }],
+                ["One gene. The server could not tell just now whether your text can mean another gene too."],
+                ["Ask again: a line above the drawing has the button."]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  { "kind": "link", "to": "/docs/glossary#tie", "content": ["Tie"], "term": true },
+                  " ",
+                  { "kind": "code", "text": "tie" }
+                ],
+                [
+                  "Several genes that the evidence cannot rank. Where some share a symbol, the page counts ",
+                  { "kind": "em", "content": ["gene IDs"] },
+                  ", because one gene can have several."
+                ],
+                ["Keep them all unless you know which one was measured."]
+              ]
+            },
+            {
+              "cells": [
+                ["One gene, several IDs ", { "kind": "code", "text": "tie" }],
+                ["A gene with more than one ID in the target database."],
+                ["Keep them all."]
+              ]
+            },
+            {
+              "cells": [
+                ["Found, no ID ", { "kind": "code", "text": "no_target" }],
+                ["A gene that has no ID in the target database."],
+                ["Use the gene, or ask for another database."]
+              ]
+            },
+            {
+              "cells": [
+                ["No gene ", { "kind": "code", "text": "unresolved" }],
+                ["Nothing: the data has the identifier, but it leads to no gene."],
+                [
+                  "A name can live on under another gene ID: the page says so, and reads the name there. Else look at the place the gene had, or report the ID as ended."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                ["Not found ", { "kind": "code", "text": "not_found" }],
+                ["Nothing, because no release has this text."],
+                ["Check the spelling, the organism, and whether a spreadsheet made a date of it."]
+              ]
+            },
+            {
+              "cells": [
+                ["Not read as typed ", { "kind": "code", "text": "not_found" }],
+                ["A text that is no identifier but contains some: a variant, or several names in one cell."],
+                ["Convert what it contains."]
+              ]
+            },
+            {
+              "cells": [
+                ["Unknown version ", { "kind": "code", "text": "unknown_version" }],
+                ["The ID is known, but not this version of it."],
+                ["Leave the version out, or use one of those listed."]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "which-gene", "title": "Which gene you mean" },
+        {
+          "kind": "text",
+          "content": [
+            "One name can have been the name of two genes. A line above the drawing names the other gene, whether your text was its symbol or a synonym, and when. A button converts that gene."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "IDTrack still answers with the gene that the record leads to. At release 48 Ensembl had one gene over HBB and HBD, whose ID is HBD’s today, and HBB has a gene of its own since. Which one to take depends on who wrote the name. An author means the gene that has it as its symbol. A table made with that release means the gene ID beside it."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "em", "content": ["Also a name of BRIP1"] },
+            ", above BACH1, is no such doubt. BACH1 is the symbol of the gene of the answer, and a database lists it for another gene too."
+          ]
+        },
+        { "kind": "heading", "id": "route", "title": "How the gene was reached" },
+        {
+          "kind": "text",
+          "content": [
+            "What joins the gene your text named to the answer. ",
+            { "kind": "em", "content": ["Same gene ID"] },
+            ": Ensembl still lists it. ",
+            { "kind": "em", "content": ["Recorded link"] },
+            ": Ensembl’s gene history leads to another ID. ",
+            { "kind": "em", "content": ["By its transcripts"] },
+            ": that history does not settle it, and this gene has the old one’s transcripts. ",
+            { "kind": "em", "content": ["Inferred link"] },
+            ": IDTrack made it. ",
+            { "kind": "em", "content": ["Read at"] },
+            " the target release: no history was followed."
+          ]
+        },
+        { "kind": "heading", "id": "warnings", "title": "Warnings and notes" },
+        {
+          "kind": "text",
+          "content": [
+            "A ",
+            { "kind": "em", "content": ["warning"] },
+            " changes how far you can trust an answer. Those about which gene is meant are above the drawing, the others right under it."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "A ",
+            { "kind": "em", "content": ["note"] },
+            " only tells you more. It is under ",
+            { "kind": "em", "content": ["Also noted"] },
+            ": that a gene was split, that a name was once its symbol, or the lowest score on the path. The score is Ensembl’s own and chooses no answer."
+          ]
+        },
+        { "kind": "text", "content": ["These warnings matter most:"] },
+        {
+          "kind": "list",
+          "ordered": false,
+          "items": [
+            [
+              { "kind": "strong", "content": ["Also once the symbol of another gene."] },
+              " You gave no release, and at an earlier one the name was another gene’s, as NAA38 was LSM8’s until 2014. The line names that gene, and a link reads the name as it was then."
+            ],
+            [
+              { "kind": "strong", "content": ["Not read at the release given."] },
+              " For example, release 93 does not have SEPTIN2. Check which release your data is from."
+            ],
+            [
+              { "kind": "strong", "content": ["The ID stayed, its transcripts moved."] },
+              " Counts made under this ID then and now measure different transcripts. Compare the two gene models."
+            ],
+            [
+              { "kind": "strong", "content": ["Not on the reference sequence."] },
+              " The gene lies on a haplotype or a patch, and data aligned to the reference sequence alone has no counts for it. HLA-DRB4 has three such copies, each with its own ID, so the answer is a tie of the three."
+            ]
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [{ "kind": "link", "to": "/docs/codes#notes", "content": ["Every code"] }, " has every warning."]
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "title": "What you ask",
+      "blocks": [
+        { "kind": "heading", "id": "identifier", "title": "Identifier" },
+        {
+          "kind": "text",
+          "content": [
+            "Give one gene, transcript or protein as you have it: an Ensembl ID with or without its version, a symbol, a synonym, or an accession of RefSeq, UniProt, NCBI Gene and others."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "A text of another kind is told by its form: a number of HGNC or OMIM, a variant such as ",
+            { "kind": "code", "text": "NM_000492.3:c.1521_1523del" },
+            ", a place on the genome, a microarray probe, or several names in one cell. The answer says what it is, converts the identifiers it contains, or leads to the database that has it."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "IDTrack does not guess, so 7157.0 is not found, although 7157 is. ",
+            { "kind": "code", "text": "ENSG00000141510.020" },
+            " is an unknown version, because Ensembl never gave it. ",
+            { "kind": "code", "text": "ENSG00000141510.99" },
+            " is newer than any here, so it is read as the latest, with a warning."
+          ]
+        },
+        { "kind": "heading", "id": "from-release", "title": "Source release" },
+        { "kind": "text", "content": ["On the form: ", { "kind": "em", "content": ["Written at"] }, "."] },
+        {
+          "kind": "text",
+          "content": [
+            "The Ensembl release your identifier was written at. It matters because names move: NAA38 at release 75 (February 2014) is the gene now called LSM8, and today NAA38 is another gene."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "Give a release (75), a range (74-75), or a year or a month (May 2014) and choose among the releases in use then. If you do not know it, the text is read at the target release or, if it is not there, at the last release that has it."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "A range is read at each of its releases. ADORA3 from 80 to 81 is a tie, because the symbol moved. If you do not know the release of a list, ",
+            { "kind": "link", "to": "/docs/lists#dating", "content": ["its identifiers can often tell"] },
+            "."
+          ]
+        },
+        { "kind": "heading", "id": "to-release", "title": "Target database and release" },
+        {
+          "kind": "text",
+          "content": [
+            "The kind of identifier you get back, such as the Ensembl gene ID, the approved symbol (HGNC Symbol) or the NCBI Gene ID (EntrezGene). IDTrack finds the gene first and then reads its IDs in this database, so your choice here never changes the gene."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "A gene can have several IDs there, and you get them all. If it has none, the answer is the gene itself. Ensembl’s transcript and protein IDs can be given, but not asked for."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "The target release is the latest here unless you choose another. An older one suits data made with it: RACK1 at release 75 is ",
+            { "kind": "code", "text": "ENSG00000204628" },
+            ", which that release named GNB2L1. ",
+            { "kind": "link", "to": "/docs/graph#databases", "content": ["Not every release has every database"] },
+            "."
+          ]
+        },
+        { "kind": "heading", "id": "source-database", "title": "Source database" },
+        {
+          "kind": "text",
+          "content": [
+            "The database your identifier comes from. Leave it empty unless one text means different genes in different databases. For example, 7157 at release 52 (2008) is the NCBI Gene ID of TP53 and also a Havana ID of another gene, so the answer is a tie until you choose EntrezGene."
+          ]
+        },
+        { "kind": "text", "content": ["Once it is set, a text that is no ID of this database has no answer."] },
+        { "kind": "heading", "id": "inference", "title": "Inferred links" },
+        {
+          "kind": "text",
+          "content": [
+            "Sometimes Ensembl retires a gene ID and names no successor, and its transcripts lead to no gene either. IDTrack can then link the gene at the identical place or, last, one that had the same identifier. Such a link is always marked as inferred, with the place or the identifier behind it."
+          ]
+        },
+        { "kind": "text", "content": ["With inferred links off, such an ID has no answer."] },
+        {
+          "kind": "text",
+          "content": [
+            "A successor by transcripts rests on Ensembl’s own records, so it stays when inferred links are off. ",
+            { "kind": "link", "to": "/docs/codes#shared-identifier-rules", "content": ["These rules"] },
+            " say which shared identifiers count."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "title": "The path",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "How your identifier reached its answer, over the releases from left to right. Each row is one gene ID, drawn for as long as Ensembl listed it, with its names above it."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "The blue line is what IDTrack followed: solid along Ensembl’s history, dashed to a successor by transcripts, dotted for an inferred link. ",
+            { "kind": "em", "content": ["5 more merged here"] },
+            " counts gene IDs that the drawing leaves out; a press adds them. ",
+            { "kind": "em", "content": ["Key"] },
+            " names every mark."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "em", "content": ["Picture"] },
+            " under the drawing saves it as SVG or PNG, with its title, its key and its source, and copies a caption for it. Every drawing of the site has the same menu. ",
+            { "kind": "em", "content": ["Copy"] },
+            " beside the answer gives the answer itself: as one line for a notebook, as a link, or as a file."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "in-other-databases",
+      "title": "In other databases",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "The IDs of the answer’s gene in every database a conversion can end in at the target release. Several IDs of one database are IDs of one gene, not rival answers: TP53 has 25 RefSeq transcripts at 116."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "They are Ensembl’s cross-references, so a database’s own file can differ, for example where it changed after that release."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evidence",
+      "title": "Why this gene",
+      "blocks": [
+        {
+          "kind": "answer",
+          "request": { "organism": "homo_sapiens", "identifier": "MEG8", "from_release": "83" },
+          "caption": [
+            "Ensembl still lists the ID that MEG8 had, but six of its seven transcripts are now in ",
+            { "kind": "code", "text": "ENSG00000225746" },
+            ", the gene called MEG8 today. Both are returned."
+          ],
+          "graph": {
+            "organism": "homo_sapiens",
+            "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+            "releases": [
+              48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73,
+              74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99,
+              100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116
+            ],
+            "snapshot_release": 116,
+            "serving_assembly": {
+              "48": 36,
+              "49": 36,
+              "50": 36,
+              "51": 36,
+              "52": 36,
+              "53": 36,
+              "54": 36,
+              "55": 37,
+              "56": 37,
+              "57": 37,
+              "58": 37,
+              "59": 37,
+              "60": 37,
+              "61": 37,
+              "62": 37,
+              "63": 37,
+              "64": 37,
+              "65": 37,
+              "66": 37,
+              "67": 37,
+              "68": 37,
+              "69": 37,
+              "70": 37,
+              "71": 37,
+              "72": 37,
+              "73": 37,
+              "74": 37,
+              "75": 37,
+              "76": 38,
+              "77": 38,
+              "78": 38,
+              "79": 38,
+              "80": 38,
+              "81": 38,
+              "82": 38,
+              "83": 38,
+              "84": 38,
+              "85": 38,
+              "86": 38,
+              "87": 38,
+              "88": 38,
+              "89": 38,
+              "90": 38,
+              "91": 38,
+              "92": 38,
+              "93": 38,
+              "94": 38,
+              "95": 38,
+              "96": 38,
+              "97": 38,
+              "98": 38,
+              "99": 38,
+              "100": 38,
+              "101": 38,
+              "102": 38,
+              "103": 38,
+              "104": 38,
+              "105": 38,
+              "106": 38,
+              "107": 38,
+              "108": 38,
+              "109": 38,
+              "110": 38,
+              "111": 38,
+              "112": 38,
+              "113": 38,
+              "114": 38,
+              "115": 38,
+              "116": 38
+            },
+            "assemblies": [
+              {
+                "assembly": 38,
+                "name": "GRCh38",
+                "releases": [
+                  76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100,
+                  101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116
+                ],
+                "serves": [
+                  76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100,
+                  101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116
+                ],
+                "external_databases": [
+                  "CCDS",
+                  "CCDS label",
+                  "Clone_based_ensembl_gene",
+                  "Clone_based_vega_gene",
+                  "EntrezGene",
+                  "HGNC Symbol",
+                  "Havana gene",
+                  "Havana transcript",
+                  "Havana translation",
+                  "NCBI gene (formerly Entrezgene)",
+                  "RFAM",
+                  "RFAM label",
+                  "RefSeq_mRNA",
+                  "RefSeq_mRNA_predicted",
+                  "RefSeq_ncRNA",
+                  "RefSeq_ncRNA_predicted",
+                  "RefSeq_peptide",
+                  "RefSeq_peptide_predicted",
+                  "UniProtKB Gene Name",
+                  "Uniprot/SPTREMBL",
+                  "Uniprot/SWISSPROT",
+                  "Vega gene",
+                  "Vega_gene",
+                  "miRBase",
+                  "miRBase label"
+                ],
+                "synonym_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)", "UniProtKB Gene Name"]
+              },
+              {
+                "assembly": 37,
+                "name": "GRCh37",
+                "releases": [
+                  55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79,
+                  80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103,
+                  104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116
+                ],
+                "serves": [55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75],
+                "external_databases": [
+                  "CCDS",
+                  "CCDS label",
+                  "Clone_based_ensembl_gene",
+                  "Clone_based_vega_gene",
+                  "EntrezGene",
+                  "HGNC (automatic)",
+                  "HGNC (curated)",
+                  "HGNC Symbol",
+                  "Havana gene",
+                  "Havana transcript",
+                  "NCBI gene (formerly Entrezgene)",
+                  "RFAM",
+                  "RFAM gene name",
+                  "RFAM label",
+                  "RefSeq_mRNA",
+                  "RefSeq_mRNA_predicted",
+                  "RefSeq_ncRNA",
+                  "RefSeq_ncRNA_predicted",
+                  "RefSeq_peptide",
+                  "RefSeq_peptide_predicted",
+                  "UniProtKB Gene Name",
+                  "Uniprot/SPTREMBL",
+                  "Uniprot/SWISSPROT",
+                  "Vega gene",
+                  "Vega_gene",
+                  "miRBase",
+                  "miRBase gene name",
+                  "miRBase label"
+                ],
+                "synonym_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)", "UniProtKB Gene Name"]
+              },
+              {
+                "assembly": 36,
+                "name": "NCBI36",
+                "releases": [48, 49, 50, 51, 52, 53, 54],
+                "serves": [48, 49, 50, 51, 52, 53, 54],
+                "external_databases": [
+                  "CCDS",
+                  "CCDS label",
+                  "Clone_based_ensembl_gene",
+                  "Clone_based_vega_gene",
+                  "EntrezGene",
+                  "HGNC (curated)",
+                  "HGNC Symbol",
+                  "Havana gene",
+                  "Havana transcript",
+                  "Havana translation",
+                  "IMGT/GENE-DB",
+                  "NCBI gene (formerly Entrezgene)",
+                  "RFAM",
+                  "RFAM label",
+                  "RefSeq DNA",
+                  "RefSeq peptide",
+                  "RefSeq_mRNA",
+                  "RefSeq_mRNA_predicted",
+                  "RefSeq_ncRNA",
+                  "RefSeq_ncRNA_predicted",
+                  "RefSeq_peptide",
+                  "RefSeq_peptide_predicted",
+                  "UniProtKB/SpliceVariant",
+                  "UniProtKB/Swiss-Prot",
+                  "UniProtKB/TrEMBL",
+                  "Uniprot/SPTREMBL",
+                  "Uniprot/SWISSPROT",
+                  "miRBase",
+                  "miRBase label"
+                ],
+                "synonym_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)"]
+              }
+            ]
+          },
+          "recorded": {
+            "query_id": "MEG8",
+            "graph_id": "MEG8",
+            "match": "exact",
+            "known_versions": [],
+            "read_at": { "first": 83, "last": 83 },
+            "read_at_given": { "first": 83, "last": 83 },
+            "read_at_fallback": false,
+            "from_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)"],
+            "to_release": 116,
+            "final_database": "ensembl_gene",
+            "candidates": [
+              {
+                "gene": "ENSG00000258399.10",
+                "target": "ENSG00000258399.10",
+                "best": true,
+                "entry_gene": "ENSG00000258399.6",
+                "entry_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)"],
+                "authority": true,
+                "display_name": true,
+                "display_rank": 0,
+                "final_confidence": 0,
+                "path": [0, 1, 2, 3, 4, 5, 6, 7],
+                "final_path": [],
+                "route": "same_id",
+                "links": ["same_id"],
+                "place_at_start": null,
+                "place_at_target": null,
+                "content": null,
+                "symbol": "MIR493HG"
+              },
+              {
+                "gene": "ENSG00000225746.15",
+                "target": "ENSG00000225746.15",
+                "best": true,
+                "entry_gene": "ENSG00000258399.6",
+                "entry_databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)"],
+                "authority": true,
+                "display_name": true,
+                "display_rank": 0,
+                "final_confidence": 0,
+                "path": [0, 8],
+                "final_path": [],
+                "route": "transcript_record",
+                "links": ["kept_transcript"],
+                "place_at_start": null,
+                "place_at_target": null,
+                "content": [6, 7],
+                "symbol": "MEG8"
+              }
+            ],
+            "status": "tie",
+            "route": "same_id",
+            "change": "replaced",
+            "notes": [
+              {
+                "code": "tie",
+                "tone": "warning",
+                "text": "ENSG00000258399.10 (MIR493HG), one of the 2 genes of the tie: HGNC Symbol and NCBI gene (formerly Entrezgene) give MEG8 to it at 83; it overlaps the old gene's place, which decides nothing (Ensembl's gene record and the transcripts of the gene read name its genes between them).",
+                "genes": ["ENSG00000258399.10"],
+                "releases": [83]
+              },
+              {
+                "code": "tie",
+                "tone": "warning",
+                "text": "ENSG00000225746.15 (MEG8), one of the 2 genes of the tie: it is the gene that holds at 116 the transcripts ENSG00000258399.6 had at 83; it overlaps the old gene's place; it holds 6 of the 7 transcripts of release 83, which decides nothing (Ensembl's gene record and the transcripts of the gene read name its genes between them).",
+                "genes": ["ENSG00000225746.15"],
+                "releases": [83]
+              },
+              {
+                "code": "id_kept_content_moved",
+                "tone": "warning",
+                "text": "ENSG00000258399 is still listed at 116, but ENSG00000225746.15 (MEG8) holds 6 of its 7 transcripts of release 83: it answers a tie of the id and that gene, each with its evidence, while Ensembl's record names the id.",
+                "genes": ["ENSG00000225746.15", "ENSG00000258399.10"],
+                "releases": [83, 116]
+              },
+              {
+                "code": "replaced",
+                "tone": "fact",
+                "text": "ENSG00000258399.6 (MEG8), read at 83, is replaced at 116 by another gene id, ENSG00000225746.15 (MEG8), reached as the holder at 116 of the transcripts it had at 83.",
+                "genes": ["ENSG00000225746.15", "ENSG00000258399.6"],
+                "releases": [83, 116]
+              },
+              {
+                "code": "renamed",
+                "tone": "fact",
+                "text": "MEG8 named ENSG00000258399.6 at 83; at 116 the gene no longer carries it and HGNC Symbol names it MIR493HG.",
+                "genes": ["ENSG00000258399.10"],
+                "releases": [83, 116]
+              },
+              {
+                "code": "lowest_score",
+                "tone": "fact",
+                "text": "The lowest of Ensembl's mapping scores on the best answer's path is 0.345609, at 84→85.",
+                "genes": [],
+                "releases": [84, 85]
+              }
+            ],
+            "tie": true,
+            "decided_by": "tie",
+            "record_answer": ["ENSG00000258399.10"],
+            "agreement": "single",
+            "origins_for": ["mapping"],
+            "origins_against": [],
+            "assembly_relation": "same",
+            "fork": false,
+            "alternative_locus_genes": [],
+            "no_target": false,
+            "no_target_genes": [],
+            "other_readings": [],
+            "answer_genes": ["ENSG00000258399.10", "ENSG00000225746.15"],
+            "answer_read": ["ENSG00000258399.6", "ENSG00000258399.6"],
+            "evidence": [
+              {
+                "kind": "same_id",
+                "entry_gene": "ENSG00000258399.6",
+                "gene": "ENSG00000258399.10",
+                "objects": [],
+                "events": [
+                  ["ENSG00000258399.6", "ENSG00000258399.7", 84, 85, 0.345609, null],
+                  ["ENSG00000258399.7", "ENSG00000258399.8", 106, 107, 0.99, null],
+                  ["ENSG00000258399.8", "ENSG00000258399.9", 111, 112, 0.99, null],
+                  ["ENSG00000258399.9", "ENSG00000258399.10", 112, 113, 0.99, null]
+                ],
+                "read_release": 83,
+                "held_release": 116,
+                "votes": true,
+                "place": null
+              },
+              {
+                "kind": "nearest_place",
+                "entry_gene": "ENSG00000258399.6",
+                "gene": "ENSG00000258399.10",
+                "objects": [],
+                "events": [],
+                "read_release": 83,
+                "held_release": 116,
+                "votes": false,
+                "place": "overlap"
+              },
+              {
+                "kind": "kept_transcript",
+                "entry_gene": "ENSG00000258399.6",
+                "gene": "ENSG00000225746.15",
+                "objects": [
+                  "ENST00000553421",
+                  "ENST00000553465",
+                  "ENST00000553584",
+                  "ENST00000554323",
+                  "ENST00000554852",
+                  "ENST00000556475"
+                ],
+                "events": [],
+                "read_release": 83,
+                "held_release": 116,
+                "votes": true,
+                "place": null
+              },
+              {
+                "kind": "nearest_place",
+                "entry_gene": "ENSG00000258399.6",
+                "gene": "ENSG00000225746.15",
+                "objects": [],
+                "events": [],
+                "read_release": 83,
+                "held_release": 116,
+                "votes": false,
+                "place": "overlap"
+              },
+              {
+                "kind": "record_key",
+                "entry_gene": "ENSG00000258399.6",
+                "gene": "ENSG00000225746.15",
+                "objects": ["HGNC:HGNC:14574"],
+                "events": [],
+                "read_release": 83,
+                "held_release": 116,
+                "votes": false,
+                "place": null
+              }
+            ],
+            "error": null,
+            "path": {
+              "nodes": [
+                {
+                  "id": "MEG8",
+                  "kind": "external",
+                  "label": "MEG8",
+                  "databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)", "Vega gene"],
+                  "active": [],
+                  "assemblies": [],
+                  "non_reference": [],
+                  "places": []
+                },
+                {
+                  "id": "ENSG00000258399.6",
+                  "kind": "ensembl_gene",
+                  "label": "ENSG00000258399.6",
+                  "databases": [],
+                  "active": [[81, 84]],
+                  "assemblies": [38],
+                  "non_reference": [],
+                  "places": [
+                    {
+                      "assembly": 38,
+                      "region": "14",
+                      "start": 100894770,
+                      "end": 100935999,
+                      "strand": 1,
+                      "releases": [[81, 84]],
+                      "reference": true
+                    }
+                  ]
+                },
+                {
+                  "id": "ENSG00000258399.7",
+                  "kind": "ensembl_gene",
+                  "label": "ENSG00000258399.7",
+                  "databases": [],
+                  "active": [[85, 106]],
+                  "assemblies": [38],
+                  "non_reference": [],
+                  "places": [
+                    {
+                      "assembly": 38,
+                      "region": "14",
+                      "start": 100836269,
+                      "end": 100947194,
+                      "strand": 1,
+                      "releases": [[85, 106]],
+                      "reference": true
+                    }
+                  ]
+                },
+                {
+                  "id": "ENSG00000258399.8",
+                  "kind": "ensembl_gene",
+                  "label": "ENSG00000258399.8",
+                  "databases": [],
+                  "active": [[107, 111]],
+                  "assemblies": [38],
+                  "non_reference": [],
+                  "places": [
+                    {
+                      "assembly": 38,
+                      "region": "14",
+                      "start": 100836269,
+                      "end": 100955006,
+                      "strand": 1,
+                      "releases": [[107, 111]],
+                      "reference": true
+                    }
+                  ]
+                },
+                {
+                  "id": "ENSG00000258399.9",
+                  "kind": "ensembl_gene",
+                  "label": "ENSG00000258399.9",
+                  "databases": [],
+                  "active": [[112, 112]],
+                  "assemblies": [38],
+                  "non_reference": [],
+                  "places": [
+                    {
+                      "assembly": 38,
+                      "region": "14",
+                      "start": 100836269,
+                      "end": 100947194,
+                      "strand": 1,
+                      "releases": [[112, 112]],
+                      "reference": true
+                    }
+                  ]
+                },
+                {
+                  "id": "ENSG00000258399.10",
+                  "kind": "ensembl_gene",
+                  "label": "ENSG00000258399.10",
+                  "databases": [],
+                  "active": [[113, null]],
+                  "assemblies": [38],
+                  "non_reference": [],
+                  "places": [
+                    {
+                      "assembly": 38,
+                      "region": "14",
+                      "start": 100836269,
+                      "end": 100947194,
+                      "strand": 1,
+                      "releases": [[113, 116]],
+                      "reference": true
+                    }
+                  ]
+                },
+                {
+                  "id": "ENSG00000225746.15",
+                  "kind": "ensembl_gene",
+                  "label": "ENSG00000225746.15",
+                  "databases": [],
+                  "active": [[113, null]],
+                  "assemblies": [38],
+                  "non_reference": [],
+                  "places": [
+                    {
+                      "assembly": 38,
+                      "region": "14",
+                      "start": 100883057,
+                      "end": 101038859,
+                      "strand": 1,
+                      "releases": [[113, 116]],
+                      "reference": true
+                    }
+                  ]
+                }
+              ],
+              "steps": [
+                {
+                  "kind": "entry",
+                  "source": "MEG8",
+                  "target": "ENSG00000258399.6",
+                  "key": null,
+                  "release": 83,
+                  "old_release": null,
+                  "new_release": null,
+                  "weight": null,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": ["HGNC Symbol", "NCBI gene (formerly Entrezgene)"],
+                  "assembly": 38,
+                  "old_assembly": null,
+                  "reason": "entry",
+                  "places": null
+                },
+                {
+                  "kind": "history",
+                  "source": "ENSG00000258399.6",
+                  "target": "ENSG00000258399.7",
+                  "key": 0,
+                  "release": null,
+                  "old_release": 84,
+                  "new_release": 85,
+                  "weight": 0.345609,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": [],
+                  "assembly": 38,
+                  "old_assembly": 38,
+                  "reason": "new_version",
+                  "places": "places_overlap"
+                },
+                {
+                  "kind": "self_loop",
+                  "source": "ENSG00000258399.7",
+                  "target": "ENSG00000258399.7",
+                  "key": 0,
+                  "release": null,
+                  "old_release": 97,
+                  "new_release": 98,
+                  "weight": 0.9,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": [],
+                  "assembly": 38,
+                  "old_assembly": 38,
+                  "reason": "self_loop",
+                  "places": null
+                },
+                {
+                  "kind": "self_loop",
+                  "source": "ENSG00000258399.7",
+                  "target": "ENSG00000258399.7",
+                  "key": 1,
+                  "release": null,
+                  "old_release": 98,
+                  "new_release": 99,
+                  "weight": 0.9,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": [],
+                  "assembly": 38,
+                  "old_assembly": 38,
+                  "reason": "self_loop",
+                  "places": null
+                },
+                {
+                  "kind": "self_loop",
+                  "source": "ENSG00000258399.7",
+                  "target": "ENSG00000258399.7",
+                  "key": 2,
+                  "release": null,
+                  "old_release": 99,
+                  "new_release": 100,
+                  "weight": 0.9,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": [],
+                  "assembly": 38,
+                  "old_assembly": 38,
+                  "reason": "self_loop",
+                  "places": null
+                },
+                {
+                  "kind": "history",
+                  "source": "ENSG00000258399.7",
+                  "target": "ENSG00000258399.8",
+                  "key": 0,
+                  "release": null,
+                  "old_release": 106,
+                  "new_release": 107,
+                  "weight": 0.99,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": [],
+                  "assembly": 38,
+                  "old_assembly": 38,
+                  "reason": "new_version",
+                  "places": "places_overlap"
+                },
+                {
+                  "kind": "history",
+                  "source": "ENSG00000258399.8",
+                  "target": "ENSG00000258399.9",
+                  "key": 0,
+                  "release": null,
+                  "old_release": 111,
+                  "new_release": 112,
+                  "weight": 0.99,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": [],
+                  "assembly": 38,
+                  "old_assembly": 38,
+                  "reason": "new_version",
+                  "places": "places_overlap"
+                },
+                {
+                  "kind": "history",
+                  "source": "ENSG00000258399.9",
+                  "target": "ENSG00000258399.10",
+                  "key": 0,
+                  "release": null,
+                  "old_release": 112,
+                  "new_release": 113,
+                  "weight": 0.99,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": [],
+                  "assembly": 38,
+                  "old_assembly": 38,
+                  "reason": "new_version",
+                  "places": "places_overlap"
+                },
+                {
+                  "kind": "kept_transcript",
+                  "source": "ENSG00000258399.6",
+                  "target": "ENSG00000225746.15",
+                  "key": null,
+                  "release": 116,
+                  "old_release": null,
+                  "new_release": null,
+                  "weight": null,
+                  "splits": 0,
+                  "merges": 0,
+                  "databases": [],
+                  "assembly": null,
+                  "old_assembly": null,
+                  "reason": "kept_transcript",
+                  "places": null
+                }
+              ],
+              "shared_identifiers": [],
+              "refused": [],
+              "lives": [
+                {
+                  "gene": "ENSG00000258399",
+                  "active": [[64, 116]],
+                  "versions": [
+                    { "version": 1, "active": [[64, 72]] },
+                    { "version": 2, "active": [[73, 75]] },
+                    { "version": 3, "active": [[76, 76]] },
+                    { "version": 4, "active": [[77, 78]] },
+                    { "version": 5, "active": [[79, 80]] },
+                    { "version": 6, "active": [[81, 84]] },
+                    { "version": 7, "active": [[85, 106]] },
+                    { "version": 8, "active": [[107, 111]] },
+                    { "version": 9, "active": [[112, 112]] },
+                    { "version": 10, "active": [[113, 116]] }
+                  ],
+                  "names": [
+                    { "name": "MEG8", "database": "HGNC Symbol", "releases": [[65, 88]] },
+                    { "name": "MIR493HG", "database": "HGNC Symbol", "releases": [[107, 116]] }
+                  ],
+                  "asked": [[65, 88]],
+                  "synonym": []
+                },
+                {
+                  "gene": "ENSG00000225746",
+                  "active": [[55, 116]],
+                  "versions": [
+                    { "version": 1, "active": [[55, 59]] },
+                    { "version": 2, "active": [[60, 63]] },
+                    { "version": 3, "active": [[64, 71]] },
+                    { "version": 4, "active": [[72, 75]] },
+                    { "version": 5, "active": [[76, 76]] },
+                    { "version": 6, "active": [[77, 78]] },
+                    { "version": 7, "active": [[79, 80]] },
+                    { "version": 8, "active": [[81, 84]] },
+                    { "version": 9, "active": [[85, 91]] },
+                    { "version": 10, "active": [[92, 93]] },
+                    { "version": 11, "active": [[94, 96]] },
+                    { "version": 12, "active": [[97, 100]] },
+                    { "version": 13, "active": [[101, 111]] },
+                    { "version": 14, "active": [[112, 112]] },
+                    { "version": 15, "active": [[113, 116]] }
+                  ],
+                  "names": [
+                    { "name": "SNHG23", "database": "HGNC Symbol", "releases": [[76, 88]] },
+                    { "name": "MEG8", "database": "HGNC Symbol", "releases": [[89, 116]] }
+                  ],
+                  "asked": [[85, 116]],
+                  "synonym": []
+                }
+              ]
+            },
+            "answers_requested_database": true,
+            "had_by": {
+              "count": 2,
+              "genes": [
+                {
+                  "gene": "ENSG00000258399",
+                  "given_by": [
+                    { "database": "HGNC Symbol", "kind": "symbol", "of": "gene", "releases": [[65, 88]] },
+                    {
+                      "database": "NCBI gene (formerly Entrezgene)",
+                      "kind": "name",
+                      "of": "gene",
+                      "releases": [[67, 84]]
+                    }
+                  ],
+                  "genes": ["ENSG00000258399.10"]
+                },
+                {
+                  "gene": "ENSG00000225746",
+                  "given_by": [
+                    {
+                      "database": "NCBI gene (formerly Entrezgene)",
+                      "kind": "name",
+                      "of": "gene",
+                      "releases": [
+                        [85, 88],
+                        [94, 94]
+                      ]
+                    },
+                    { "database": "Vega gene", "kind": "name", "of": "gene", "releases": [[85, 88]] },
+                    { "database": "HGNC Symbol", "kind": "symbol", "of": "gene", "releases": [[89, 116]] }
+                  ],
+                  "genes": ["ENSG00000225746.15"]
+                }
+              ]
+            },
+            "other_meanings": [],
+            "symbols_read": [
+              { "gene": "ENSG00000258399.6", "symbol": "MEG8", "release": 83, "symbol_of": ["ENSG00000225746.15"] },
+              { "gene": "ENSG00000258399.6", "symbol": "MEG8", "release": 83, "symbol_of": ["ENSG00000225746.15"] }
+            ],
+            "symbol_of": ["ENSG00000225746.15"],
+            "form": null,
+            "current_version": null,
+            "y_copies": [],
+            "certainty": { "code": "to_decide", "because": ["tie"], "rivals": [] },
+            "symbols": { "ENSG00000258399.10": "MIR493HG", "ENSG00000225746.15": "MEG8" },
+            "display_names": {},
+            "authority_ids": {
+              "ENSG00000258399.10": { "database": "HGNC", "id": "HGNC:55978" },
+              "ENSG00000225746.15": { "database": "HGNC", "id": "HGNC:14574" }
+            },
+            "not_added": [],
+            "other_organism": null
+          }
+        },
+        {
+          "kind": "text",
+          "content": [
+            "Four kinds of evidence can say which gene follows another. IDTrack asks them in this order: Ensembl’s gene history, the old gene’s transcripts, the identical place, and a shared identifier. The first that names a gene decides. If it names several, the answer is a tie."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "If a later kind names only other genes, the answer stays but is ",
+            { "kind": "em", "content": ["contested"] },
+            ", and those genes are listed for you to compare."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "The order has one exception, where you give a source release: MEG8’s listed ID alone would decide, but another gene has more of its transcripts. On one assembly the answer is then a tie of the two. Across a change of assembly the ID decides, so MEG8 read at 75 gives ",
+            { "kind": "code", "text": "ENSG00000258399" },
+            " alone, contested."
+          ]
+        },
+        { "kind": "heading", "id": "match", "title": "How it was read" },
+        {
+          "kind": "text",
+          "content": [
+            "How your text became an identifier of the data, at which release, and the gene it named there. ",
+            { "kind": "em", "content": ["Exact"] },
+            " is the text as written. Otherwise the line says what was changed or assumed, such as the letter case, a separator or a newer version."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "A ",
+            { "kind": "em", "content": ["synonym"] },
+            " is a name that a database records for a gene beside its own. Several genes can share one, so check that this is the gene you mean."
+          ]
+        },
+        { "kind": "heading", "id": "statements", "title": "What the evidence says" },
+        {
+          "kind": "text",
+          "content": [
+            "A line for each kind of evidence, with a filled mark where it names the answer, a half one where it names a gene of a tie, and an open one where it names only other genes. A short dash means that it names no gene or was not needed. That is no sign of doubt, because where Ensembl’s history names a gene the others often have nothing to add."
+          ]
+        },
+        { "kind": "text", "content": ["The records of other databases are shown, but they never decide an answer."] },
+        { "kind": "heading", "id": "candidates", "title": "The genes reached" },
+        { "kind": "text", "content": ["Every gene the search reached, with the answer first."] },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "em", "content": ["Transcripts"] },
+            " says how many of the old gene’s transcripts a gene has at the target release, such as 3 of 5. Where an ID stayed and its transcripts moved, this shows where they went. An empty cell means that IDTrack gives no number, not that the gene has none."
+          ]
+        },
+        { "kind": "heading", "id": "other-readings", "title": "Who had the name, and what else it could mean" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "em", "content": ["Who had the name"] },
+            " lists every gene ID that a database gave your text to, as its symbol, a synonym or an ID, and at which releases. The genes of the answer come first. Press the releases to read the name as it was then."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "em", "content": ["What else it could mean"] },
+            " lists the other ways to read the text itself, such as a symbol that a spreadsheet made a date of. They never replace the answer."
+          ]
+        },
+        { "kind": "heading", "id": "places", "title": "Where the genes lie" },
+        {
+          "kind": "text",
+          "content": [
+            "Sequence, strand, first and last base of the gene you started from and of each gene of the answer. Places on different assemblies are compared through Ensembl’s own mapping between them."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "Only an identical place can decide an answer, and only where Ensembl’s history and the transcripts name no gene. An overlap decides nothing, because neighbouring genes can overlap."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "record",
+      "title": "The record",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "What you need to get this answer again: the version of IDTrack, the digest of the data, and the request itself. The digest is a fingerprint, so two servers with the same digest have the same data."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "State the version and the digest beside any table you publish. The sentence for a Methods section is under ",
+            { "kind": "em", "content": ["Cite"] },
+            ", at the end of every answer."
+          ]
+        },
+        { "kind": "heading", "id": "check", "title": "Checked again" },
+        {
+          "kind": "text",
+          "content": [
+            "The server has looked up every piece of evidence once more in the stored tables, with other code than made the answer, and has decided the answer again from them. Anything that differed would be listed."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": ["The check covers the answer. The notes and the other genes reached are not part of it."]
+        },
+        { "kind": "heading", "id": "links", "title": "Will my link still give this answer?" },
+        {
+          "kind": "text",
+          "content": [
+            "A link copied from an answer names its release and its graph. If the site has moved to another graph since, it says so above the answer. To get the first answer again, run the version and the graph its citation names on your own computer:"
+          ]
+        },
+        {
+          "kind": "code",
+          "samples": [
+            {
+              "language": "bash",
+              "label": "Shell",
+              "text": "pip install idtrack==<version>\nidtrack fetch --digest <digest>\nidtrack convert <digest> <identifier> --from-release <release> --to-release <release>"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

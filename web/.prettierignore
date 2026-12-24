@@ -1,0 +1,13 @@
+dist
+node_modules
+coverage
+playwright-report
+test-results
+tests/fixtures
+src/api/schema.ts
+src/docs/recorded.json
+package-lock.json
+*.md
+src/generated/example_answers
+src/generated/histories
+src/generated/ways.json

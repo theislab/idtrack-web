@@ -1,0 +1,947 @@
+/* The home: one sheet (pages/HomePage.tsx). The disc of the releases stands at the right, its last ring on the
+   column's right edge; the words take the corners a circle leaves free: the title and its sentence upper left, its
+   capitals level with the disc's top; the question and the other questions lower left, ending where the disc ends; the
+   white between the two parts saying from asking. The disc's caption stands lower right, its lines growing as the circle leaves them room. In a narrower or a lower window the
+   words keep a column at the left and the caption stands under the disc; a tablet held upright has the order of the
+   printed sheet, and below a tablet's width all is one column.
+   The disc's size is set here and nowhere else, so its place is held before any code has run. */
+
+@import "./media.css";
+
+.hero {
+  /* From the masthead to the disc (its gene's name stands there), and from the disc to the window's foot. */
+  --hero-top: 44px;
+  --hero-foot: 36px;
+
+  /* The height the disc may take: the window's, less what stands above and below it. */
+  --hero-room: calc(100svh - var(--masthead-height) - var(--consent-h, 0px) - var(--hero-top) - var(--hero-foot));
+
+  /* The words' measure, and what the disc leaves of the column at its left. */
+  --hero-measure: 416px;
+  --hero-words: 464px;
+
+  /* The keys of the ways: where they begin, after the name of their section; the room in a key beside its name; and how
+     far they go beyond the words' measure into the corner that the circle leaves. */
+  --hero-section: 64px;
+  --hero-key: var(--space-3);
+  --hero-out: calc(var(--hero-measure) - var(--hero-words) + var(--space-1));
+
+  display: grid;
+  align-content: center;
+  width: min(100%, var(--content));
+  min-height: calc(100svh - var(--masthead-height) - var(--consent-h, 0px));
+  margin: 0 auto;
+  padding: var(--hero-top) var(--edge) var(--hero-foot);
+}
+
+@media (--from-large) {
+  .hero {
+    --hero-measure: 512px;
+    --hero-words: 600px;
+  }
+}
+
+@media (--from-vast) {
+  .hero {
+    --hero-words: 688px;
+  }
+}
+
+/* The sheet is as tall as the disc (in a window taller than that, it stands in the middle), or as its words where they
+   need more. */
+.hero__sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* ---- The words -------------------------------------------------------------------------------------------------- */
+
+/* The column of the words, as tall as the sheet: what is said, then what is asked. The white between them takes what the
+   disc's height leaves, up to 200 px, so that they stay one text; what is left over then stands over and under them. */
+.hero__words {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: center;
+}
+
+.hero__words::before {
+  content: "";
+  order: 1;
+  flex: 1 0 var(--space-6);
+  max-height: 200px;
+}
+
+.hero__question,
+.hero__more {
+  order: 2;
+}
+
+.hero__title {
+  /* Its capitals' top on the sheet's, its first stroke on the column's edge. */
+  margin: -0.2em 0 0 -0.03em;
+  font-family: var(--font-display);
+  font-size: var(--text-display);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-display);
+  letter-spacing: var(--track-display);
+  color: var(--ink-1);
+  white-space: nowrap;
+}
+
+.hero__lede,
+.hero__question,
+.hero__more {
+  width: min(100%, var(--hero-measure));
+}
+
+.hero__lede {
+  margin: var(--space-5) 0 0;
+  font-size: var(--lede);
+  line-height: 1.5;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.hero__note {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--state-warn);
+}
+
+.hero__more {
+  margin-top: var(--space-5);
+  font-size: var(--text-md);
+  line-height: 24px;
+  color: var(--ink-2);
+}
+
+.hero__examples {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The other ways of working: a row for each section, its name before its keys. */
+.hero__ways {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) var(--hero-out) 0 0;
+  padding-left: var(--hero-section);
+}
+
+.hero__ways .button {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 var(--hero-key);
+  text-decoration: none;
+}
+
+.hero__examples + .hero__ways {
+  margin-top: var(--space-4);
+}
+
+.hero__section {
+  position: absolute;
+  top: 0;
+  left: 0;
+  line-height: var(--control-s);
+}
+
+.hero__examples a {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--dur-1);
+}
+
+/* Under a finger the whole line is the link's, and on a phone it is as tall as one. */
+@media (pointer: coarse) {
+  .hero__examples li {
+    position: relative;
+  }
+
+  .hero__examples a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+}
+
+@media (pointer: coarse) and (--to-slim) {
+  .hero__examples li {
+    padding-block: calc((var(--finger) - 1lh) / 2);
+  }
+}
+
+@media (hover: hover) {
+  .hero__examples a:hover {
+    text-decoration-color: var(--ink-1);
+  }
+}
+
+/* Its line is that of the words round it, whichever face has arrived. */
+.hero__example {
+  font-family: var(--font-mono-fit);
+  line-height: 1;
+}
+
+/* ---- The question ---------------------------------------------------------------------------------------------- */
+
+/* The parts of every form (controls.css), in the narrow column of the words: the button as wide as its word. */
+.hero__ask .ask__pair {
+  gap: var(--space-2);
+}
+
+.hero__ask .ask__go {
+  width: auto;
+  min-width: 0;
+  padding: 0 var(--space-5);
+}
+
+/* ---- The picture ------------------------------------------------------------------------------------------------ */
+
+.rings {
+  grid-area: 1 / 1 / -1 / -1;
+  display: grid;
+  grid-template: subgrid / subgrid;
+  margin: 0;
+  pointer-events: none;
+}
+
+.rings__disc {
+  position: relative;
+  grid-area: 1 / 1 / -1 / -1;
+  place-self: center end;
+  width: min(var(--hero-room), 100% - var(--hero-words));
+  aspect-ratio: 1;
+}
+
+/* What keeps the picture away, in the empty disc under its first ring. */
+.rings__state {
+  position: absolute;
+  top: 60%;
+  left: 20%;
+  width: 60%;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--ink-2);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.rings__state a {
+  color: var(--ink-1);
+  pointer-events: auto;
+}
+
+.rings__outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.rings__outline circle {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-opacity: 0.7;
+  stroke-width: var(--thread-1);
+  vector-effect: non-scaling-stroke;
+}
+
+/* The finished drawing takes the outline's place, line on line. */
+.rings__outline:has(+ .rings__drawing[data-still]) {
+  visibility: hidden;
+}
+
+.rings__drawing {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: pan-y;
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The focus stands off the last ring, so that it is not taken for one. */
+.rings__drawing:focus-visible {
+  outline-offset: var(--space-2);
+}
+
+.rings__canvas,
+.rings__words {
+  position: absolute;
+  pointer-events: none;
+}
+
+.rings__words {
+  overflow: visible;
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.rings__words text {
+  dominant-baseline: central;
+  fill: var(--ink-1);
+  user-select: none;
+}
+
+/* While the disc grows its words wait for their rings; then every one stands. */
+.rings__words [data-at],
+.rings__counter[data-counted],
+.rings__drawing[data-still] .rings__counter {
+  visibility: hidden;
+}
+
+.rings__words [data-at][data-on],
+.rings__drawing[data-still] .rings__words [data-at] {
+  visibility: visible;
+}
+
+.rings__drawing[data-still] .rings__words [data-at][visibility="hidden"] {
+  visibility: hidden;
+}
+
+/* A word set over the rings parts them by its own outline, in the ground's colour. */
+.rings__scale text,
+.rings__name,
+.rings__happened text {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.rings__words .rings__year {
+  fill: var(--ink-3);
+}
+
+.rings__dash {
+  stroke: var(--ink-1);
+  stroke-opacity: 0.7;
+  stroke-width: var(--thread-1);
+}
+
+.rings__in-hand text,
+.rings__counter text {
+  font-weight: var(--weight-strong);
+}
+
+/* The ground under a name set along its ring, parting the rings there. */
+.rings__halo {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 12px;
+}
+
+.rings__assembly text {
+  font-weight: var(--weight-strong);
+  letter-spacing: 0.02em;
+  fill: var(--hue-handoff);
+}
+
+.rings__lit circle {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.rings__run {
+  fill: none;
+  stroke-width: var(--thread-2);
+}
+
+.rings__run--created {
+  stroke: var(--ink-1);
+}
+
+.rings__run--retired {
+  stroke: var(--ink-3);
+}
+
+.rings__run--fans {
+  stroke: var(--hue-event);
+  stroke-width: var(--thread-3);
+}
+
+/* ---- The path --------------------------------------------------------------------------------------------------- */
+
+/* The histories, one after another, over the disc: two sheets take turns, each a canvas with its words. The one that
+   goes fades away whole; on the one that comes the identifier stands first, then the pen sets off, and each other word
+   comes as the pen passes its place (components/hero/PathLayer.tsx). */
+.rings__tour,
+.rings__sheet,
+.rings__pen {
+  position: absolute;
+  pointer-events: none;
+}
+
+.rings__tour {
+  inset: 0;
+}
+
+.rings__sheet {
+  opacity: 0;
+  transition: opacity 140ms var(--ease-out);
+}
+
+.rings__sheet[data-front] {
+  opacity: 1;
+  transition: none;
+}
+
+.rings__path,
+.rings__sheet .rings__words {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.rings__sheet[data-comes] .rings__begins {
+  animation: rings-comes 120ms 60ms var(--ease-out) backwards;
+}
+
+.rings__sheet:not([data-begun]) .rings__begins,
+.rings__word {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.rings__word[data-on] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 120ms var(--ease-out);
+}
+
+@keyframes rings-comes {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rings__sheet,
+  .rings__word[data-on] {
+    transition: none;
+  }
+
+  .rings__sheet[data-comes] .rings__begins {
+    animation: none;
+  }
+}
+
+.rings__words .rings__name {
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  fill: var(--hue-history);
+}
+
+.rings__words--small .rings__name {
+  font-size: var(--text-2xs);
+}
+
+.rings__words--large {
+  font-size: var(--text-sm);
+}
+
+.rings__words--large .rings__name {
+  font-size: var(--text-lg);
+}
+
+/* An identifier too long for its place at that size takes the size of the disc's labels. */
+.rings__begins--fine .rings__name {
+  font-size: inherit;
+}
+
+/* A letter along a ring stands on the arc itself; the word's outline is drawn whole under all its letters. */
+.rings__words :is(.rings__along, .rings__outline) {
+  dominant-baseline: auto;
+}
+
+.rings__words .rings__along {
+  stroke: none;
+}
+
+/* The answers stand off the disc: the pointer may rest on them to read. */
+.rings__sheet[data-front] .rings__answer text {
+  pointer-events: auto;
+}
+
+.rings__sheet .rings__happened text {
+  fill: var(--hue-history);
+}
+
+/* The point of the path in hand, and what it says. */
+.rings__drawing[data-on-path] {
+  cursor: pointer;
+}
+
+.rings__bead {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.rings__bead circle {
+  fill: none;
+}
+
+.rings__bead .rings__bead-paper {
+  stroke: var(--paper);
+  stroke-width: var(--thread-3);
+}
+
+.rings__bead .rings__bead-line {
+  stroke: var(--hue-history);
+  stroke-width: var(--thread-2);
+}
+
+.rings__note {
+  width: max-content;
+  max-width: min(280px, 100% - 2 * var(--space-6));
+  pointer-events: none;
+}
+
+.rings__opens {
+  color: var(--hue-history);
+}
+
+/* The identifier leads to its own answer: the link lies over it, as large as a finger where the disc is small. */
+.rings__asked {
+  position: absolute;
+}
+
+.rings__asked a {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+  pointer-events: auto;
+}
+
+@media (hover: hover) {
+  .rings__tour:has(.rings__asked a:hover) .rings__sheet[data-front] .rings__begins {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+
+/* The one control of the histories, in the lower left corner that the circle leaves free. */
+.rings__play {
+  position: absolute;
+  bottom: -8px;
+  left: -8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color var(--dur-1);
+}
+
+@media (hover: hover) {
+  .rings__play:hover {
+    color: var(--ink-1);
+  }
+}
+
+@media (pointer: coarse) {
+  .rings__play {
+    bottom: -14px;
+    left: -14px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.rings__sign {
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: var(--thread-2);
+  stroke-linejoin: round;
+}
+
+/* The caption: at rest what a mark of each kind counts, with a ring in hand that release's own counts, in the same
+   lines. In the disc's lower right corner, right-aligned, each mark on the column's edge. */
+.rings__caption {
+  grid-area: 1 / 1 / -1 / -1;
+  place-self: end end;
+  margin-bottom: calc(-1 * var(--space-4));
+  text-align: right;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+.rings__caption p {
+  margin: 0;
+}
+
+.rings__count {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rings__mark {
+  flex: none;
+  width: 0;
+  height: 11px;
+  border-left: 2px solid var(--ink-1);
+}
+
+.rings__mark--retired {
+  border-left: 1px solid var(--thread-context);
+}
+
+.rings__mark--fans {
+  border-left: 3px solid var(--hue-event);
+}
+
+/* What a ring is leads to how the rings are read; a line of the key at rest, to be pressed over the height of a control
+   without moving the lines about it. */
+.rings__each a {
+  position: relative;
+  padding-block: calc((24px - 1em) / 2);
+  color: inherit;
+  pointer-events: auto;
+}
+
+.rings__at {
+  font-weight: var(--weight-strong);
+  color: var(--ink-1);
+}
+
+.rings__followed {
+  color: var(--hue-history);
+}
+
+/* Forced colours: the marks and the words in the system's text colour, the retirements in its grey, the gene followed in
+   its highlight, on its ground; the sides of the line, the marks' weights and the words tell the kinds apart. */
+@media (forced-colors: active) {
+  .rings {
+    --paper: Canvas;
+    --ink-1: CanvasText;
+    --ink-3: CanvasText;
+    --hue-event: CanvasText;
+    --hue-handoff: CanvasText;
+    --hue-history: Highlight;
+  }
+
+  .rings__mark {
+    forced-color-adjust: none;
+  }
+
+  .rings__mark--retired {
+    border-left-color: GrayText;
+  }
+}
+
+/* ---- The narrower and the lower windows ------------------------------------------------------------------------- */
+
+@media (--to-desk), (--low) {
+  .hero {
+    /* The title's step of half a screen. */
+    --text-display: 4rem;
+    --hero-top: 40px;
+    --hero-foot: 72px;
+    --hero-measure: 100%;
+    --hero-section: 60px;
+    --hero-key: var(--space-2);
+    --hero-out: 0;
+
+    padding-bottom: var(--space-5);
+  }
+
+  .hero__sheet {
+    grid-template-columns: 340px minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(var(--space-5), 1fr) auto auto auto;
+    column-gap: var(--space-6);
+  }
+
+  /* The words are rows of the sheet itself: in the column at the left, the white in the third. */
+  .hero__words {
+    display: contents;
+  }
+
+  .hero__words::before {
+    content: none;
+  }
+
+  .hero__title {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+
+  .hero__lede {
+    grid-area: 2 / 1;
+    font-size: var(--text-md);
+  }
+
+  .hero__question {
+    grid-area: 4 / 1;
+  }
+
+  .hero__more {
+    grid-area: 5 / 1;
+    font-size: var(--text-sm);
+    line-height: 22px;
+  }
+
+  .rings__disc {
+    grid-area: 1 / 2 / 6 / 3;
+    width: min(max(var(--hero-room), 320px), 100%);
+  }
+
+  .rings__caption {
+    grid-area: 6 / 2;
+    margin: var(--space-5) 0 0;
+  }
+
+  .rings__lines {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0 var(--space-5);
+    min-height: 20px;
+  }
+
+  .rings__count {
+    flex-direction: row;
+  }
+}
+
+/* A low window: the words close up, so that the question and what stands with it are on the first screen. */
+@media (--from-split) and (--low) {
+  .hero {
+    --hero-foot: 60px;
+    --hero-out: calc(-1 * var(--space-5));
+
+    padding-bottom: var(--space-4);
+  }
+
+  .hero__sheet {
+    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(var(--space-4), 1fr) auto auto auto;
+  }
+
+  .hero__more,
+  .rings__caption {
+    margin-top: var(--space-4);
+  }
+
+  /* As high as the window at most, where the words go on under it. */
+  .rings__disc {
+    align-self: start;
+  }
+}
+
+/* What the marks count, one line here, stands beside the words' last where those go on under the disc. */
+@media (--from-full) and (--low) {
+  .rings__disc {
+    grid-row: 1 / -1;
+    margin-bottom: calc(var(--space-4) + 20px);
+  }
+
+  .rings__caption {
+    grid-row: 5 / -1;
+    align-self: end;
+    margin-top: 0;
+  }
+
+  .rings__lines {
+    column-gap: var(--space-4);
+  }
+}
+
+/* A phone on its side: the title takes its phone's step, so that the whole question is on the first screen. */
+@media (--from-split) and (--shallow) {
+  .hero {
+    --text-display: 2.75rem;
+    --hero-top: 24px;
+  }
+
+  .hero__lede {
+    margin-top: var(--space-3);
+  }
+}
+
+/* A tablet held upright: the order of the printed sheet. The title and its sentence over the whole width, the question
+   and the other questions side by side, then the disc as large as the window leaves it, and its key. */
+@media (--upright) {
+  .hero {
+    /* The one line of the title fits the narrowest of them, also in a browser that draws a large letter as a small one. */
+    --text-display: 3.75rem;
+
+    align-content: start;
+    padding-bottom: var(--space-6);
+  }
+
+  .hero__sheet {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+
+  .hero__title,
+  .hero__lede {
+    grid-column: 1 / -1;
+  }
+
+  /* The title has the whole width, and one line. */
+  .hero__title br {
+    display: none;
+  }
+
+  .hero__lede {
+    font-size: var(--lede);
+  }
+
+  .hero__question,
+  .hero__examples {
+    grid-row: 3;
+    margin-top: var(--space-5);
+  }
+
+  .hero__more {
+    display: contents;
+  }
+
+  .hero__examples {
+    grid-column: 2;
+  }
+
+  /* The two sections' ways in one row, from edge to edge. */
+  .hero__examples ~ .hero__ways {
+    grid-area: 4 / 1 / 5 / -1;
+    justify-self: start;
+    margin: var(--space-5) 0 0;
+  }
+
+  .hero__examples ~ .hero__ways:last-child {
+    justify-self: end;
+  }
+
+  .rings {
+    grid-area: 5 / 1 / 6 / -1;
+    grid-template: auto auto / minmax(0, 1fr);
+    margin-top: var(--space-7);
+  }
+
+  .rings__disc {
+    grid-area: 1 / 1;
+    justify-self: center;
+    width: min(100%, 680px, max(360px, 100svh - var(--consent-h, 0px) - 590px));
+  }
+
+  .rings__caption {
+    grid-area: 2 / 1;
+    justify-self: center;
+    margin-top: var(--space-5);
+  }
+
+  .rings__lines {
+    justify-content: center;
+  }
+}
+
+/* A phone, and a window as narrow: one column. The question comes first, then the whole disc, then the others. */
+@media (--to-slim) {
+  .hero {
+    --text-display: 2.75rem;
+    --hero-top: 24px;
+    --hero-section: 64px;
+    --hero-key: var(--space-3);
+
+    align-content: start;
+    padding-bottom: var(--space-6);
+  }
+
+  .hero__sheet {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .hero__lede {
+    margin-top: var(--space-4);
+  }
+
+  .hero__question {
+    grid-row: 3;
+    margin-top: var(--space-5);
+  }
+
+  .rings {
+    grid-area: 4 / 1;
+    grid-template: auto auto / minmax(0, 1fr);
+    margin-top: var(--space-7);
+  }
+
+  .rings__disc {
+    grid-area: 1 / 1;
+    justify-self: center;
+    width: min(100%, max(320px, 100svh - var(--masthead-height) - var(--space-9)));
+  }
+
+  .rings__caption {
+    grid-area: 2 / 1;
+    justify-self: stretch;
+    margin-top: var(--space-6);
+    text-align: left;
+  }
+
+  /* Two columns: whose rings these are, or the ring in hand; and what its marks count. */
+  .rings__lines {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-auto-flow: dense;
+    grid-auto-rows: minmax(20px, auto);
+    gap: 0 var(--space-3);
+    min-height: 60px;
+  }
+
+  .rings__lines > p {
+    grid-column: 1;
+  }
+
+  .rings__lines > .rings__count {
+    grid-column: 2;
+  }
+
+  .rings__each {
+    grid-row: 2 / span 2;
+    text-wrap: balance;
+  }
+
+  .hero__more {
+    margin-top: var(--space-6);
+  }
+
+  /* The counts of the ring in hand stand in view, over the disc's foot where their place is under the window's. The note
+     of the path stands there itself, and then they keep their place. */
+  .rings:not(:has(.rings__note)) .rings__caption:has(.rings__at) {
+    position: sticky;
+    bottom: 0;
+    padding-block: var(--space-2);
+    margin-block: calc(var(--space-6) - var(--space-2)) calc(-1 * var(--space-2));
+    background: var(--paper);
+  }
+}

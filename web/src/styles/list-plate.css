@@ -1,0 +1,110 @@
+/* The plate of a list (components/batch/ListPlate.tsx): on the page of a list and, as an example, in the documentation. */
+
+@import "./media.css";
+
+/* What stands in its gutter is placed by list-form.css. */
+
+.list-plate:has(.rule__head--stays) > .list-plate__corner {
+  position: sticky;
+  top: calc(var(--masthead-offset, 0px) + var(--space-2));
+}
+
+.list-plate__room {
+  display: block;
+}
+
+/* Each way grows once, from the end of the name to the release asked. */
+@media (prefers-reduced-motion: no-preference) {
+  .list-plate[data-arriving] .list-lane__way {
+    transform-box: fill-box;
+    transform-origin: left;
+    animation: list-way 600ms var(--ease-in-out) both;
+  }
+
+  .list-plate[data-arriving] .list-lane__way[data-back] {
+    transform-origin: right;
+  }
+}
+
+@keyframes list-way {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The silhouette: a hairline a name, or a line of a pixel as strong as the share of its names that are found there. */
+.list-silhouette {
+  position: relative;
+}
+
+.list-silhouette > svg {
+  display: block;
+}
+
+.list-silhouette__lines {
+  fill: var(--hue-external);
+  shape-rendering: crispedges;
+}
+
+.list-silhouette__words {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.list-silhouette__words > p,
+.list-silhouette__under {
+  margin: 0;
+  padding-right: var(--space-4);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
+.list-silhouette__words strong {
+  color: var(--ink-1);
+}
+
+.list-silhouette__always-words {
+  margin-top: auto;
+}
+
+/* The lines of the plate stop at the words. */
+.list-silhouette__under {
+  position: relative;
+  padding-block: var(--space-2) var(--space-3);
+  background: var(--paper);
+}
+
+/* The button of the picture, before there is one to take: its room alone. */
+.list-plate__picture[data-waits] {
+  visibility: hidden;
+}
+
+@media screen and (--to-slim) {
+  .list-plate:has(.rule__head--stays) > .list-plate__corner {
+    position: static;
+  }
+
+  /* Beside the field a rule without a name is where the names will be; under it, it is nothing to see. */
+  .list-plate[data-bare] > .list-plate__rule {
+    display: none;
+  }
+}
+
+/* On paper the tints are printed. */
+@media print {
+  .list-plate {
+    print-color-adjust: exact;
+  }
+}
+
+@media (forced-colors: active) {
+  .list-silhouette__lines {
+    fill: CanvasText;
+  }
+}

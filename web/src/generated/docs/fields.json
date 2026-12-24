@@ -1,0 +1,26 @@
+{
+  "page": "api-fields",
+  "path": "/docs/api/fields",
+  "title": "Every field",
+  "lede": [
+    "The whole reference on one page, for your browser’s search: every endpoint with its parameters, its answer field by field, and its errors."
+  ],
+  "sections": [
+    {
+      "id": "reading",
+      "title": "How to read it",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "The parameters an endpoint needs come first, and each name has its type beside it. What is on the page once is not repeated: a link leads to it. The values that are codes lead to ",
+            { "kind": "link", "to": "/docs/codes", "content": ["Every code"] },
+            ", and ",
+            { "kind": "code", "text": "GET /api/v1/vocabulary" },
+            " gives them to a program."
+          ]
+        }
+      ]
+    }
+  ]
+}

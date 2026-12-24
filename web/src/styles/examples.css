@@ -1,0 +1,68 @@
+/* The examples in words (components/ExampleNotes.tsx): a small title, then the examples in columns as the width allows,
+   each its control over its sentences. */
+.examples {
+  min-width: 0;
+}
+
+.examples__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.examples__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-5) var(--grid-gap);
+}
+
+/* At most three columns, or four, and as many of them as leave 260 px each. */
+.examples__list--three {
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 260px), (100% - 2 * var(--grid-gap)) / 3), 1fr));
+}
+
+.examples__list--four {
+  grid-template-columns: repeat(auto-fill, minmax(max(min(100%, 260px), (100% - 3 * var(--grid-gap)) / 4), 1fr));
+}
+
+.examples__list > li {
+  min-width: 0;
+}
+
+.examples__link {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-3);
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--underline);
+}
+
+.examples__id {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.examples__text {
+  margin: var(--space-1) 0 0;
+  max-width: var(--measure-caption);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.button.examples__button {
+  min-height: var(--control-s);
+  font-size: var(--text-sm);
+}
+
+.examples__button + .examples__text,
+.examples__button + .examples__id + .examples__text {
+  margin-top: var(--space-2);
+}
+
+/* Under a form's action the examples stand a step apart from it: they are a way in, not a part of the form. */
+.batch-form > .examples {
+  margin-top: var(--space-4);
+}

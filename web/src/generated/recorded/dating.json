@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {
+      "type": "application/json",
+      "text": "{\"organism\":\"homo_sapiens\",\"arguments\":{\"to_release\":null,\"written\":null,\"each_identifier\":false},\"dating\":{\"range\":{\"first\":83,\"last\":100},\"assembly\":\"GRCh38\",\"datable\":false,\"years\":[2015,2020],\"rests_on\":\"symbols\",\"found\":12,\"distinct\":12,\"margin\":5,\"next_best\":48,\"by_kind\":{\"symbols\":{\"mode\":\"release\",\"band\":[89,90,91,92,93,94,95,96,97,87,88,98,85,86,99,100,83,84],\"margin\":5,\"counts\":[[89,12],[90,12],[91,12],[92,12],[93,12],[94,12],[95,12],[96,12],[97,12],[87,11],[88,11],[98,11],[85,10],[86,10],[99,9],[100,9],[83,8],[84,8],[48,7],[49,7],[50,7],[51,7],[52,7],[53,7],[54,7],[55,7],[56,7],[57,7],[58,7],[59,7],[60,7],[61,7],[62,7],[63,7],[64,7],[65,7],[66,7],[67,7],[68,7],[69,7],[70,7],[71,7],[72,7],[73,7],[74,7],[75,7],[76,7],[77,7],[78,7],[79,7],[80,7],[81,7],[82,7],[101,6],[102,6],[103,6],[104,6],[105,6],[106,6],[107,6],[108,6],[109,5],[110,5],[111,5],[112,5],[113,5],[114,5],[115,5],[116,5]],\"identifiers\":12,\"not_found\":0}},\"changes_if_read_today\":null,\"differ_within_range\":null,\"sentence\":\"cannot tell when it was written: its symbols fit every release from 83 (December 2015) to 100 (April 2020) alike (more than 3 years of releases); 12 of 12 identifiers found\"},\"read_at\":null,\"reading\":\"Each identifier is read as it is used at release 116, or as it was last used; the list fits releases 83 to 100, which you can give instead.\",\"each_identifier\":null}",
+      "from": "a real answer of a server holding the human graph of Ensembl 116"
+    }
+  ]
+}

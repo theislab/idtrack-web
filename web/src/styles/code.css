@@ -1,0 +1,89 @@
+/* Code (components/api/CodeSample.tsx) and the call behind an answer (components/api/ApiCall.tsx), wherever they stand. */
+
+@import "./media.css";
+
+.code {
+  min-width: 0;
+}
+
+.code__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-s);
+}
+
+.code__language {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.code pre {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1) 0 var(--space-1) var(--space-4);
+  overflow-x: auto;
+  border-left: 1px solid var(--line-strong);
+  color: var(--ink-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-text);
+  tab-size: 4;
+}
+
+/* Code read by kind (lib/codeTokens.ts), in the ink scale and weights only: colour stays for meaning. */
+.code-comment {
+  color: var(--ink-3);
+  font-style: italic;
+}
+
+.code-string {
+  color: var(--ink-2);
+}
+
+.code-keyword {
+  color: var(--ink-1);
+  font-weight: var(--weight-strong);
+}
+
+.code-number,
+.code-literal {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+/* ---- As an API call ---------------------------------------------------------------------------------------------- */
+
+/* Tall enough for the longest program of a list, so that nothing of it is cut on a usual window. */
+.surface.api-call:not([data-sheet]) {
+  width: 704px;
+  max-height: min(640px, calc(100dvh - 2 * var(--space-4)));
+}
+
+.surface.api-call .surface__content {
+  padding: var(--space-3) var(--space-5) var(--space-5);
+}
+
+.surface.api-call[data-sheet] .surface__content {
+  padding: 0 var(--space-4) var(--space-5);
+}
+
+.surface.api-call .surface__head {
+  padding-inline: 0;
+}
+
+.api-call__note {
+  margin: var(--space-4) 0 0;
+  max-width: var(--measure-caption);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.api-call__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-5);
+  margin-top: var(--space-5);
+  font-size: var(--text-sm);
+}

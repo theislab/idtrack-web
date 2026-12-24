@@ -1,0 +1,112 @@
+{
+  "page": "docs-limits",
+  "path": "/docs/limits",
+  "title": "Limits",
+  "lede": ["How to use an answer well, and what this server takes."],
+  "sections": [
+    {
+      "id": "care",
+      "title": "Reading an answer with care",
+      "blocks": [
+        {
+          "kind": "list",
+          "ordered": false,
+          "items": [
+            ["Give the release a name was written at. Without it, IDTrack reads the name as today’s."],
+            [
+              "Keep every gene of a ",
+              { "kind": "link", "to": "/docs/glossary#tie", "content": ["tie"], "term": true },
+              ", or choose by what your data measured."
+            ],
+            [
+              "An ",
+              { "kind": "link", "to": "/docs/glossary#inferred-link", "content": ["inferred link"], "term": true },
+              " is marked as one. Look at the place or the identifier it rests on, or switch such links off."
+            ],
+            ["Take one organism at a time."]
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "The ",
+            { "kind": "link", "to": "idtrack:limitations.html", "content": ["documentation of the Python package"] },
+            " goes into detail."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "server",
+      "title": "What this server takes",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "On the pages a list can have 100 000 identifiers, and so can each of two lists to join. What is too long for one request goes in parts, and the page waits where the server asks it to."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "One request to the API converts ",
+            { "kind": "limit", "name": "batch_max", "recorded": "1 000" },
+            " identifiers, dates ",
+            { "kind": "limit", "name": "dating_max", "recorded": "10 000" },
+            ", or joins two lists of ",
+            { "kind": "limit", "name": "join_max", "recorded": "1 000" },
+            " each. The search for one identifier ends after ",
+            { "kind": "limit", "name": "search_seconds", "recorded": "10 seconds" },
+            " or ",
+            { "kind": "limit", "name": "search_states", "recorded": "200 000" },
+            " steps, whichever comes first, and a whole request after ",
+            { "kind": "limit", "name": "request_seconds", "recorded": "20 seconds" },
+            "."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "How often one address may ask is limited too. Requests that search, a minute: ",
+            { "kind": "limit", "name": "rate_per_minute", "recorded": "120" },
+            ". Search time, a minute: ",
+            { "kind": "limit", "name": "rate_search_seconds", "recorded": "15 seconds" },
+            ". Beyond either, the answer is ",
+            { "kind": "code", "text": "429" },
+            " and says how many seconds to wait. The guide has ",
+            { "kind": "link", "to": "/docs/api#limits", "content": ["all limits"] },
+            ", and the API gives ",
+            { "kind": "link", "to": "/docs/api/reference/limits", "content": ["those of this server"] },
+            "."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "browsers",
+      "title": "Browsers",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "The pages work in Chrome and Edge from version 117, in Firefox from 129 and in Safari from 17.5, on a computer and on a phone."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Data and versions",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "The site, the API and the Python package carry one version number. Every answer names it with the digest of the graph, and ",
+            { "kind": "link", "to": "/organisms/homo_sapiens", "content": ["the page of each organism"] },
+            " says when its graph was built and from which releases. A new release of Ensembl comes as a new graph with a digest of its own."
+          ]
+        }
+      ]
+    }
+  ]
+}

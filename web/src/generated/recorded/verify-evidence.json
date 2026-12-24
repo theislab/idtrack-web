@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {
+      "type": "application/json",
+      "text": "{\"organism\":\"homo_sapiens\",\"arguments\":{\"identifier\":\"GNB2L1\",\"from_release\":84,\"to_release\":null,\"to_database\":\"HGNC Symbol\",\"from_database\":null,\"inference\":true},\"rows\":4,\"problems\":[]}",
+      "from": "a real answer of a server holding the human graph of Ensembl 116"
+    }
+  ]
+}

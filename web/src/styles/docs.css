@@ -1,0 +1,788 @@
+/* A page of text (DESIGN.md, "A page of text"; components/docs/, components/site/Doc.tsx): the list of its pages in the
+   gutter of the window; in the text's own gutter its heads, and from the axis of the drawings' rule its text; a note in
+   the margin beside the words it belongs to; tables and figures over the whole width. Under 1024 px the list is one line
+   in view under the masthead; under 1280 px a note stands under its words; under 768 px a head stands over its text.
+   Nothing is boxed: lines and space alone. */
+
+@import "./media.css";
+
+.docs {
+  /* What a place lands under besides the page's own room for the masthead (app.css, scroll-padding-top). */
+  --docs-land: var(--space-2);
+
+  /* The room of the heads before the text: the gutter of a plate as wide as the text's column (components/figure/
+     gutter.ts, `ruleSpan`), from the page's column less what stands beside the text. */
+  --heading-section: var(--text-xl);
+  --gutter: max(200px, ((var(--content) - 2 * var(--edge)) * 5 / 6 + 20px) / 6);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.docs-text {
+  min-width: 0;
+}
+
+.docs-head {
+  display: grid;
+  gap: var(--rhythm-lede);
+  margin-bottom: var(--space-7);
+}
+
+/* The drawing of what the lede speaks of, over the page's whole width. */
+.docs-figure {
+  margin-bottom: var(--space-8);
+}
+
+.docs-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.docs-section + .docs-section {
+  margin-top: var(--space-8);
+}
+
+/* The page of every field is ninety windows long: a section far from the window is laid out as it comes near, so that
+   opening the page does not hold it. Only where a browser keeps what is read in its place while a section above it
+   takes its height (`overflow-anchor`). What reaches over a section's edge (an outline) is still drawn. */
+@supports (overflow-anchor: auto) {
+  .endpoint-entry {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 2000px;
+    overflow-clip-margin: var(--space-2);
+  }
+}
+
+/* The running text: a step over the page's own, at most 68 characters a line. */
+.docs-section > :where(p, ul:not([class]), ol),
+.docs-example__caption {
+  font-size: var(--text-lg);
+  max-width: var(--measure);
+}
+
+.docs-section > * {
+  min-width: 0;
+  margin-top: var(--space-4);
+}
+
+.docs-section > :is(.docs-example, .docs-table, .docs-terms) + :not(.docs-heading) {
+  margin-top: var(--space-5);
+}
+
+.docs-section > ul:not([class]),
+.docs-section > ol {
+  margin-bottom: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* A place of the text (a heading, a row, a term) lands 24 px under the masthead, and its ground stays pale for two
+   seconds, so that whoever came by a link sees where they are. */
+.docs :is(h1, h2, h3, tr, .docs-terms > div) {
+  scroll-margin-top: var(--docs-land);
+}
+
+.docs :is(h2, h3):is(:target, :focus) {
+  outline: none;
+}
+
+/* A heading's ground is of its block: that of a title set in lines would cover the line above. */
+.docs :is(tr, .docs-terms > div):is(:target, :focus),
+.docs .docs-heading:has(> :is(h2, h3):is(:target, :focus)) {
+  outline: none;
+  animation: docs-land 2s var(--ease-in-out);
+}
+
+/* A row's ground reaches over its sides alone, so that its neighbours keep their lines. */
+.docs :is(tr, .docs-terms > div):is(:target, :focus) {
+  animation-name: docs-land-row;
+}
+
+@keyframes docs-land {
+  0%,
+  60% {
+    background-color: var(--band);
+    box-shadow: 0 0 0 var(--space-2) var(--band);
+  }
+}
+
+@keyframes docs-land-row {
+  0%,
+  60% {
+    background-color: var(--band);
+    box-shadow:
+      calc(-1 * var(--space-2)) 0 var(--band),
+      var(--space-2) 0 var(--band);
+  }
+}
+
+.docs-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.docs-section > .docs-heading--h2 {
+  margin-top: 0;
+}
+
+.docs-section > .docs-heading--h3 {
+  margin-top: var(--space-6);
+}
+
+/* The mark that copies a place's address: seen when its line is pointed at or it has the focus; where there is no
+   pointer to do so, always. */
+.docs-mark {
+  display: inline-block;
+  min-width: 24px;
+  color: var(--ink-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  text-decoration: none;
+  padding: 0 var(--space-1);
+  opacity: 0;
+  transition: opacity var(--dur-1);
+}
+
+/* Beside a code or a term its mark takes no width: one as long as its column would else push it to a line of its own. */
+:is(.docs-table th, .docs-terms dt) .docs-mark {
+  margin-inline-end: calc(-1 * var(--space-8));
+}
+
+/* On a phone the column of the terms is the page's own, and the mark's room is inside it. */
+@media (--phone) {
+  .docs-terms dt {
+    padding-inline-end: var(--space-8);
+  }
+}
+
+.docs-mark:focus-visible,
+.docs-mark[data-copied] {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  :is(.docs-heading, .docs-table tr, .docs-terms > div):hover .docs-mark {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .docs-heading .docs-mark {
+    min-height: 24px;
+    line-height: 24px;
+    text-align: center;
+    opacity: 1;
+  }
+}
+
+/* ---- The list of pages ------------------------------------------------------------------------------------------- */
+
+.docs-rail {
+  display: none;
+}
+
+.docs-list,
+.docs-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.docs-list a {
+  display: block;
+  padding: var(--space-1) 0;
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  text-decoration: none;
+}
+
+.docs-list ul {
+  margin: var(--space-1) 0 var(--space-3);
+}
+
+.docs-list ul a {
+  padding: 2px 0 2px var(--space-4);
+  border-left: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.docs-list a[aria-current] {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+.docs-list ul a[aria-current] {
+  border-left-color: var(--ink-1);
+}
+
+@media (hover: hover) {
+  .docs-list a:hover {
+    color: var(--ink-1);
+  }
+}
+
+.docs-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: var(--control-s);
+  margin-bottom: var(--space-4);
+  padding: 0 0 var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: none;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.docs-search kbd {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+/* A phone has no keys to name. */
+@media (--phone) {
+  .docs-search kbd {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .docs-search:hover {
+    color: var(--ink-1);
+    border-bottom-color: var(--ink-1);
+  }
+}
+
+/* The one line of a window without room beside the text: the page and the section in view; the list opens over the page. */
+.docs-line {
+  position: sticky;
+  top: var(--masthead-offset, 0);
+  z-index: 5;
+  margin: calc(-1 * var(--rhythm-title)) calc(-1 * var(--edge)) var(--space-6);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+
+.docs-line summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--finger);
+  padding: 0 var(--edge);
+  font-size: var(--text-md);
+  cursor: pointer;
+  list-style: none;
+}
+
+.docs-line summary::-webkit-details-marker {
+  display: none;
+}
+
+.docs-line__page {
+  flex: none;
+  font-weight: var(--weight-medium);
+}
+
+.docs-line__section {
+  overflow: hidden;
+  color: var(--ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.docs-line__list {
+  position: absolute;
+  inset: 100% 0 auto;
+  max-height: calc(100dvh - var(--masthead-offset, 0px) - var(--finger));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4) var(--edge) var(--space-5);
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+@media (--to-split) {
+  .docs {
+    --docs-land: calc(var(--finger) + var(--space-2));
+  }
+
+  /* A finger's rows. */
+  .docs-list a,
+  .docs-list ul a {
+    display: flex;
+    align-items: center;
+    min-height: var(--finger);
+  }
+}
+
+/* ---- Tables, terms, code, figures -------------------------------------------------------------------------------- */
+
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+
+.docs-section > .docs-table {
+  margin-top: var(--space-5);
+}
+
+.docs-table :is(th, td) {
+  padding: var(--space-3) var(--space-5) var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.docs-table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.docs-table caption {
+  padding-bottom: var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.docs-table thead th {
+  padding-block: var(--space-2);
+  border-bottom-color: var(--line-strong);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+}
+
+.docs-table tbody th {
+  font-weight: var(--weight-medium);
+}
+
+/* A code, and under it what the site calls it. */
+.docs-table--codes tbody th {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  overflow-wrap: anywhere;
+}
+
+.docs-table--codes tbody th > .mono {
+  color: var(--ink-1);
+}
+
+.docs-table__called {
+  display: block;
+}
+
+/* A table one looks a code up in: its rows closer, and no head where a code and its meaning say what they are. */
+.docs-table--codes tbody :is(th, td) {
+  padding-block: var(--space-2);
+}
+
+.docs-table--codes:not(.docs-table--wide) thead th {
+  padding: 0;
+}
+
+/* The first column has one width from table to table; one of a word or two takes its own. */
+@media (--from-slim) {
+  .docs-table {
+    table-layout: fixed;
+  }
+
+  .docs-table th:first-child {
+    width: 30%;
+  }
+
+  .docs-table th[data-short] {
+    width: 8.5rem;
+  }
+
+  .docs-table--addresses th:first-child {
+    width: 28rem;
+  }
+}
+
+.docs-terms {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-md);
+}
+
+.docs-terms > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.docs-terms dt {
+  font-weight: var(--weight-medium);
+}
+
+.docs-terms dd {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+/* What the site adds to a sentence it quotes. */
+.docs-terms dd p {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-1);
+}
+
+@media (--from-slim) {
+  .docs-terms > div {
+    grid-template-columns: 30% minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .docs-terms dt {
+    padding-right: var(--space-5);
+  }
+}
+
+.docs-section > .docs-example {
+  margin-top: var(--space-5);
+}
+
+/* The drawing's room in the page that the server sends, until its width is known: a wide window's or a phone's. */
+.docs-example__room {
+  display: block;
+}
+
+.docs-example__room--phone {
+  display: none;
+}
+
+.docs-example__caption {
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+}
+
+/* The names of a few rows, each on the line of its bar (components/batch/measures.ts: the inset of a field less the room
+   over it); where the plate has no gutter a name stands over its bar. */
+.docs-names {
+  display: none;
+  margin: 0;
+  padding: calc(9px - var(--space-1)) 0;
+  font-size: var(--text-sm);
+  line-height: 24px;
+  list-style: none;
+}
+
+.docs-example__open {
+  white-space: nowrap;
+}
+
+/* The rings stand at the size a window shows whole, and keep that room while they are asked. */
+.docs-rings__disc,
+.docs-rings__room {
+  max-width: 640px;
+}
+
+.docs-rings__room {
+  aspect-ratio: 640 / 676;
+}
+
+.docs-note {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.docs-note strong {
+  color: var(--ink-2);
+}
+
+.docs-section > .docs-note {
+  max-width: var(--measure);
+  margin-top: var(--space-5);
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--line-strong);
+}
+
+/* ---- A request beside the words it belongs to ------------------------------------------------------------------- */
+
+.docs-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5) var(--space-7);
+}
+
+.docs-step__words > * {
+  max-width: var(--measure);
+  margin-top: 0;
+  font-size: var(--text-lg);
+}
+
+.docs-step__words > * + * {
+  margin-top: var(--space-4);
+}
+
+@media (--from-split) {
+  .docs-step {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  /* The shorter of the two stays in view beside the longer. */
+  .docs-step > * {
+    position: sticky;
+    top: calc(var(--masthead-offset, 0px) + var(--space-5));
+    align-self: start;
+  }
+}
+
+/* ---- Columns ------------------------------------------------------------------------------------------------------ */
+
+@media (--from-desk) {
+  .docs {
+    grid-template-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr);
+    column-gap: var(--grid-gap);
+  }
+
+  .docs-line {
+    display: none;
+  }
+
+  .docs-rail {
+    display: block;
+    position: sticky;
+    top: calc(var(--masthead-offset, 0px) + var(--space-5));
+    align-self: start;
+    max-height: calc(100dvh - var(--masthead-offset, 0px) - var(--space-5));
+    padding-bottom: var(--space-5);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* The heads stand in the gutter, and what they head begins at the axis at which the rule of a drawing begins, so that a
+   page's text, its drawings and the texts of its tables hang from one line. What needs the whole width (a drawing, a
+   table, a request beside its words) stands under its head. On paper a section is one column. */
+@media screen and (--from-split) {
+  .docs-section {
+    grid-template-columns: calc(var(--gutter) - var(--grid-gap)) minmax(0, 1fr);
+    column-gap: var(--grid-gap);
+    align-items: baseline;
+  }
+
+  .docs-section > * {
+    grid-column: 2;
+  }
+
+  /* The mark that copies a place's address follows the last word, so that a title has the gutter's whole width. */
+  .docs-section > .docs-heading {
+    display: block;
+    grid-column: 1;
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+
+  .docs-heading > :is(h2, h3) {
+    display: inline;
+  }
+
+  .docs-section > .docs-heading:not(:has(+ :is(p, ul, ol, .described, .about-cite))) {
+    grid-column: 1 / -1;
+  }
+
+  .docs-section > .docs-heading + :is(p, ul:not([class]), ol, .described) {
+    margin-top: 0;
+  }
+
+  .docs-section > .docs-heading--h3 + :is(p, ul:not([class]), ol) {
+    margin-top: var(--space-6);
+  }
+
+  .docs-section > :is(.docs-table, .docs-terms, .docs-example, .docs-step, .fields, .answer-form, .held) {
+    grid-column: 1 / -1;
+  }
+
+  /* The rings have no gutter: they stand under the text that reads them. */
+  .docs-section > .docs-rings {
+    grid-column: 2;
+  }
+
+  .docs-example__caption {
+    margin-left: var(--gutter);
+  }
+
+  .docs-names {
+    display: block;
+  }
+
+  .docs-table th:first-child {
+    width: var(--gutter);
+  }
+
+  /* Codes and addresses that the gutter would break stand whole. */
+  .docs-table--long th:first-child {
+    width: calc(2 * var(--gutter));
+  }
+
+  /* A table of one text, and a list of terms, end where the running text ends. */
+  .docs-table:not(:has(tr > :nth-child(3)), .docs-table--long),
+  .docs-terms {
+    max-width: calc(var(--gutter) + var(--measure));
+  }
+
+  .docs-terms > div {
+    grid-template-columns: calc(var(--gutter) - var(--grid-gap)) minmax(0, 1fr);
+    column-gap: var(--grid-gap);
+  }
+}
+
+@media (--from-full) {
+  /* A note in the margin, beside the block before it. */
+  .docs-section {
+    grid-template-columns: calc(var(--gutter) - var(--grid-gap)) minmax(0, var(--measure)) minmax(0, 1fr);
+  }
+
+  .docs-section > .code {
+    grid-column: 2 / -1;
+  }
+
+  .docs-section > .docs-note {
+    grid-column: 3;
+    grid-row-end: span 4;
+    margin-top: var(--space-4);
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+/* ---- A phone: a table its line does not hold is read row by row, each row a term with its text under it ----------- */
+
+@media (--phone) {
+  .docs-line {
+    margin-bottom: var(--space-5);
+  }
+
+  .docs-example__room--wide {
+    display: none;
+  }
+
+  .docs-example__room--phone {
+    display: block;
+  }
+
+  .docs-table--kept :is(th, td) {
+    padding-right: var(--space-4);
+  }
+
+  .docs-table--kept td[data-short] {
+    white-space: nowrap;
+  }
+
+  .docs-table:not(.docs-table--kept) {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    :is(tbody, tr, th, td) {
+      display: block;
+    }
+
+    tbody tr {
+      padding: var(--space-3) 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    tbody :is(th, td) {
+      padding: 0;
+      border: 0;
+    }
+
+    tbody td {
+      margin-top: var(--space-1);
+    }
+
+    td[data-head]::before {
+      content: attr(data-head);
+      display: block;
+      color: var(--ink-3);
+      font-size: var(--text-sm);
+    }
+
+    /* A word or two stands beside what it is. */
+    td[data-head][data-short]::before {
+      content: attr(data-head) ": ";
+      display: inline;
+    }
+  }
+}
+
+/* ---- Print: the text alone (the site's frame is taken away for every page) ------------------------- */
+
+@media print {
+  .docs,
+  .docs-section {
+    display: block;
+    padding: 0;
+    max-width: none;
+  }
+
+  .endpoint-entry {
+    content-visibility: visible;
+  }
+
+  .docs :is(.docs-rail, .docs-line, .docs-mark, .docs-example__open, .copy, .plate__key) {
+    display: none;
+  }
+
+  .docs-heading {
+    break-after: avoid;
+  }
+
+  /* One column: a head stands over its text at one distance, and nothing begins at the axis of a second. */
+  .docs-section.docs-section > .docs-heading + :is(p, ul, ol, div) {
+    margin-top: var(--space-3);
+  }
+
+  .docs-example__caption {
+    margin-left: 0;
+  }
+
+  /* No sheet holds one line of a paragraph alone, nor a last paragraph without the one before it. */
+  .docs p,
+  .docs li {
+    orphans: 3;
+    widows: 3;
+  }
+
+  .docs-section > :last-child {
+    break-before: avoid;
+  }
+
+  .docs-table thead {
+    display: table-header-group;
+  }
+
+  .docs :is(tr, .docs-terms > div, .docs-example) {
+    break-inside: avoid;
+  }
+
+  .docs a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .docs-text :not(.cite__text) > a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    font-size: var(--text-2xs);
+    word-break: break-all;
+  }
+}

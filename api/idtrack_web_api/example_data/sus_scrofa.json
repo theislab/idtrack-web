@@ -1,0 +1,315 @@
+{
+ "organism": "sus_scrofa",
+ "checked_on": "09d6124037ca8b84f68666980bf873302c7b0c44548c03d646c55e50c729d4fe",
+ "last_release": 116,
+ "conversions": {
+  "gene_id_split": {
+   "identifier": "ENSSSCG00000029247",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "A gene ID that split",
+   "text": "The ID of F8A1 until 2017. Two genes of release 116 follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 84,
+    "targets": ["ENSSSCG00000054901.1", "ENSSSCG00000057979.1"],
+    "genes": ["ENSSSCG00000054901", "ENSSSCG00000057979"],
+    "others": [],
+    "warnings": ["places_apart", "split", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000029247", "listed": [67, 89]},
+    {"gene": "ENSSSCG00000029247", "name": "F8A1", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [78, 89]},
+    {"gene": "ENSSSCG00000054901", "listed": [107, 116]},
+    {"gene": "ENSSSCG00000057979", "listed": [107, 116]}
+   ]
+  },
+  "name_retired": {
+   "identifier": "MEG3",
+   "from_release": 66,
+   "to_release": null,
+   "to_database": null,
+   "label": "A name with no gene today",
+   "text": "Release 66 was the last to list MEG3. No gene of release 116 follows from it.",
+   "answer": {
+    "status": "unresolved",
+    "change": "retired",
+    "route": null,
+    "read_at": 66,
+    "targets": [],
+    "genes": [],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000002574", "name": "MEG3", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [63, 66]}
+   ]
+  },
+  "renamed": {
+   "identifier": "IL8",
+   "from_release": 60,
+   "to_release": null,
+   "to_database": "VGNC Symbol",
+   "label": "A gene renamed",
+   "text": "The name of this gene in 2010. The same ID is CXCL8 today.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 60,
+    "targets": ["CXCL8"],
+    "genes": ["ENSSSCG00000008953"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000008953", "name": "IL8", "database": "HGNC Symbol", "synonym": false, "releases": [57, 62]},
+    {"gene": "ENSSSCG00000008953", "listed": [56, 116]}
+   ]
+  },
+  "inferred_link": {
+   "identifier": "LEP",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "An inferred link",
+   "text": "Leptin got another ID in 2017, when Sscrofa11.1 became the assembly. No record joins the two, so the NCBI Gene ID they share does: an inferred link.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "inferred",
+    "read_at": 84,
+    "targets": ["ENSSSCG00000040464.3"],
+    "genes": ["ENSSSCG00000040464"],
+    "others": [],
+    "warnings": ["places_unknown", "shared_identifier"]
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000016588", "listed": [56, 89]},
+    {"gene": "ENSSSCG00000040464", "listed": [90, 116]},
+    {"release": 89, "assembly": "Sscrofa10.2"},
+    {"release": 90, "assembly": "Sscrofa11.1"},
+    {"says": "the shared identifier 396832"}
+   ]
+  },
+  "name_left_the_id": {
+   "identifier": "MKI67",
+   "from_release": 66,
+   "to_release": null,
+   "to_database": "VGNC Symbol",
+   "label": "A name that left its ID",
+   "text": "In release 66 MKI67 named the gene that is NIFK today. The name stands on another gene now, and the answer says so.",
+   "answer": {
+    "status": "converted",
+    "change": "reassigned",
+    "route": "same_id",
+    "read_at": 66,
+    "targets": ["NIFK"],
+    "genes": ["ENSSSCG00000015730"],
+    "others": [],
+    "warnings": ["name_now_another_gene"]
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000015730", "name": "NIFK", "database": "VGNC Symbol", "synonym": false, "releases": [101, 116]},
+    {"gene": "ENSSSCG00000026302", "name": "MKI67", "database": "VGNC Symbol", "synonym": false, "releases": [101, 116]}
+   ]
+  },
+  "id_replaced": {
+   "identifier": "ENSSSCG00000012051",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "An ID replaced",
+   "text": "The ID of RUNX1 until 2017. Its transcript lies on another ID and leads to it.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 84,
+    "targets": ["ENSSSCG00000035537.3"],
+    "genes": ["ENSSSCG00000035537"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000012051", "listed": [56, 89]},
+    {"gene": "ENSSSCG00000035537", "listed": [90, 116]},
+    {"says": "1 of its 1 transcripts of release 84"},
+    {"gene": "ENSSSCG00000012051", "name": "RUNX1", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [65, 89]},
+    {"gene": "ENSSSCG00000035537", "name": "RUNX1", "database": "VGNC Symbol", "synonym": false, "releases": [101, 116]}
+   ]
+  },
+  "symbol_then": {
+   "identifier": "TMEM173",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": "VGNC Symbol",
+   "label": "A symbol of 2016",
+   "text": "STING1 was named TMEM173 until 2020.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 84,
+    "targets": ["STING1"],
+    "genes": ["ENSSSCG00000014349"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000014349", "name": "TMEM173", "database": "HGNC Symbol", "synonym": false, "releases": [73, 98]},
+    {"gene": "ENSSSCG00000014349", "name": "STING1", "database": "HGNC Symbol", "synonym": false, "releases": [99, 116]}
+   ]
+  },
+  "uniprot_accession": {
+   "identifier": "P01315",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "UniProt accession",
+   "text": "The UniProt accession of INS.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSSSCG00000033740.1"],
+    "genes": ["ENSSSCG00000033740"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000033740", "name": "INS", "database": "VGNC Symbol", "synonym": false, "releases": [101, 116]},
+    {"says": "was read as an id of Uniprot/SWISSPROT"}
+   ]
+  },
+  "refseq_transcript": {
+   "identifier": "NM_214022",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "RefSeq transcript",
+   "text": "The RefSeq transcript of TNF.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSSSCG00000060860.2"],
+    "genes": ["ENSSSCG00000060860"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000060860", "name": "TNF", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [107, 116]},
+    {"says": "was read as an id of RefSeq_mRNA"}
+   ]
+  },
+  "replaced": {
+   "identifier": "IL6",
+   "from_release": 66,
+   "to_release": null,
+   "to_database": null,
+   "label": "An ID replaced",
+   "text": "The ID that carried IL6 in early 2012 passed into another in May 2012.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "gene_record",
+    "read_at": 66,
+    "targets": ["ENSSSCG00000020970.4"],
+    "genes": ["ENSSSCG00000020970"],
+    "others": [],
+    "warnings": ["places_apart"]
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000015385", "listed": [56, 66]},
+    {"gene": "ENSSSCG00000020970", "listed": [67, 116]},
+    {"gene": "ENSSSCG00000015385", "name": "IL6", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [63, 66]},
+    {"from": ["ENSSSCG00000015385"], "into": ["ENSSSCG00000020970"], "at": [66, 67]}
+   ]
+  },
+  "by_transcripts": {
+   "identifier": "ATM",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "Followed by its transcripts",
+   "text": "Ensembl records no successor of the ID that carried ATM until 2015, but 1 of its 2 transcripts lies on another ID and leads to it.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 84,
+    "targets": ["ENSSSCG00000025606.5"],
+    "genes": ["ENSSSCG00000025606"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSSSCG00000015007", "listed": [56, 89]},
+    {"gene": "ENSSSCG00000015007", "name": "ATM", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [63, 82]},
+    {"says": "1 of its 2 transcripts of release 84"}
+   ]
+  }
+ },
+ "convert": {
+  "key": "id_replaced",
+  "beside": [
+   {"database": "VGNC Symbol", "label": "VGNC", "ids": ["RUNX1"]},
+   {"database": "EntrezGene", "label": "NCBI Gene", "ids": ["100512633"]},
+   {"database": "RefSeq_mRNA", "label": "RefSeq", "ids": ["NM_001246252"]},
+   {"database": "Uniprot/SPTREMBL", "label": "UniProt", "ids": ["A0A287AC48", "A0A4X1TP86", "A0A4X1TPB3", "A0A4X1TRG9", "A0A4X1TU96", "A0A5G2RC29", "F1SGX5", "F8SIP5"]}
+  ],
+  "to_try": [
+   {"key": "symbol_then", "says": "a symbol of 2016"},
+   {"key": "uniprot_accession", "says": "a UniProt accession"},
+   {"key": "refseq_transcript", "says": "a RefSeq transcript"},
+   {"key": "gene_id_split", "says": "a gene ID that split"},
+   {"key": "name_retired", "says": "a name with no gene today"}
+  ]
+ },
+ "explore": ["replaced", "by_transcripts", "inferred_link"],
+ "api_first": {"first": "renamed", "release_changes": []},
+ "home": [
+  {"key": "renamed", "shows": "renamed since"},
+  {"key": "inferred_link", "shows": "a new ID since"},
+  {"key": "name_left_the_id", "shows": "another gene today"}
+ ],
+ "followed": {"gene": "ENSSSCG00000012619", "databases": ["VGNC Symbol", "HGNC Symbol"], "names": ["SEPT6", "SEPTIN6"]},
+ "names": [
+  {
+   "name": "MKI67",
+   "text": "The name NCBI gave NIFK until 2015, and the name of another gene today.",
+   "facts": [
+    {"gene": "ENSSSCG00000015730", "name": "MKI67", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [63, 82]},
+    {"gene": "ENSSSCG00000015730", "name": "NIFK", "database": "VGNC Symbol", "synonym": false, "releases": [101, 116]},
+    {"gene": "ENSSSCG00000026302", "name": "MKI67", "database": "VGNC Symbol", "synonym": false, "releases": [101, 116]}
+   ]
+  },
+  {
+   "name": "MLL2",
+   "text": "The name of KMT2D in 2012, and later a synonym of KMT2B.",
+   "facts": [
+    {"gene": "ENSSSCG00000000191", "name": "MLL2", "database": "HGNC Symbol", "synonym": false, "releases": [67, 69]},
+    {"gene": "ENSSSCG00000000191", "name": "KMT2D", "database": "HGNC Symbol", "synonym": false, "releases": [73, 89]},
+    {"gene": "ENSSSCG00000002895", "name": "KMT2B", "database": "VGNC Symbol", "synonym": false, "releases": [101, 116]},
+    {"gene": "ENSSSCG00000002895", "name": "MLL2", "database": "HGNC Symbol", "synonym": true, "releases": [76, 89]}
+   ]
+  },
+  {
+   "name": "IL8",
+   "text": "The name of CXCL8 until 2015, and a synonym since.",
+   "facts": [
+    {"gene": "ENSSSCG00000008953", "name": "CXCL8", "database": "VGNC Symbol", "synonym": false, "releases": [101, 116]},
+    {"gene": "ENSSSCG00000008953", "name": "IL8", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [63, 82]},
+    {"gene": "ENSSSCG00000008953", "name": "IL8", "database": "NCBI gene (formerly Entrezgene)", "synonym": true, "releases": [83, 116]}
+   ]
+  }
+ ],
+ "placeholders": {"identifier": "IL8", "list": ["IL8", "LEP", "MKI67"], "name": "LEP", "gene": "ENSSSCG00000008953"},
+ "plain": {"identifier": "HSPB1", "gene": "ENSSSCG00000039962"}
+}

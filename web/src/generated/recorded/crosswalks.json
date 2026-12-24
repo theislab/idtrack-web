@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {
+      "type": "application/json",
+      "text": "{\"organism\":\"homo_sapiens\",\"content_digest\":\"0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828\",\"files\":[{\"file\":\"crosswalk_homo_sapiens_48_49.tsv\",\"from_release\":48,\"to_release\":49,\"all_ids\":false,\"format\":\"tsv\",\"rows\":0,\"bytes\":452,\"sha256\":\"f3dd5a142d01f0368c277e385764a7be555b5caf5dc69abb41dcc9ff94c4b807\",\"download\":null},{\"file\":\"crosswalk_homo_sapiens_48_49.parquet\",\"from_release\":48,\"to_release\":49,\"all_ids\":false,\"format\":\"parquet\",\"rows\":0,\"bytes\":10251,\"sha256\":\"04cf3669f85a9448cadb3696cbd3540fe6990fab094af21ecfd880c67034e525\",\"download\":null}]}",
+      "from": "a real answer of a server holding the human graph of Ensembl 116; trimmed: `files` to its first 2 of 158 items"
+    }
+  ]
+}

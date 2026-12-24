@@ -1,0 +1,186 @@
+[
+  {
+    "slug": "convert",
+    "operation": "convert",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/convert",
+    "title": "Convert one identifier"
+  },
+  {
+    "slug": "convert-each-database",
+    "operation": "convert_each_database",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/convert/each-database",
+    "title": "Convert one identifier into every database"
+  },
+  {
+    "slug": "verify-evidence",
+    "operation": "verify_evidence",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/convert/evidence-check",
+    "title": "Convert one identifier and check its evidence again"
+  },
+  {
+    "slug": "convert-batch",
+    "operation": "convert_batch",
+    "method": "POST",
+    "path": "/api/v1/organisms/{organism}/convert/batch",
+    "title": "Convert a list"
+  },
+  {
+    "slug": "convert-genes",
+    "operation": "convert_genes",
+    "method": "POST",
+    "path": "/api/v1/organisms/{organism}/convert/genes",
+    "title": "The IDs of a list of genes in several databases at once"
+  },
+  {
+    "slug": "dating",
+    "operation": "dating",
+    "method": "POST",
+    "path": "/api/v1/organisms/{organism}/dating",
+    "title": "When a list of identifiers was written"
+  },
+  {
+    "slug": "join",
+    "operation": "join",
+    "method": "POST",
+    "path": "/api/v1/organisms/{organism}/join",
+    "title": "Join two lists through identifier history"
+  },
+  {
+    "slug": "genes-named",
+    "operation": "genes_named",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/genes-named",
+    "title": "The genes a name names"
+  },
+  {
+    "slug": "genes-around",
+    "operation": "genes_around",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/genes-around",
+    "title": "What lies around genes"
+  },
+  {
+    "slug": "names-near",
+    "operation": "names_near",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/names-near",
+    "title": "The gene symbols one letter away from a text"
+  },
+  {
+    "slug": "names-of",
+    "operation": "names_of",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/names-of",
+    "title": "The names external databases give a gene"
+  },
+  {
+    "slug": "list-organisms",
+    "operation": "list_organisms",
+    "method": "GET",
+    "path": "/api/v1/organisms",
+    "title": "Every loaded organism and what its graph holds"
+  },
+  {
+    "slug": "describe-organism",
+    "operation": "describe_organism",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}",
+    "title": "What one organism’s graph holds"
+  },
+  {
+    "slug": "final-databases",
+    "operation": "final_databases",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/final-databases",
+    "title": "The databases a conversion to a release can end in"
+  },
+  {
+    "slug": "databases-by-release",
+    "operation": "databases_by_release",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/databases",
+    "title": "What a conversion to each release can end in"
+  },
+  {
+    "slug": "history",
+    "operation": "history",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/history",
+    "title": "Ensembl’s gene history in the graph"
+  },
+  {
+    "slug": "layers",
+    "operation": "layers",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/layers",
+    "title": "Every gene ID counted by the release that lists it first"
+  },
+  {
+    "slug": "crosswalks",
+    "operation": "crosswalks",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/crosswalks",
+    "title": "The crosswalk files of the release made from the graph"
+  },
+  {
+    "slug": "lineages",
+    "operation": "lineages",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/lineages",
+    "title": "The gene IDs of the graph with the links between them"
+  },
+  {
+    "slug": "gene-page",
+    "operation": "gene_page",
+    "method": "GET",
+    "path": "/api/v1/organisms/{organism}/genes/{gene}",
+    "title": "One gene ID’s whole life"
+  },
+  { "slug": "index", "operation": "index", "method": "GET", "path": "/api/v1", "title": "Where everything is" },
+  {
+    "slug": "health",
+    "operation": "health",
+    "method": "GET",
+    "path": "/api/v1/health",
+    "title": "The server is up and holds its graphs"
+  },
+  { "slug": "status", "operation": "status", "method": "GET", "path": "/api/v1/status", "title": "The server’s load" },
+  {
+    "slug": "version",
+    "operation": "version",
+    "method": "GET",
+    "path": "/api/v1/version",
+    "title": "The versions of the API"
+  },
+  {
+    "slug": "vocabulary",
+    "operation": "vocabulary",
+    "method": "GET",
+    "path": "/api/v1/vocabulary",
+    "title": "What the codes of the answers mean"
+  },
+  {
+    "slug": "list-releases",
+    "operation": "list_releases",
+    "method": "GET",
+    "path": "/api/v1/releases",
+    "title": "The month Ensembl published each of its releases"
+  },
+  {
+    "slug": "changes",
+    "operation": "changes",
+    "method": "GET",
+    "path": "/api/v1/changes",
+    "title": "What v1 of this API promises"
+  },
+  {
+    "slug": "limits",
+    "operation": "limits",
+    "method": "GET",
+    "path": "/api/v1/limits",
+    "title": "The bounds this server enforces"
+  }
+]

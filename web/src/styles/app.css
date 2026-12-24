@@ -1,0 +1,865 @@
+/* idtrack's page (DESIGN.md): a figure of a methods paper that can be used. Exact and calm: a strict grid, hairlines,
+   the serif for what is said, the sans for what is done, the monospaced face for every identifier, release and score,
+   colour only where it carries meaning. Every size, colour and space is a token (tokens.css). */
+
+@import "./media.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* What scrolls into view (an anchor, a focused control) stops below the masthead where the masthead stays in view. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
+  --masthead-offset: 0px;
+
+  scroll-padding-top: calc(var(--masthead-offset) + var(--space-4));
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink-1);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--leading-text);
+  overflow-wrap: break-word;
+  font-feature-settings: "kern", "liga", "cv11", "ss01";
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Every page holds at least a screen's height, so that the footer stays out of the first screen while a page's code
+   or data arrive and nothing below the content moves when they do. */
+main {
+  flex: 1;
+  outline: none;
+  min-height: calc(100vh - var(--masthead-height));
+}
+
+/* ---- Faces ---------------------------------------------------------------------------------------------------- */
+
+/* The serif: the display cut of Source Serif 4, trimmed to the sizes and the one weight the site sets and named as its
+   licence asks (scripts/fonts.py). Its optical size follows the size it is set at. */
+@font-face {
+  font-family: "IDTrack Serif";
+  src: url("../fonts/idtrack-serif.woff2") format("woff2");
+  font-style: normal;
+  font-weight: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IDTrack Serif";
+  src: url("../fonts/idtrack-serif-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: normal;
+  font-display: swap;
+}
+
+/* The slanted plain letters of the sans, a small file of their own (scripts/fonts.py): the name of a species is on most
+   pages. It stands for them in the package's italic, which gives any other character. */
+@font-face {
+  font-family: "Inter Variable";
+  src: url("../fonts/inter-italic-ascii.woff2") format("woff2-variations");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0020-007E;
+}
+
+/* The mono as it stands in running text: the same file, drawn at the size at which its x-height is half the text's (0.5 /
+   0.55). The face carries the fit, so that it holds from the moment the face is there. */
+@font-face {
+  font-family: "JetBrains Mono Fitted";
+  src: url("@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2")
+    format("woff2-variations");
+  font-weight: 100 800;
+  font-display: swap;
+  size-adjust: 90.91%;
+}
+
+/* The fallbacks while the faces load are fitted to their metrics, so the swap moves no line. The three faces of the
+   first screen are preloaded (index.html), so that they are most often there at the first paint. Each fallback is a local face scaled to the served face's advance (size-adjust: the served face's average
+   advance over the local face's, from the two files' own tables over the letters of the site's text; a measure on a
+   screen of one pixel a point rounds each letter to it, and is off by some per cent) and given the served face's ascent and
+   descent (its hhea table, divided by that scale), so that a line set in it takes the place the served face takes.
+   Several local faces of one role are several families, each with its own scale (a family whose face is missing is
+   passed over). The monospaced fallbacks are scaled to the fitted face's advance (0.6 em at 0.5 / 0.55 of the size: 0.545
+   em), because a line of text is what a word of another width would break anew. */
+
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Helvetica"), local("Liberation Sans"), local("Nimbus Sans");
+  size-adjust: 106.6%;
+  ascent-override: 90.88%;
+  descent-override: 22.63%;
+  line-gap-override: 0%;
+}
+
+/* The fit is over the letters of the site's titles, the serif's use. */
+@font-face {
+  font-family: "IDTrack Serif Fallback";
+  src: local("Times New Roman"), local("Times"), local("Liberation Serif"), local("Nimbus Roman");
+  size-adjust: 110.3%;
+  ascent-override: 93.93%;
+  descent-override: 30.37%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Fallback";
+  src: local("DejaVu Sans Mono"), local("Menlo");
+  size-adjust: 90.6%;
+  ascent-override: 102.31%;
+  descent-override: 30.09%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Fallback Consolas";
+  src: local("Consolas");
+  size-adjust: 99.1%;
+  ascent-override: 93.5%;
+  descent-override: 27.5%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Fallback Courier";
+  src: local("Courier New"), local("Courier"), local("Liberation Mono"), local("Nimbus Mono PS");
+  size-adjust: 90.9%;
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+}
+
+/* ---- Type: the roles of text, each set once ------------------------------------------------------------------- */
+
+/* One heading system on every page, in three tiers (DESIGN.md, "Type"): the page's title (h1: the serif,
+   --heading-title); a section of the page (the serif, --heading-section: every section and lettered panel of every
+   page, by the selectors below, each with its subtitle and rule); a panel's title
+   inside a section (the sans, --heading-panel). Below them the label (the sans, sentence case). Weights are the
+   three tokens. A page's stylesheet places its headings and never sets their face, size or weight. */
+h1,
+h2,
+h3,
+h4 {
+  line-height: var(--leading-head);
+  margin: 0;
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+
+  /* The serif has one weight: a word set strong inside a title is never thickened by the browser. */
+  font-synthesis-weight: none;
+}
+
+/* The page's title is the largest text of every page. */
+h1 {
+  font-family: var(--font-display);
+  font-weight: var(--weight-regular);
+  font-size: var(--heading-title);
+  letter-spacing: -0.02em;
+  line-height: var(--leading-tight);
+}
+
+/* A section of the page. */
+h2 {
+  font-family: var(--font-display);
+  font-size: var(--heading-section);
+  font-weight: var(--weight-regular);
+  letter-spacing: -0.01em;
+  line-height: var(--leading-tight);
+}
+
+/* A panel's title inside a section (an h4 too: there is no fourth tier). */
+h3,
+h4 {
+  font-family: var(--font-sans);
+  font-size: var(--heading-panel);
+  font-weight: var(--weight-strong);
+}
+
+/* The browser's bold (700) is no weight of the site's three: what it would set bold takes the strong weight. */
+strong,
+b,
+th {
+  font-weight: var(--weight-strong);
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+/* One underline and no other (web/DESIGN.md, "What a press does"): a link, 1 px solid, under the text by the one
+   offset, which grows with a title's size (an identifier that is a link keeps it, in the monospaced face; a link that
+   leaves the site ends in ↗). Pointing darkens the line. */
+a {
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-color: var(--ink-3);
+  text-underline-offset: var(--underline);
+  text-decoration-thickness: 1px;
+  transition: text-decoration-color var(--dur-1) var(--ease-out);
+}
+
+@media (hover: hover) {
+  a:hover {
+    text-decoration-color: var(--ink-1);
+  }
+}
+
+em {
+  font-style: italic;
+}
+
+/* A selection is the ink thinned, never a hue: a hue on this site is a kind of record. */
+::selection {
+  background: color-mix(in srgb, var(--ink-1) 18%, transparent);
+}
+
+/* An identifier, a release, a score, a count: the monospaced face with slashed zeros and tabular figures, at the size
+   of the text it stands in (fitted to its x-height); it may break anywhere, as an identifier has no words. */
+.mono,
+code {
+  font-family: var(--font-mono-fit);
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "zero", "tnum";
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  hyphens: none;
+}
+
+.mono--strong {
+  font-weight: var(--weight-strong);
+}
+
+.muted {
+  color: var(--ink-3);
+}
+
+/* A label: the name of a value, a column's head. Sentence case in the interface's face:
+   the monospaced face is for data only, so code inside a label keeps its own. */
+.label {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0.01em;
+  color: var(--ink-3);
+}
+
+/* Small print: a note under a value, a source line. */
+.small {
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-3);
+}
+
+/* A page's blocks may shrink below their content's widest line (a table then scrolls inside its own frame), so that
+   no block widens the page. */
+:where(.page, .page-head, figure) > * {
+  min-width: 0;
+}
+
+/* Text that echoes what a visitor typed (a name, an identifier, a path) wraps inside its box whatever its length: in
+   these boxes even one word longer than the line is broken (only such a word: words that fit are never cut). */
+.empty,
+.notice,
+.page-head,
+.fig-note,
+.field__error {
+  overflow-wrap: anywhere;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Focus: one ring everywhere, an outline that forced colours keep ------------------------------------------- */
+
+:focus-visible {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+/* A page's title takes the focus so that it is read, and is not pressed. */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+.skip {
+  position: absolute;
+  left: var(--space-4);
+  top: -100px;
+  z-index: 50;
+  background: var(--ink-1);
+  color: var(--paper);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+}
+
+.skip:focus {
+  top: var(--space-2);
+}
+
+/* ---- Pages ---------------------------------------------------------------------------------------------------- */
+
+/* The rhythm of every page (tokens.css `--rhythm-*`): the title 48 px under the masthead or the section's tabs (32 on
+   a phone), its lede 12 px under it, the first element 32 px under that, 48 px after a plate. */
+.page {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--rhythm-title) var(--edge) var(--rhythm-section);
+  width: 100%;
+}
+
+/* Over a page that its script draws, where there is none (components/NeedsScript.tsx). */
+.needs-script {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--space-5) var(--edge) 0;
+  color: var(--ink-2);
+}
+
+/* Every page's head, a calm head: the title and one sentence under it, nothing beside
+   them; a label over the title where the page names its section (on Convert and Explore the title is the choice among
+   their ways, ways.css). What a page adds (a scope note, a choice of organism) follows under them. */
+.page-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--rhythm-lede);
+  margin-bottom: var(--rhythm-first);
+}
+
+.plate + * {
+  margin-top: var(--rhythm-block);
+}
+
+.page-head > :not(h1, .lede) {
+  max-width: var(--measure);
+}
+
+/* A number with its word, or a range, in a sentence (components/Line.tsx). */
+.line__whole {
+  white-space: nowrap;
+}
+
+.line__said {
+  display: block;
+}
+
+.lede {
+  text-wrap: balance;
+  color: var(--ink-2);
+  font-size: var(--lede);
+  line-height: 1.5;
+  max-width: 36em;
+}
+
+.batch-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* A list's file button keeps its width while a file is opened (components/ListFile.tsx). */
+.list-file__button {
+  min-width: 8rem;
+}
+
+/* ---- Results (shared parts; a conversion's result is styled in result.css) ------------------------------------- */
+
+.result-area {
+  margin-top: var(--space-6);
+}
+
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-strong);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* A tag is text, never a box ("primary", "best", "synonym", a tab's count): the label's type in the quiet ink. */
+.tag {
+  display: inline;
+  margin-left: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+}
+
+/* ---- A filter -------------------------------------------------------------------------------------------------- */
+
+/* Above a table: a box with its count, filled while its rows are the ones shown. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-s);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-2);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--ink-2);
+    color: var(--ink-1);
+  }
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--ink-1);
+  background: var(--surface-sunk);
+  color: var(--ink-1);
+  box-shadow: inset 0 0 0 1px var(--ink-1);
+}
+
+@media (forced-colors: active) {
+  .chip[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+.chip > strong {
+  color: var(--ink-1);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Tables --------------------------------------------------------------------------------------------------- */
+
+/* One table style on every page: no outer frame and no filled head, a 1 px hairline under the head and between rows,
+   the first column's text at the column's edge and the last column's at its right edge (numbers right-aligned to it).
+   A table's own scroller is the containing block of everything inside it (a visually hidden label too), so nothing
+   in a table can widen the page. */
+.table-wrap {
+  position: relative;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.table caption {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+
+.table :is(th, td):first-child {
+  padding-left: 0;
+}
+
+.table :is(th, td):last-child {
+  padding-right: 0;
+}
+
+.table thead th {
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  color: var(--ink-3);
+  white-space: normal;
+  vertical-align: bottom;
+}
+
+.table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table .mono {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
+.table td.cell-wrap .mono,
+.table td .sub .mono {
+  white-space: normal;
+}
+
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table tr.is-best > * {
+  background: var(--surface-sunk);
+}
+
+.table--compact th,
+.table--compact td {
+  padding: var(--space-1) var(--space-3);
+}
+
+.table--compact th[scope="row"] {
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+}
+
+.cell-wrap {
+  min-width: 260px;
+}
+
+.sub {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* A table wider than its frame scrolls sideways; the side that holds more is shaded, and a line says so. */
+.table-frame {
+  position: relative;
+}
+
+.table-frame__cue {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  text-align: right;
+  margin: 0 0 var(--space-1);
+}
+
+.table-frame::before,
+.table-frame::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+  z-index: 1;
+}
+
+.table-frame::before {
+  left: 1px;
+  background: linear-gradient(to right, var(--paper), transparent);
+}
+
+.table-frame::after {
+  right: 1px;
+  background: linear-gradient(to left, var(--paper), transparent);
+}
+
+.table-frame--left::before,
+.table-frame--right::after {
+  opacity: 1;
+}
+
+.code-quiet {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+/* ---- Notices, empty and loading states ------------------------------------------------------------------------ */
+
+/* A statement in the page's flow: from the column's edge, between two hairlines, on the bare paper. One of a failure has
+   its first line and its title in the danger ink, so that it is told by its words first and never by a tint. */
+.notice {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4) 0;
+  border-block: 1px solid var(--line-strong);
+}
+
+/* A page-level statement (an organism the server does not hold) keeps the column's edges. */
+.notice.page {
+  width: auto;
+  max-width: calc(min(var(--content), 100%) - 2 * var(--edge));
+  margin-top: var(--space-4);
+  padding: var(--space-4) 0;
+}
+
+.notice--danger {
+  border-top-color: var(--state-danger);
+}
+
+.notice--danger > .notice__title {
+  color: var(--state-danger);
+}
+
+/* A statement's title is the sans at the panel's size, whatever its level. */
+.notice__title {
+  font-family: var(--font-sans);
+  font-weight: var(--weight-strong);
+  font-size: var(--heading-panel);
+  letter-spacing: -0.01em;
+  line-height: var(--leading-head);
+}
+
+/* Where a statement stands on the page's column its title takes the gutter, as the names of a plate's lanes do, and what
+   it says begins at the axis of the plates' rule. */
+@media (--from-split) {
+  :is(.page, .page > *, .answer__head) > .notice:has(> .notice__title) {
+    grid-template-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr);
+    column-gap: var(--grid-gap);
+    padding-block: var(--space-5);
+
+    > * {
+      grid-column: 2;
+      max-width: var(--measure);
+    }
+
+    > .notice__title {
+      grid-area: 1 / 1 / span 2;
+    }
+  }
+}
+
+.notice__meta {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.notice__details {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+.notice__actions {
+  margin-top: var(--space-2);
+}
+
+/* Nothing to show: said in one quiet sentence where the content would begin. */
+.empty {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  margin-top: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+}
+
+/* ---- Batch, names, organisms, about --------------------------------------------------------------------------- */
+
+.page--organism .table-wrap {
+  margin-top: var(--space-4);
+}
+
+.limits {
+  display: grid;
+  gap: 0;
+  margin: var(--space-4) 0;
+}
+
+.limits > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.limits dd {
+  margin: 0;
+  text-align: right;
+}
+
+.raw {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  background: var(--surface-sunk);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  overflow: auto;
+  max-height: 420px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: var(--space-2) 0 0;
+}
+
+/* ---- Narrow screens ------------------------------------------------------------------------------------------- */
+
+@media (--phone) {
+  .page {
+    padding-bottom: var(--space-7);
+  }
+
+  /* Tables of many columns become one card per row on a phone: each value whole, beside its column's name. */
+  .table--cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .table--cards,
+  .table--cards tbody,
+  .table--cards tr,
+  .table--cards td,
+  .table--cards tbody th {
+    display: block;
+    width: 100%;
+  }
+
+  /* A row's header is its card's title: on a line of its own, above the values, never under a column's name. */
+  .table--cards tbody th {
+    border: 0;
+    padding: 2px 0;
+    text-align: left;
+  }
+
+  .table--cards tr {
+    border-bottom: 1px solid var(--line-strong);
+    padding: var(--space-2) 0;
+  }
+
+  /* The width of a value's name at its left. */
+  .table--cards {
+    --card-label: 8.5rem;
+  }
+
+  /* A card's cell: its column's name in a column of its own on the left, the value beside it as one run of text
+     (whatever it holds: words, codes, lists), left-aligned and wrapping between its words. The name is a float inside
+     the cell, so a name of two lines makes its cell taller instead of running into the next. */
+  .table--cards td {
+    display: flow-root;
+    border: 0;
+    padding: 2px 0 2px var(--card-label);
+    text-align: left;
+    min-height: 1.6em;
+  }
+
+  .table--cards td::before {
+    content: attr(data-label);
+    float: left;
+    width: calc(var(--card-label) - var(--space-3));
+    margin-left: calc(-1 * var(--card-label));
+    font-family: var(--font-sans);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-caption);
+    color: var(--ink-3);
+    overflow-wrap: break-word;
+  }
+
+  .table--cards td[data-label=""] {
+    padding-left: 0;
+  }
+
+  .table--cards td[data-label=""]::before {
+    content: none;
+  }
+
+  /* An identifier longer than its card's line breaks inside itself (an identifier has no words). */
+  .table--cards .mono {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .table--cards td.cell-wrap {
+    min-width: 0;
+  }
+
+  .table--cards .num {
+    text-align: left;
+  }
+}
+
+/* While the theme changes (ThemeSwitch.tsx): no transition, so the new tokens apply at once in one restyle. */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .switch__track,
+  .switch__thumb {
+    transition: none;
+  }
+}
+
+/* ---- What arrives (a surface over the page, a block of an answer) comes up from nothing at its place, and what closes
+   goes the same way. ------------------------------------------------------------------------------------------------ */
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes leave {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---- A change of page (lib/router.ts): one crossfade of the whole window. The two pictures are added by the browser's
+   own animations, each as strong as the other is weak, so what stands alike on both pages stands still and nothing is
+   named apart. A surface over the page is not pictured. Nothing of it under reduced motion (the router runs none). -- */
+:root.page-turning::view-transition-old(root),
+:root.page-turning::view-transition-new(root) {
+  animation-duration: var(--dur-1);
+  animation-timing-function: var(--ease-out);
+}
+
+:root.page-turning .surface {
+  visibility: hidden;
+}

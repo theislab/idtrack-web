@@ -1,0 +1,63 @@
+/* The shell's behaviour parts: the statements of error boundaries and the notice after a reload for code. Tokens
+   only; the look of notices is app.css's. */
+
+@import "./media.css";
+
+.boundary-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--state-danger);
+}
+
+.boundary-inline__retry {
+  font: inherit;
+  color: var(--ink-1);
+  background: none;
+  border: 0;
+  padding: var(--space-1) var(--space-2);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-3);
+  cursor: pointer;
+}
+
+/* What is said while the page asked for is long on its way (components/shell/TurnWait.tsx): a line on the page's own
+   paper under the masthead, over the page that stands meanwhile. It takes no room, so nothing under it moves. */
+.turn-wait {
+  position: sticky;
+  z-index: 19;
+  top: var(--masthead-offset);
+  height: 0;
+}
+
+.turn-wait__line {
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  animation: arrive var(--dur-2) var(--ease-out);
+}
+
+.turn-wait__line > p {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--space-3) var(--edge);
+}
+
+.notice__prose {
+  overflow-wrap: anywhere;
+}
+
+.reload-notice {
+  margin-top: var(--space-4);
+}
+
+/* What of the address the page does not take, or the new graph after a change of organism: one quiet line above the page,
+   on the page's column. The page keeps its own room under it, which the keys of the ways take back themselves. */
+.page.address-note {
+  padding-block: var(--space-4) 0;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}

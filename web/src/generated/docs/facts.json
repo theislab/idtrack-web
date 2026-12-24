@@ -1,0 +1,431 @@
+{
+  "facts": [
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "GNB2L1", "from_release": "84" },
+      "status": "converted",
+      "genes": ["ENSG00000204628"],
+      "codes": ["renamed", "lowest_score", "record"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "GNB2L1" },
+      "status": "converted",
+      "genes": ["ENSG00000204628"],
+      "codes": ["match_synonym"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "NAA38", "from_release": "75" },
+      "status": "converted",
+      "genes": ["ENSG00000128534"],
+      "codes": ["reassigned"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "NAA38" },
+      "status": "converted",
+      "genes": ["ENSG00000183011"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "HBB", "from_release": "48" },
+      "status": "converted",
+      "genes": ["ENSG00000223609"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "HBB" },
+      "status": "converted",
+      "genes": ["ENSG00000244734"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "BACH1" },
+      "status": "converted",
+      "genes": ["ENSG00000156273"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "ENSG00000117289", "from_release": "75" },
+      "status": "converted",
+      "genes": ["ENSG00000265972"],
+      "codes": ["transcript_record", "content"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "NAA38" },
+      "status": "converted",
+      "genes": ["ENSG00000183011"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "CD20" },
+      "status": "converted",
+      "genes": ["ENSG00000156738"],
+      "codes": ["other_release"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "CD20", "from_release": "102" },
+      "status": "tie",
+      "genes": ["ENSG00000156738", "ENSG00000171431"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "SEPTIN2", "from_release": "93" },
+      "status": "converted",
+      "genes": ["ENSG00000168385"],
+      "codes": ["read_at_another_release"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "HLA-DRB4" },
+      "status": "tie",
+      "genes": ["ENSG00000227357", "ENSG00000227826", "ENSG00000231021"],
+      "codes": ["outside_reference"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "TP53", "to_database": "RefSeq_mRNA" },
+      "status": "tie",
+      "genes": ["ENSG00000141510"],
+      "codes": ["one_gene"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "ENSG00000141510.020" },
+      "status": "unknown_version",
+      "genes": [],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "ENSG00000141510.99" },
+      "status": "converted",
+      "genes": ["ENSG00000141510"],
+      "codes": ["match_version_newer_than_graph"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "HGNC:11998" },
+      "status": "not_found",
+      "genes": [],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "7157.0" },
+      "status": "not_found",
+      "genes": [],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "NAA38", "from_release": "75" },
+      "status": "converted",
+      "genes": ["ENSG00000128534"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "ADORA3", "from_release": "80-81" },
+      "status": "tie",
+      "genes": ["ENSG00000121933", "ENSG00000282608"],
+      "codes": ["answers_differ_in_range"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "RACK1", "to_release": "75" },
+      "status": "converted",
+      "genes": ["ENSG00000204628"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "7157", "from_release": "52" },
+      "status": "tie",
+      "genes": ["ENSG00000128242", "ENSG00000141510"],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "ENSG00000253918" },
+      "status": "converted",
+      "genes": ["ENSG00000293138"],
+      "codes": ["same_coordinates", "place"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "ENSG00000108294", "from_release": "75" },
+      "status": "converted",
+      "genes": ["ENSG00000277791"],
+      "codes": ["shared_identifier", "inferred"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "MEG8", "from_release": "83" },
+      "status": "tie",
+      "genes": ["ENSG00000258399", "ENSG00000225746"],
+      "codes": ["id_kept_content_moved"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "MEG8", "from_release": "75" },
+      "status": "converted",
+      "genes": ["ENSG00000258399"],
+      "codes": ["contested", "id_kept_content_moved"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "SEPT2", "from_release": "93" },
+      "status": "converted",
+      "genes": ["ENSG00000168385"],
+      "codes": ["other_reading"]
+    },
+    {
+      "kind": "date",
+      "identifiers": [
+        "GNB2L1",
+        "NAA38",
+        "MLL",
+        "C10orf2",
+        "FAM123B",
+        "SEPT2",
+        "MARCH1",
+        "WDR67",
+        "KIAA1199",
+        "GPR56",
+        "CCDC19",
+        "HIST1H4A"
+      ],
+      "written": null,
+      "first": 48,
+      "last": 80,
+      "dated": false
+    },
+    {
+      "kind": "date",
+      "identifiers": [
+        "GNB2L1",
+        "NAA38",
+        "MLL",
+        "C10orf2",
+        "FAM123B",
+        "SEPT2",
+        "MARCH1",
+        "WDR67",
+        "KIAA1199",
+        "GPR56",
+        "CCDC19",
+        "HIST1H4A"
+      ],
+      "written": "2012",
+      "first": 49,
+      "last": 69,
+      "dated": false
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "1-Mar" },
+      "status": "not_found",
+      "genes": [],
+      "codes": ["spreadsheet_date"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "TBCE-1" },
+      "status": "not_found",
+      "genes": [],
+      "codes": []
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "ENSG00000161570", "from_release": "75" },
+      "status": "converted",
+      "genes": ["ENSG00000271503"],
+      "codes": ["replaced"]
+    },
+    {
+      "kind": "conversion",
+      "request": { "organism": "homo_sapiens", "identifier": "MEG8", "from_release": "83" },
+      "status": "tie",
+      "genes": [],
+      "codes": ["lowest_score"]
+    }
+  ],
+  "examples": [
+    { "organism": "homo_sapiens", "identifier": "GNB2L1", "from_release": "84" },
+    { "organism": "homo_sapiens", "identifier": "ENSG00000117289", "from_release": "75" },
+    { "organism": "homo_sapiens", "identifier": "MEG8", "from_release": "83" },
+    { "organism": "homo_sapiens", "identifier": "ENSG00000161570", "from_release": "75" }
+  ],
+  "names": [
+    { "organism": "homo_sapiens", "name": "NAA38" },
+    { "organism": "homo_sapiens", "name": "MEG8" }
+  ],
+  "lists": [
+    {
+      "organism": "homo_sapiens",
+      "key": "dataset_names",
+      "identifiers": [
+        "GNB2L1",
+        "TCEB2",
+        "FAM65B",
+        "RP5-1171I10.5",
+        "GLTSCR2",
+        "C19orf43",
+        "FYB",
+        "C9orf142",
+        "ATP5E",
+        "ATP5G2",
+        "SELT",
+        "ATP5L",
+        "MUM1",
+        "SEPT2",
+        "DEC1",
+        "QARS",
+        "SARS",
+        "C14orf2",
+        "NOV",
+        "ADGRE5",
+        "MYDGF",
+        "PSMA3-AS1",
+        "SF3B6",
+        "TMEM258",
+        "MALAT1",
+        "H3F3B",
+        "CD3E",
+        "AC092580.4",
+        "RP11-291B21.2",
+        "CTD-2006K23.1"
+      ]
+    }
+  ],
+  "samples": [
+    {
+      "request": {
+        "operation": "convert",
+        "method": "GET",
+        "path": "/api/v1/organisms/{organism}/convert",
+        "values": {
+          "organism": "homo_sapiens",
+          "identifier": "GNB2L1",
+          "from_release": "84",
+          "to_database": "HGNC Symbol"
+        },
+        "body": null
+      },
+      "shows": ["status", "change", "candidates.0.gene", "candidates.0.target", "candidates.0.best"]
+    },
+    {
+      "request": {
+        "operation": "convert_batch",
+        "method": "POST",
+        "path": "/api/v1/organisms/{organism}/convert/batch",
+        "values": { "organism": "homo_sapiens", "from_release": "84", "to_database": "HGNC Symbol" },
+        "body": { "kind": "list", "names": ["GNB2L1", "SEPT2", "NAA38"], "file": true }
+      },
+      "shows": ["query", "status", "target", "gene", "certainty"]
+    },
+    {
+      "request": {
+        "operation": "dating",
+        "method": "POST",
+        "path": "/api/v1/organisms/{organism}/dating",
+        "values": { "organism": "homo_sapiens" },
+        "body": {
+          "kind": "list",
+          "names": [
+            "RACK1",
+            "PRKN",
+            "NECTIN1",
+            "MRE11",
+            "GPAT3",
+            "SEPT2",
+            "SEPT7",
+            "MARCH1",
+            "MARCH5",
+            "HIST1H4C",
+            "TMEM173",
+            "CTGF"
+          ]
+        }
+      },
+      "shows": ["dating.sentence", "dating.datable", "read_at", "reading"]
+    },
+    {
+      "request": {
+        "operation": "join",
+        "method": "POST",
+        "path": "/api/v1/organisms/{organism}/join",
+        "values": { "organism": "homo_sapiens" },
+        "body": {
+          "kind": "json",
+          "text": "{\"a\":[\"GNB2L1\",\"TP53\",\"NAA38\"],\"from_release_a\":75,\"b\":[\"RACK1\",\"TP53\",\"NAA38\"],\"from_release_b\":116}"
+        }
+      },
+      "shows": [
+        "join.table.0.query",
+        "join.table.0.partner",
+        "join.table.0.report_class",
+        "join.table.1.query",
+        "join.table.1.partner",
+        "join.table.1.report_class",
+        "join.table.2.query",
+        "join.table.2.partner",
+        "join.table.2.report_class"
+      ]
+    },
+    {
+      "request": {
+        "operation": "convert",
+        "method": "GET",
+        "path": "/api/v1/organisms/{organism}/convert",
+        "values": { "organism": "homo_sapiens", "identifier": "SEPT2", "from_release": "2018" },
+        "body": null
+      },
+      "shows": ["error.code", "error.argument", "error.message"]
+    },
+    {
+      "request": {
+        "operation": "convert",
+        "method": "GET",
+        "path": "/api/v1/organisms/{organism}/convert",
+        "values": { "organism": "homo_sapiens", "identifier": "ENSG00000117289", "to_database": "HGNC Symbol" },
+        "body": null
+      },
+      "shows": ["status", "decided_by", "candidates.0.gene", "candidates.0.target", "notes.0.text"]
+    },
+    {
+      "request": {
+        "operation": "genes_named",
+        "method": "GET",
+        "path": "/api/v1/organisms/{organism}/genes-named",
+        "values": { "organism": "homo_sapiens", "name": "NAA38" },
+        "body": null
+      },
+      "shows": ["lives.0.gene", "lives.0.names", "lives.1.gene", "lives.1.names"]
+    },
+    {
+      "request": {
+        "operation": "gene_page",
+        "method": "GET",
+        "path": "/api/v1/organisms/{organism}/genes/{gene}",
+        "values": { "organism": "homo_sapiens", "gene": "ENSG00000167548" },
+        "body": null
+      },
+      "shows": ["gene", "active", "lives.0.names", "versions.0.gene", "versions.0.active"]
+    },
+    {
+      "request": { "operation": "version", "method": "GET", "path": "/api/v1/version", "values": {}, "body": null },
+      "shows": ["idtrack_version", "graphs.0.organism", "graphs.0.snapshot_release", "graphs.0.content_digest"]
+    }
+  ]
+}

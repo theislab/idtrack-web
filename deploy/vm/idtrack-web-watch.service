@@ -1,0 +1,15 @@
+# Starts the api again when it no longer answers its health check, and asks it a conversion when it does
+# (deploy/vm/watch.sh), started every minute by idtrack-web-watch.timer (SETUP.md, section 10.10). What three starts in
+# an hour do not mend, and conversions that fail, raise the alert of idtrack-web-alert@.service.
+[Unit]
+Description=Start idtrack-web's api again when it does not answer
+After=docker.service
+OnFailure=idtrack-web-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/idtrack-web/deploy/vm/watch.sh
+TimeoutStartSec=5min
+# One line a minute in the journal would bury the others: only what the script says is kept.
+LogLevelMax=notice
+SyslogLevel=notice

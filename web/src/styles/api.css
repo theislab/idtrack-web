@@ -1,0 +1,365 @@
+/* The API's guide and its reference (components/api/, pages/ReferencePage.tsx) on the documentation's page (docs.css):
+   a request with its answer, the fields of an endpoint as a tree, and an endpoint's form beside the request it writes. */
+
+@import "./media.css";
+
+/* ---- The address -------------------------------------------------------------------------------------------------- */
+
+.api-address {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.api-address p {
+  margin: 0;
+}
+
+.api-address__base {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-lg);
+}
+
+.api-address__texts {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* ---- A request and its answer ------------------------------------------------------------------------------------- */
+
+.sample {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+.sample__acts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.sample__files {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.sample__answer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.answer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.answer-head p,
+.answer-note,
+.answer-failed {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.answer-note .mono {
+  overflow-wrap: anywhere;
+}
+
+.answer-head strong {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+.answer-failed {
+  color: var(--state-danger);
+}
+
+.answer-body,
+.answer-made {
+  margin: 0;
+  max-height: 440px;
+  padding: var(--space-3) var(--space-4);
+  overflow: auto;
+  background: var(--surface-sunk);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--leading-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.answer-made {
+  max-height: 120px;
+  color: var(--ink-3);
+}
+
+.answer-table .table-wrap {
+  max-height: 440px;
+  padding: var(--space-2) var(--space-4) var(--space-3);
+  overflow: auto;
+  background: var(--surface-sunk);
+}
+
+/* The side with more columns fades into the ground of the answer. */
+.answer-table .table-frame::before {
+  left: 0;
+  background: linear-gradient(to right, var(--surface-sunk), transparent);
+}
+
+.answer-table .table-frame::after {
+  right: 0;
+  background: linear-gradient(to left, var(--surface-sunk), transparent);
+}
+
+.answer-table table {
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.answer-table :is(th, td) {
+  padding: var(--space-1) var(--space-5) var(--space-1) 0;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.answer-table th {
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-3);
+  font-weight: var(--weight-regular);
+}
+
+.json-key,
+.json-string {
+  color: var(--ink-2);
+}
+
+.json-number,
+.json-literal {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+.json-punctuation {
+  color: var(--ink-3);
+}
+
+/* ---- What v1 promises --------------------------------------------------------------------------------------------- */
+
+.api-changes ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-5);
+}
+
+.api-changes h3 {
+  margin-top: var(--space-5);
+}
+
+/* ---- Fields as a tree --------------------------------------------------------------------------------------------- */
+
+.described {
+  max-width: var(--measure);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.described > p {
+  margin: 0;
+}
+
+.described__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.endpoint-address {
+  margin: 0;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+.endpoint-entry > h3 {
+  margin-top: var(--space-6);
+}
+
+.fields {
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-md);
+  list-style: none;
+}
+
+.fields > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1) var(--space-5);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.fields__name {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.fields__type,
+.fields__same {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.fields__same {
+  max-width: var(--measure-caption);
+  margin: 0;
+}
+
+.fields__text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  color: var(--ink-2);
+}
+
+/* The switch between a list as text and as JSON is as wide as its two words. */
+.fields__text > .segmented {
+  justify-self: start;
+}
+
+/* The rules of a field, after the sentence that says what it is. */
+.fields .described__list {
+  max-width: var(--measure-caption);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* The fields a field holds: under it, a step in. */
+.fields__held {
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--line-strong);
+}
+
+.fields .fields > li:last-child {
+  border-bottom: 0;
+}
+
+.answer-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.answer-form__type {
+  margin: 0;
+  color: var(--ink-3);
+}
+
+.error-codes {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A sentence among the fields is of their size. */
+.error-codes + p,
+.endpoint-entry > p {
+  font-size: var(--text-md);
+}
+
+@media (--from-slim) {
+  .docs-section .fields > li {
+    grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
+  }
+
+  .fields__held {
+    grid-column: 1 / -1;
+  }
+}
+
+/* On the page of every endpoint, a title of several lines stands beside the address, the words and the link of its
+   endpoint; a head stands over the fields it names, and beside a text or the errors. */
+@media (--from-split) {
+  .endpoint-entry > .docs-heading--h2 {
+    grid-row: 1 / span 3;
+  }
+
+  .endpoint-entry > h3 {
+    grid-column: 1 / -1;
+  }
+
+  .endpoint-entry > h3:has(+ :is(p, .error-codes)) {
+    grid-column: 1;
+  }
+}
+
+/* ---- An endpoint's form ------------------------------------------------------------------------------------------- */
+
+/* The title stands over both columns; on the line of the address begin the form at the left and the request at the
+   right, with its answer under it. */
+.docs-head--endpoint {
+  margin-bottom: var(--space-5);
+}
+
+.endpoint-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-7) var(--space-7);
+  margin-bottom: var(--space-8);
+}
+
+.endpoint-form__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-3);
+}
+
+/* What opens under a parameter's sentence stands as far in as the sentence. */
+.fields__rules .fold__toggle {
+  align-items: baseline;
+  color: var(--ink-2);
+  font-weight: var(--weight-regular);
+  text-align: left;
+}
+
+.fields__rules .fold__body {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-2) 0 var(--space-1) calc(6px + var(--space-2));
+}
+
+.endpoint-form__request {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (--from-split) {
+  .endpoint-form {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+
+  .endpoint-form__request {
+    position: sticky;
+    top: calc(var(--masthead-offset, 0px) + var(--space-5));
+    align-self: start;
+  }
+}

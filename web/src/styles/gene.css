@@ -1,0 +1,70 @@
+/* ---- A gene ID's page (pages/GenePage.tsx) ------------------------------------------------------------------------- */
+
+@import "./media.css";
+
+.gene-head__id {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The sentence under an ID or a name comes with the answer: a room of two lines (three on a phone) is held for it, and it
+   says as much as fits there (components/Line.tsx, `Fitting`), so that the drawing under it never moves. An ID in
+   it, in a face of its own, makes no line taller. */
+.gene-head__id + .lede {
+  min-height: 2lh;
+}
+
+.gene-head__id + .lede .mono {
+  line-height: 1;
+}
+
+@media (--phone) {
+  .gene-head__id + .lede {
+    min-height: 3lh;
+  }
+}
+
+/* A section under the first screen: its heading over a rule. */
+.gene-section {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+  margin-top: var(--rhythm-section);
+}
+
+/* The first section of a page without a figure of its own follows its head as a figure does. */
+.page-head + .gene-section {
+  margin-top: var(--rhythm-first);
+}
+
+.gene-section__head {
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+/* The version the address names: its row one band (on the row, not on every cell), as the best answer's row among
+   the candidates. */
+.gene-table tr.is-marked {
+  background: var(--surface-sunk);
+}
+
+.gene-head__symbol {
+  color: var(--ink-2);
+  font-weight: var(--weight-regular);
+}
+
+/* Where to go on, under the plate. */
+.gene-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin: var(--rhythm-block) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gene-ways__instead {
+  margin-top: var(--space-5);
+}

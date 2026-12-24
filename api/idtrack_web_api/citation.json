@@ -1,0 +1,4 @@
+{
+  "text": "Inecik, K. (2026). IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping (version {version}) [Software]. https://github.com/theislab/idtrack",
+  "bibtex": "@software{idtrack,\n  author = {Inecik, Kemal},\n  title = {IDTrack: Cross-Temporal and Cross-Database Biological Identifier Mapping},\n  url = {https://github.com/theislab/idtrack},\n  version = {{version}},\n  year = {2026}\n}"
+}

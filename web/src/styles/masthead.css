@@ -1,0 +1,584 @@
+/* The masthead and the footer (DESIGN.md, "The masthead and the footer"). One line of words and glyphs on the page's
+   own paper over a hairline: the mark and IDTrack; from the column's third axis the five sections; at the right the
+   organism, the search and the theme, 24 px apart, none in a box. */
+
+@import "./media.css";
+
+/* The bar stays at the window's top; in a window that cannot spare its height it is out of view while the page is
+   scrolled down (Masthead.tsx, `useHeadroom`). */
+.mast {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  transition: transform var(--dur-2) var(--ease-out);
+}
+
+.mast--away {
+  transform: translateY(-100%);
+}
+
+@media (--masthead-stays) {
+  :root {
+    --masthead-offset: var(--masthead-height);
+  }
+
+  .mast {
+    transition: none;
+  }
+
+  .mast--away {
+    transform: none;
+  }
+}
+
+/* The row: the mark over columns 1 and 2, the sections from the third axis, the tools at the column's right edge. A
+   tool's glyph is 18 px in a target of 36 (44 for a finger); the row's own gaps are what is left of 24 px between two
+   glyphs, and the last glyph, not its target, ends the column. */
+.mast__inner {
+  --glyph: 18px;
+  --target: 36px;
+
+  max-width: var(--content);
+  height: calc(var(--masthead-height) - 1px);
+  margin: 0 auto;
+  padding: 0 var(--edge);
+  display: grid;
+  grid-template-columns: var(--axis-3) auto minmax(0, 1fr);
+  align-items: center;
+}
+
+.mast__brand {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--finger);
+  color: var(--ink-1);
+  text-decoration: none;
+}
+
+/* The mark is wider than tall, and its lowest node reaches the edge of its box. */
+.mast__mark {
+  flex: none;
+  width: 26px;
+  height: auto;
+  overflow: visible;
+}
+
+.mast__name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  letter-spacing: -0.01em;
+}
+
+.mast__nav {
+  display: flex;
+  align-self: stretch;
+  gap: var(--space-5);
+}
+
+/* A section: a word, the whole height of the bar its target. The one in view is in ink and lies on the bar's hairline,
+   which is drawn heavier under it. */
+.mast__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mast__link:is([aria-current], [aria-expanded="true"]) {
+  color: var(--ink-1);
+}
+
+/* A section whose keys open under it ends in the ▾ of a list, which turns while they stand. */
+.mast__section {
+  display: flex;
+}
+
+.mast__link .caret {
+  margin-left: var(--space-1);
+}
+
+.mast__link[aria-expanded="true"] .caret {
+  transform: rotate(180deg);
+}
+
+.mast__link[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  border-bottom: 2px solid currentcolor;
+}
+
+@media (hover: hover) {
+  .mast__link:hover {
+    color: var(--ink-1);
+  }
+}
+
+/* The tools: words and glyphs in the ink of the text, darker when pointed at or open. */
+.mast__tools {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--space-5) - (var(--target) - var(--glyph)) / 2);
+  margin-right: calc((var(--glyph) - var(--target)) / 2);
+}
+
+.mast__tools > * {
+  flex: none;
+}
+
+/* They answer by the page's code alone: where no script runs they are not there. */
+@media (scripting: none) {
+  .mast__tools {
+    visibility: hidden;
+  }
+}
+
+.mast__glyph + :is(.mast__glyph, .mast__menu) {
+  margin-left: calc((var(--glyph) - var(--target)) / 2);
+}
+
+.mast__word,
+.mast__word.menu__trigger,
+.mast__glyph,
+.mast__glyph.menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The word's ▾ stands close to it: they are words of the row, not a box; and however short the word, it is a whole
+   target, which reaches out to its left, where the row has room. */
+.mast__word.menu__trigger {
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-width: var(--target);
+}
+
+.mast__glyph,
+.mast__glyph.menu__trigger {
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: var(--target);
+}
+
+.mast__glyph svg {
+  flex: none;
+  width: var(--glyph);
+  height: var(--glyph);
+}
+
+.mast__word[aria-expanded="true"],
+.mast__glyph[aria-expanded="true"] {
+  color: var(--ink-1);
+}
+
+@media (hover: hover) {
+  .mast__word:hover,
+  .mast__glyph:hover {
+    color: var(--ink-1);
+  }
+}
+
+/* A search sent now would wait: said in the warning's ink, never in a box. */
+.mast__busy > button {
+  color: var(--state-warn);
+}
+
+/* 24 px from the word beside it: neither has a target wider than itself. */
+.mast__tools > .mast__busy {
+  margin-right: calc((var(--target) - var(--glyph)) / 2);
+}
+
+.mast__busy-sign {
+  display: none;
+}
+
+/* Half a screen has no room for the words beside the longest organism's name: the warning's triangle stands for them,
+   beside the tools it belongs to, and the sections stand a step nearer. */
+@media (--from-split) and (--to-split) {
+  .mast__nav {
+    gap: var(--space-4);
+  }
+
+  .mast__tools > .mast__busy {
+    margin-right: calc(-1 * var(--space-3));
+  }
+
+  .mast__tools > .mast__busy > button {
+    justify-content: center;
+    min-width: var(--space-5);
+  }
+
+  .mast__tools > .mast__busy .mast__busy-sign {
+    display: block;
+  }
+
+  .mast__tools > .mast__busy .mast__busy-words {
+    display: none;
+  }
+}
+
+/* The organism in view, and its room while the names come. */
+.mast__organism {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+}
+
+.mast__organism--waiting {
+  width: 7ch;
+}
+
+.mast__kbd {
+  display: none;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+@media (--from-full) {
+  .mast__palette {
+    padding-inline: calc((var(--target) - var(--glyph)) / 2);
+  }
+
+  .mast__kbd {
+    display: inline;
+  }
+}
+
+/* Under 768 px the ways, the other sections and the theme are in a sheet under the last glyph. */
+@media (--from-split) {
+  .mast__menu {
+    display: none;
+  }
+}
+
+@media (--to-slim) {
+  .mast__inner {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .mast__nav,
+  .mast__tools > .mast__busy,
+  .mast__tools > .mast__theme {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .mast__inner {
+    --target: var(--finger);
+  }
+}
+
+/* The lists that hang from the masthead: rows a finger can take, the one in view marked. */
+
+/* As wide as its longest pair of names, which stand on one line; no wider than the window's column. */
+.organisms:not([data-sheet]) {
+  width: max-content;
+  min-width: 280px;
+  max-width: calc(100vw - 2 * var(--edge));
+}
+
+/* A list longer than its room ends in the middle of a row, which says that it goes on: 10 rows and a half, and the line
+   between those held and those that are coming. */
+.organisms:has(.organisms__coming):not([data-sheet]) {
+  max-height: min(calc(10.5 * var(--finger) + 22px), calc(100dvh - 2 * var(--space-4)));
+}
+
+.mast__row,
+.organisms__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--finger);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: var(--text-md);
+  color: var(--ink-1);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.mast__row[aria-current="page"] {
+  background: var(--in-hand);
+}
+
+@media (hover: hover) {
+  .mast__row:hover {
+    background: var(--in-hand);
+  }
+}
+
+.organisms__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.organisms__binomial {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-style: italic;
+  white-space: nowrap;
+}
+
+/* The organisms that are coming: names to read, under the line that says so. */
+.organisms__soon-head {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  border-top: 1px solid var(--line);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.organisms__coming {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--control-s);
+  padding: 0 var(--space-3);
+  color: var(--ink-3);
+  font-size: var(--text-md);
+}
+
+/* Forced colours: what is in view keeps its mark. */
+@media (forced-colors: active) {
+  .mast__row[aria-current="page"],
+  .organisms__option[aria-current="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* The masthead's wait (Masthead.tsx, `MastWait`; lib/pending.ts): the site's one sign that it is working on a press.
+   Over the lower hairline, across the content column, the pen (its light and 36 px of wet ink behind it, tokens.css
+   `--pen`) passes from the column's left edge to its right at its pace, again for as long as the wait lasts, and the
+   whole fades with the answer (160 ms). At rest nothing of it is drawn. Under reduced motion the hairline over the column
+   is ink while the wait lasts, still (in forced colours a rule of the highlight colour). */
+.mast__wait {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: 0 var(--edge);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-exit) var(--ease-in-out);
+}
+
+.mast__wait[data-wait="on"] {
+  opacity: 1;
+  transition-duration: var(--dur-1);
+}
+
+.mast__wait[data-wait="off"] {
+  visibility: hidden;
+}
+
+/* The column: the light enters at its left edge and leaves at its right, never past them. Clipped at the column's
+   edges (the light's glow above and below kept), so that its travel never widens the page. */
+.mast__wait-track {
+  position: relative;
+  display: block;
+  height: 100%;
+  container-type: inline-size;
+  overflow-x: clip;
+  clip-path: inset(-12px 0);
+}
+
+/* The light's centre sits on the hairline; the pass moves it by a transform alone. */
+.mast__wait-pen {
+  position: absolute;
+  top: 0.5px;
+  left: 0;
+  width: 0;
+  height: 0;
+  animation-name: mast-wait-pass;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* The pen's light: in light a 7 px disc of the accent with a 3 px halo of the paper; in dark a white disc in a glow of
+   the accent. */
+.mast__wait-light {
+  position: absolute;
+  left: -3.5px;
+  top: -3.5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pen);
+  box-shadow:
+    0 0 0 3px var(--pen-halo),
+    0 0 8px 4px color-mix(in srgb, var(--pen-glow) 50%, transparent);
+}
+
+/* The wet ink: the hairline drawn 1.5 px heavier over 36 px behind the light, thinning back to its weight. */
+.mast__wait-wet {
+  position: absolute;
+  right: 0;
+  top: -1.25px;
+  width: 36px;
+  height: 2.5px;
+  background: var(--ink-1);
+  clip-path: polygon(0 30%, 100% 0, 100% 100%, 0 70%);
+}
+
+@keyframes mast-wait-pass {
+  from {
+    transform: translateX(-7px);
+  }
+
+  to {
+    transform: translateX(calc(100cqw + 36px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mast__wait-pen {
+    display: none;
+  }
+
+  .mast__wait-track {
+    background: var(--ink-1);
+  }
+}
+
+/* Forced colours: the hairline is the system's text colour already; the wait is a rule of the highlight colour, 3 px,
+   over it. */
+@media (forced-colors: active) {
+  .mast__wait {
+    bottom: -2px;
+    height: 3px;
+  }
+
+  .mast__wait-pen {
+    display: none;
+  }
+
+  .mast__wait-track {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+/* The footer (SiteFooter.tsx): two lines at the small step, open, what the site runs and who makes it under the
+   masthead's mark, the ways on from the column's fifth axis. Under 768 px the four stand one under another. */
+.foot {
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+  line-height: var(--leading-text);
+  color: var(--ink-3);
+}
+
+.foot__inner {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--space-5) var(--edge) calc(var(--space-5) + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: var(--axis-5) minmax(0, 1fr);
+  gap: var(--space-1) 0;
+}
+
+.foot p {
+  margin: 0;
+}
+
+.foot__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+}
+
+/* A list of words, not running text: plain, underlined when pointed at. A word that acts stands among them alike. */
+.foot a,
+.foot__press {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-2);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .foot a:hover,
+  .foot__press:hover {
+    color: var(--ink-1);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: var(--underline);
+  }
+}
+
+@media (--to-slim) {
+  .foot__inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--space-4);
+  }
+
+  .foot__links {
+    column-gap: var(--space-4);
+  }
+
+  .foot__links:first-of-type {
+    order: 1;
+  }
+
+  .foot__links:last-of-type {
+    order: 2;
+  }
+}
+
+/* A finger's height for every word. */
+@media (pointer: coarse) {
+  .foot a,
+  .foot__press {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--finger);
+  }
+
+  .foot__inner,
+  .foot__links {
+    row-gap: 0;
+  }
+}
+
+/* A change of theme (ThemeSwitch.tsx): one crossfade of the whole page, 240 ms; none under reduced motion (the
+   change is then made without a transition). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--ease-in-out);
+}

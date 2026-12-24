@@ -1,0 +1,463 @@
+{
+ "organism": "sus_scrofa",
+ "content_digest": "09d6124037ca8b84f68666980bf873302c7b0c44548c03d646c55e50c729d4fe",
+ "releases": [
+  {
+   "release": 56,
+   "genes_active": 19977,
+   "versions_active": 19977,
+   "created": 19977
+  },
+  {
+   "release": 57,
+   "genes_active": 19977,
+   "versions_active": 19977,
+   "created": 0
+  },
+  {
+   "release": 58,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 610
+  },
+  {
+   "release": 59,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 0
+  },
+  {
+   "release": 60,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 0
+  },
+  {
+   "release": 61,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 0
+  },
+  {
+   "release": 62,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 0
+  },
+  {
+   "release": 63,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 0
+  },
+  {
+   "release": 64,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 0
+  },
+  {
+   "release": 65,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 0
+  },
+  {
+   "release": 66,
+   "genes_active": 20460,
+   "versions_active": 20460,
+   "created": 0
+  },
+  {
+   "release": 67,
+   "genes_active": 25009,
+   "versions_active": 25009,
+   "created": 10067
+  },
+  {
+   "release": 68,
+   "genes_active": 25009,
+   "versions_active": 25009,
+   "created": 0
+  },
+  {
+   "release": 69,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 357
+  },
+  {
+   "release": 70,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 71,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 72,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 73,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 74,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 75,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 76,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 77,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 78,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 79,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 80,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 81,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 82,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 83,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 84,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 85,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 86,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 87,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 88,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 89,
+   "genes_active": 25322,
+   "versions_active": 25322,
+   "created": 0
+  },
+  {
+   "release": 90,
+   "genes_active": 25880,
+   "versions_active": 25880,
+   "created": 9919
+  },
+  {
+   "release": 91,
+   "genes_active": 25880,
+   "versions_active": 25880,
+   "created": 0
+  },
+  {
+   "release": 92,
+   "genes_active": 25880,
+   "versions_active": 25880,
+   "created": 0
+  },
+  {
+   "release": 93,
+   "genes_active": 25880,
+   "versions_active": 25880,
+   "created": 0
+  },
+  {
+   "release": 94,
+   "genes_active": 25880,
+   "versions_active": 25880,
+   "created": 0
+  },
+  {
+   "release": 95,
+   "genes_active": 25880,
+   "versions_active": 25880,
+   "created": 0
+  },
+  {
+   "release": 96,
+   "genes_active": 25880,
+   "versions_active": 25880,
+   "created": 0
+  },
+  {
+   "release": 97,
+   "genes_active": 25880,
+   "versions_active": 25880,
+   "created": 0
+  },
+  {
+   "release": 98,
+   "genes_active": 31907,
+   "versions_active": 31907,
+   "created": 10808
+  },
+  {
+   "release": 99,
+   "genes_active": 31907,
+   "versions_active": 31907,
+   "created": 0
+  },
+  {
+   "release": 100,
+   "genes_active": 31908,
+   "versions_active": 31908,
+   "created": 1
+  },
+  {
+   "release": 101,
+   "genes_active": 31908,
+   "versions_active": 31908,
+   "created": 0
+  },
+  {
+   "release": 102,
+   "genes_active": 31908,
+   "versions_active": 31908,
+   "created": 0
+  },
+  {
+   "release": 103,
+   "genes_active": 31908,
+   "versions_active": 31908,
+   "created": 0
+  },
+  {
+   "release": 104,
+   "genes_active": 31908,
+   "versions_active": 31908,
+   "created": 0
+  },
+  {
+   "release": 105,
+   "genes_active": 31908,
+   "versions_active": 31908,
+   "created": 0
+  },
+  {
+   "release": 106,
+   "genes_active": 31908,
+   "versions_active": 31908,
+   "created": 0
+  },
+  {
+   "release": 107,
+   "genes_active": 35670,
+   "versions_active": 35670,
+   "created": 11757
+  },
+  {
+   "release": 108,
+   "genes_active": 35670,
+   "versions_active": 35670,
+   "created": 0
+  },
+  {
+   "release": 109,
+   "genes_active": 35670,
+   "versions_active": 35670,
+   "created": 0
+  },
+  {
+   "release": 110,
+   "genes_active": 35670,
+   "versions_active": 35670,
+   "created": 0
+  },
+  {
+   "release": 111,
+   "genes_active": 35670,
+   "versions_active": 35670,
+   "created": 0
+  },
+  {
+   "release": 112,
+   "genes_active": 35670,
+   "versions_active": 35670,
+   "created": 0
+  },
+  {
+   "release": 113,
+   "genes_active": 35682,
+   "versions_active": 35682,
+   "created": 37
+  },
+  {
+   "release": 114,
+   "genes_active": 35682,
+   "versions_active": 35682,
+   "created": 0
+  },
+  {
+   "release": 115,
+   "genes_active": 35682,
+   "versions_active": 35682,
+   "created": 0
+  },
+  {
+   "release": 116,
+   "genes_active": 35682,
+   "versions_active": 35682,
+   "created": 0
+  }
+ ],
+ "transitions": [
+  {
+   "from_release": 57,
+   "to_release": 58,
+   "version_changes": 0,
+   "id_changes": 0,
+   "same_version": 0,
+   "retired": 127,
+   "scored": 0,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 66,
+   "to_release": 67,
+   "version_changes": 12005,
+   "id_changes": 8168,
+   "same_version": 99,
+   "retired": 5518,
+   "scored": 20272,
+   "one_to_many": 1511,
+   "many_to_one": 1472
+  },
+  {
+   "from_release": 68,
+   "to_release": 69,
+   "version_changes": 1625,
+   "id_changes": 17,
+   "same_version": 0,
+   "retired": 44,
+   "scored": 1642,
+   "one_to_many": 2,
+   "many_to_one": 6
+  },
+  {
+   "from_release": 89,
+   "to_release": 90,
+   "version_changes": 15927,
+   "id_changes": 6554,
+   "same_version": 0,
+   "retired": 9361,
+   "scored": 22481,
+   "one_to_many": 1049,
+   "many_to_one": 1070
+  },
+  {
+   "from_release": 97,
+   "to_release": 98,
+   "version_changes": 18218,
+   "id_changes": 2251,
+   "same_version": 105,
+   "retired": 4781,
+   "scored": 20574,
+   "one_to_many": 473,
+   "many_to_one": 436
+  },
+  {
+   "from_release": 99,
+   "to_release": 100,
+   "version_changes": 1,
+   "id_changes": 0,
+   "same_version": 0,
+   "retired": 0,
+   "scored": 1,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 106,
+   "to_release": 107,
+   "version_changes": 16529,
+   "id_changes": 6016,
+   "same_version": 969,
+   "retired": 7995,
+   "scored": 23514,
+   "one_to_many": 1005,
+   "many_to_one": 965
+  },
+  {
+   "from_release": 112,
+   "to_release": 113,
+   "version_changes": 481,
+   "id_changes": 1,
+   "same_version": 0,
+   "retired": 25,
+   "scored": 482,
+   "one_to_many": 0,
+   "many_to_one": 0
+  }
+ ],
+ "compute_seconds": 15.669
+}

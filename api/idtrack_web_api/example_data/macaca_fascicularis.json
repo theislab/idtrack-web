@@ -1,0 +1,261 @@
+{
+ "organism": "macaca_fascicularis",
+ "checked_on": "e9d47bd87f73e88674e806079f59bb9943c29a31c7c49db1059af37892585318",
+ "last_release": 116,
+ "conversions": {
+  "gene_id_split": {
+   "identifier": "ENSMFAG00000034364",
+   "from_release": 102,
+   "to_release": null,
+   "to_database": null,
+   "label": "A gene ID that split",
+   "text": "The ID of PRSS2 until 2020. It split then, and two genes follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 102,
+    "targets": ["ENSMFAG00000057615.1", "ENSMFAG00000064890.1"],
+    "genes": ["ENSMFAG00000057615", "ENSMFAG00000064890"],
+    "others": [],
+    "warnings": ["split", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSMFAG00000034364", "listed": [91, 102]},
+    {"gene": "ENSMFAG00000034364", "name": "PRSS2", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [92, 102]},
+    {"from": ["ENSMFAG00000034364"], "into": ["ENSMFAG00000057615", "ENSMFAG00000064890"], "at": [102, 103]}
+   ]
+  },
+  "name_retired": {
+   "identifier": "MALAT1",
+   "from_release": 91,
+   "to_release": null,
+   "to_database": null,
+   "label": "A name with no gene today",
+   "text": "Release 91 was the last to list a gene as MALAT1. No gene of release 116 follows from it.",
+   "answer": {
+    "status": "unresolved",
+    "change": "retired",
+    "route": null,
+    "read_at": 91,
+    "targets": [],
+    "genes": [],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMFAG00000008793", "name": "MALAT1", "database": "RFAM label", "synonym": false, "releases": [91, 91]}
+   ]
+  },
+  "one_id_three_genes": {
+   "identifier": "CYP3A4",
+   "from_release": 102,
+   "to_release": null,
+   "to_database": null,
+   "label": "One ID, three genes",
+   "text": "The ID that carried CYP3A4 in 2020 split in 2021, when Macaca_fascicularis_6.0 became the assembly. Three genes follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 102,
+    "targets": ["ENSMFAG00000047569.1", "ENSMFAG00000053006.1", "ENSMFAG00000062917.1"],
+    "genes": ["ENSMFAG00000047569", "ENSMFAG00000053006", "ENSMFAG00000062917"],
+    "others": [],
+    "warnings": ["split", "tie"]
+   },
+   "facts": [
+    {"from": ["ENSMFAG00000046026"], "into": ["ENSMFAG00000047569", "ENSMFAG00000053006", "ENSMFAG00000062917"], "at": [102, 103]},
+    {"gene": "ENSMFAG00000046026", "listed": [91, 102]},
+    {"gene": "ENSMFAG00000046026", "name": "CYP3A4", "database": "VGNC Symbol", "synonym": false, "releases": [101, 102]},
+    {"gene": "ENSMFAG00000047569", "listed": [103, 116]},
+    {"gene": "ENSMFAG00000053006", "listed": [103, 116]},
+    {"gene": "ENSMFAG00000062917", "listed": [103, 116]},
+    {"release": 102, "assembly": "Macaca_fascicularis_5.0"},
+    {"release": 103, "assembly": "Macaca_fascicularis_6.0"}
+   ]
+  },
+  "by_transcripts": {
+   "identifier": "KRAS",
+   "from_release": 102,
+   "to_release": null,
+   "to_database": null,
+   "label": "Followed by its transcripts",
+   "text": "Ensembl records no successor of the ID that carried KRAS in 2020, but 2 of its 4 transcripts are now on another ID, which is the answer.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 102,
+    "targets": ["ENSMFAG00000047411.1"],
+    "genes": ["ENSMFAG00000047411"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSMFAG00000003804", "listed": [91, 102]},
+    {"gene": "ENSMFAG00000003804", "name": "KRAS", "database": "HGNC Symbol", "synonym": false, "releases": [91, 102]},
+    {"says": "holds 2 of its 4 transcripts of release 102"}
+   ]
+  },
+  "no_gene_today": {
+   "identifier": "PDCD1",
+   "from_release": 102,
+   "to_release": null,
+   "to_database": null,
+   "label": "No gene today",
+   "text": "Release 102 was the last to list this gene. No gene of release 116 follows from it, and the answer says so.",
+   "answer": {
+    "status": "unresolved",
+    "change": "retired",
+    "route": null,
+    "read_at": 102,
+    "targets": [],
+    "genes": [],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMFAG00000037504", "listed": [91, 102]}
+   ]
+  },
+  "id_replaced": {
+   "identifier": "ENSMFAG00000036372",
+   "from_release": 102,
+   "to_release": null,
+   "to_database": null,
+   "label": "An ID replaced",
+   "text": "An ID of CFH until 2020. Its transcript lies on another ID and leads to it.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 102,
+    "targets": ["ENSMFAG00000039896.2"],
+    "genes": ["ENSMFAG00000039896"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSMFAG00000036372", "listed": [91, 102]},
+    {"gene": "ENSMFAG00000039896", "listed": [91, 116]},
+    {"gene": "ENSMFAG00000036372", "name": "CFH", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [92, 102]},
+    {"says": "1 of its 1 transcripts of release 102"}
+   ]
+  },
+  "symbol_then": {
+   "identifier": "TMEM173",
+   "from_release": 93,
+   "to_release": null,
+   "to_database": null,
+   "label": "A symbol of 2018",
+   "text": "STING1 was named TMEM173 until 2020.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 93,
+    "targets": ["ENSMFAG00000001679.2"],
+    "genes": ["ENSMFAG00000001679"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMFAG00000001679", "name": "TMEM173", "database": "HGNC Symbol", "synonym": false, "releases": [91, 98]},
+    {"gene": "ENSMFAG00000001679", "name": "STING1", "database": "HGNC Symbol", "synonym": false, "releases": [99, 114]}
+   ]
+  },
+  "uniprot_accession": {
+   "identifier": "P56423",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "UniProt accession",
+   "text": "The UniProt accession of TP53.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSMFAG00000038506.2"],
+    "genes": ["ENSMFAG00000038506"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMFAG00000038506", "name": "TP53", "database": "HGNC Symbol", "synonym": false, "releases": [106, 114]},
+    {"says": "was read as an id of Uniprot/SWISSPROT"}
+   ]
+  },
+  "ncbi_gene_id": {
+   "identifier": "102130757",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "NCBI Gene ID",
+   "text": "The NCBI Gene ID of ALB.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSMFAG00000000097.2"],
+    "genes": ["ENSMFAG00000000097"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMFAG00000000097", "name": "ALB", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [107, 116]},
+    {"says": "was read as an id of EntrezGene"}
+   ]
+  }
+ },
+ "convert": {
+  "key": "id_replaced",
+  "beside": [
+   {"database": "NCBI gene (formerly Entrezgene)", "label": "NCBI symbol", "ids": ["CFH"]},
+   {"database": "EntrezGene", "label": "NCBI Gene", "ids": ["102133702"]},
+   {"database": "RefSeq_mRNA_predicted", "label": "RefSeq", "ids": ["XM_005540297", "XM_005540299"]},
+   {"database": "Uniprot/SPTREMBL", "label": "UniProt", "ids": ["A0A2K5U6I6", "A0A2K5WYW2", "A0A2K5WYX9", "A0A2K5WYY1", "A0A2K5WZ05", "A0A2K5WZ87", "A0A2K5WZA1", "A0A2K5WZB0", "A0A7N9CUB1"]}
+  ],
+  "to_try": [
+   {"key": "symbol_then", "says": "a symbol of 2018"},
+   {"key": "uniprot_accession", "says": "a UniProt accession"},
+   {"key": "ncbi_gene_id", "says": "an NCBI Gene ID"},
+   {"key": "gene_id_split", "says": "a gene ID that split"},
+   {"key": "name_retired", "says": "a name with no gene today"}
+  ]
+ },
+ "explore": ["by_transcripts", "no_gene_today", "one_id_three_genes"],
+ "api_first": {"first": "one_id_three_genes", "release_changes": []},
+ "home": [
+  {"key": "one_id_three_genes", "shows": "one ID, now three"},
+  {"key": "by_transcripts", "shows": "a new ID since"},
+  {"key": "no_gene_today", "shows": "no gene today"}
+ ],
+ "followed": {"gene": "ENSMFAG00000003084", "databases": ["VGNC Symbol", "HGNC Symbol"], "names": ["SEPT6", "SEPTIN6"]},
+ "names": [
+  {
+   "name": "SEPT2",
+   "text": "The name of SEPTIN2 until 2019, and a synonym of SEPTIN6.",
+   "facts": [
+    {"gene": "ENSMFAG00000039700", "name": "SEPT2", "database": "HGNC Symbol", "synonym": false, "releases": [91, 97]},
+    {"gene": "ENSMFAG00000039700", "name": "SEPTIN2", "database": "HGNC Symbol", "synonym": false, "releases": [98, 114]},
+    {"gene": "ENSMFAG00000003084", "name": "SEPTIN6", "database": "HGNC Symbol", "synonym": false, "releases": [98, 116]},
+    {"gene": "ENSMFAG00000003084", "name": "SEPT2", "database": "HGNC Symbol", "synonym": true, "releases": [91, 98]}
+   ]
+  },
+  {
+   "name": "MLL2",
+   "text": "A synonym of KMT2B and of KMT2D until 2020.",
+   "facts": [
+    {"gene": "ENSMFAG00000037031", "name": "MLL2", "database": "HGNC Symbol", "synonym": true, "releases": [91, 98]},
+    {"gene": "ENSMFAG00000038689", "name": "MLL2", "database": "HGNC Symbol", "synonym": true, "releases": [91, 98]},
+    {"gene": "ENSMFAG00000037031", "name": "KMT2B", "database": "HGNC Symbol", "synonym": false, "releases": [91, 102]},
+    {"gene": "ENSMFAG00000038689", "name": "KMT2D", "database": "HGNC Symbol", "synonym": false, "releases": [91, 102]}
+   ]
+  }
+ ],
+ "placeholders": {"identifier": "CYP3A4", "list": ["CYP3A4", "KRAS", "PDCD1"], "name": "KRAS", "gene": "ENSMFAG00000003804"},
+ "plain": {"identifier": "TP53", "gene": "ENSMFAG00000038506"}
+}

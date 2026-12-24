@@ -1,0 +1,41 @@
+/* The site's own pages (components/site/Doc.tsx), beside the form of every page of text (docs.css): the day of the text,
+   what matters most of it, an address, the keys of the browser's storage, the terms of the data. */
+
+@import "./media.css";
+
+.doc__meta {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* What matters most, between the head and the first section. */
+.docs-text > .doc__summary {
+  margin-top: calc(-1 * var(--space-5));
+  margin-bottom: var(--space-7);
+}
+
+.doc__summary > :first-child {
+  margin-top: 0;
+}
+
+.doc__address {
+  display: grid;
+  font-size: var(--text-lg);
+  font-style: normal;
+}
+
+/* A key of the browser's storage breaks only after its hyphens and colons (where the page marks it), never inside a
+   word. */
+.doc__key .mono {
+  overflow-wrap: normal;
+  white-space: normal;
+}
+
+/* The terms of a group's members in one cell, each its own line. */
+.doc__terms {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

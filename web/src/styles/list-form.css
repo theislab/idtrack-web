@@ -1,0 +1,446 @@
+/* The forms of a list and of two lists as they stand before anything is given (components/batch/ListForm.tsx,
+   components/join/JoinForm.tsx): their fields, where they stand on the plate, and the row of the button. The build draws
+   them into the page the server sends (ListFormWaiting.tsx, JoinFormWaiting.tsx), so their style is the entry's: a style
+   that came with the page's code would move the field under a hand that types already. */
+
+@import "./media.css";
+
+/* What is not known before the page's code is there: the height of the plate's head and of the fields, which the page
+   then sets by what stands on the plate (tests/formWaiting.test.tsx holds the two to each other). */
+.list-form--waiting {
+  --list-head: 142px;
+  --list-field: 330px;
+  --field-top: 83px;
+}
+
+.list-form--waiting.join-form {
+  --list-field: 522px;
+}
+
+/* A browser that runs no script has no use for a form that needs it (the page says so). */
+@media (scripting: none) {
+  .list-form--waiting {
+    display: none;
+  }
+}
+
+/* The plate keeps the room of its rows. */
+@media print, (--from-split) {
+  .list-form--waiting .list-plate {
+    min-height: calc(var(--list-head) + var(--list-field));
+  }
+
+  /* What will be read of a list stands beside its name here, and takes no line. */
+  .list-form--waiting .bridge-head__list > [aria-hidden] {
+    display: none;
+  }
+}
+
+.list-form {
+  --reach: var(--space-2);
+
+  /* From the top of a form to under the first line of its fields, where everything over them is at its highest. */
+  --form-head: 300px;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+/* What was read of the list, and under it its date and how it will be read, in two lines: their room is kept, so that the
+   plate stands still. */
+.list-form__said {
+  display: grid;
+  align-content: start;
+  row-gap: var(--space-2);
+  min-height: calc(var(--control-s) + var(--space-2) + 2lh);
+}
+
+.list-form__hint {
+  margin: 0;
+  padding-block: var(--space-1);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.list-form__plate {
+  position: relative;
+}
+
+/* The plate, and in its gutter, at its head and under it, what the form or the answer puts there. The head's height is the
+   plate's to say (`--list-head`). */
+.list-plate {
+  position: relative;
+  display: flow-root;
+}
+
+/* It takes no room from the plate, and stays with the rule where the rule stays. */
+.list-plate__corner {
+  position: relative;
+  z-index: 2;
+  height: 0;
+}
+
+.list-plate__corner > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--axis-3) - var(--space-4));
+}
+
+/* Under the head by the reach of its focus ring, which the head's paper would cover. */
+.list-plate__field {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--list-head) + var(--space-1));
+  left: 0;
+  width: calc(var(--axis-3) - var(--space-3));
+}
+
+.list-plate__corner > .list-form__corner {
+  top: calc(var(--list-head) - 68px);
+}
+
+.list-form__corner > .field__label {
+  margin: 0;
+}
+
+.list-form__open {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* A row a name: the field's lines are the plate's, though the field itself begins a little under the head. */
+.list-field__text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(var(--list-field) - var(--space-1));
+  min-height: 0;
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  overflow: auto hidden;
+  border-color: var(--line-control);
+
+  /* A pasted table keeps its columns: a stop is wider than an Ensembl ID without its version. */
+  tab-size: 16;
+  font-size: var(--field-text);
+  line-height: 24px;
+  scrollbar-width: none;
+  resize: none;
+}
+
+.list-form__pencil {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+/* What is done next: the settings and the press, on the paper, whose reach covers the ring of the field that passes under
+   it. */
+.list-form__go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--reach));
+  padding: var(--space-3) var(--reach) max(var(--space-3), env(safe-area-inset-bottom));
+  background: var(--paper);
+}
+
+.list-form__do {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* It stands in the window's foot while the plate is longer than the window, and never over what stands above the fields
+   (a way to a file, a date): a sticky box keeps its margin inside the form, so one as high as the form's head holds it
+   under that, and the plate gives the same height back. */
+@media screen and (--from-split) {
+  .join-form {
+    --form-head: 370px;
+  }
+
+  .list-form > :is(.list-form__plate, .list-plate) {
+    margin-bottom: calc(-1 * var(--form-head));
+  }
+
+  .list-form__go {
+    position: sticky;
+    z-index: 2;
+    bottom: 0;
+    margin-top: calc(var(--form-head) - var(--space-3));
+  }
+
+  .list-form__do {
+    margin-left: auto;
+  }
+
+  .list-form__go::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: var(--reach);
+    left: var(--reach);
+    border-top: 1px solid var(--line);
+  }
+}
+
+/* Two lists have less over their fields where the sentence over them takes one line. */
+@media screen and (--from-full) {
+  .join-form {
+    --form-head: 315px;
+  }
+}
+
+/* ---- Several lists ---------------------------------------------------------------------------------------------- */
+
+/* The plate of the answer with a field at each end, where that list's names will stand: heads, rule and rows are where
+   the answer has them. */
+.list-plate.join-plate {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: var(--grid-gap);
+}
+
+.join-side {
+  display: contents;
+}
+
+/* What the two heads say stands on common lines, whatever is said of the one list alone. */
+.join-side > .bridge-head {
+  display: grid;
+  grid-row: 1 / span 4;
+  grid-template-rows: subgrid;
+}
+
+.join-side__open,
+.join-side__field {
+  z-index: 1;
+  grid-area: 5 / 1 / 6 / 3;
+  place-self: start;
+  width: calc(var(--axis-3) - var(--space-3));
+}
+
+/* The field's first line is at the height of the first line of the drawing; the way to a file stands over it. */
+.join-side__open {
+  margin-top: calc(var(--field-top) - var(--control-s) - var(--space-2));
+}
+
+.join-side__field {
+  margin-top: var(--field-top);
+}
+
+.bridge-head {
+  min-width: 0;
+}
+
+.bridge-head > p {
+  margin: 0;
+}
+
+.bridge-head__list {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.bridge-head__list > :is(strong, label) {
+  color: var(--ink-1);
+  font-weight: var(--weight-strong);
+}
+
+.bridge-head__date {
+  min-height: 1.2em;
+  color: var(--ink-1);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  line-height: 1.2;
+}
+
+/* What was read of a list stands after its letter, at its end of the plate. */
+.join-side .bridge-head__list {
+  display: flex;
+  align-items: baseline;
+  align-self: end;
+  gap: var(--space-2);
+}
+
+.join-side__written {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-block: var(--space-1) var(--space-3);
+}
+
+.form-go {
+  min-width: 185px;
+}
+
+/* The later list stands at the right, with all that is said of it. */
+@media print, (--from-split) {
+  .join-plate > .join-side[data-side="b"] {
+    & > :is(.bridge-head, .join-side__open) {
+      text-align: right;
+    }
+
+    & > :is(.join-side__open, .join-side__field) {
+      justify-self: end;
+    }
+
+    & :is(.bridge-head__list, .join-side__written) {
+      justify-content: end;
+    }
+  }
+}
+
+/* ---- By the window ------------------------------------------------------------------------------------------- */
+
+/* Where the plate has no gutter, what is asked for stands first: the field, or each list as a head with its field, and
+   under it the press, as in the form of one identifier. What the page says of it comes under that, with the settings and
+   the plate, so that neither moves under the thumb, whatever is read, dated or offered, and nothing stands over the page. */
+@media screen and (--to-slim) {
+  .list-plate > .list-plate__corner,
+  .list-plate__corner > *,
+  .list-plate__field {
+    position: static;
+    width: auto;
+    height: auto;
+  }
+
+  .list-form {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    reading-flow: flex-visual;
+  }
+
+  .list-form__plate,
+  .list-form .list-plate,
+  .join-form > .list-plate.join-plate {
+    display: contents;
+  }
+
+  .list-form .list-plate__corner {
+    order: -4;
+  }
+
+  .list-form .list-plate__field,
+  .join-form .join-side,
+  .list-form__do {
+    order: -3;
+  }
+
+  .list-form__said,
+  .list-form__go > .reading-row {
+    order: -2;
+  }
+
+  .list-form__go {
+    display: contents;
+  }
+
+  .list-form__said {
+    min-height: 0;
+  }
+
+  .list-form__corner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  /* Six rows, and five in a short window, so that the press under them is on the first screen. */
+  .list-field__text {
+    height: clamp(8.625rem, 100svh - 26rem, 10.125rem);
+    overflow: auto;
+  }
+
+  .list-form__do > .button--primary {
+    width: 100%;
+  }
+
+  /* Over each field its letter with the way to a file, its date and where it is read; what was read of it is under it. */
+  .join-form .join-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--space-2);
+    reading-flow: grid-order;
+  }
+
+  .join-form .join-side + .join-side {
+    margin-top: var(--space-3);
+  }
+
+  .join-form .join-side :is(.bridge-head, .bridge-head__list, .join-side__written) {
+    display: contents;
+  }
+
+  .join-form .join-side > .join-side__open {
+    grid-area: 1 / 2;
+    width: auto;
+    margin: 0;
+  }
+
+  .join-form .bridge-head > .bridge-head__date {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .join-form .join-side__written > .sentence__part {
+    grid-area: 3 / 1 / auto / -1;
+  }
+
+  .join-form .join-side > .join-side__field {
+    grid-area: 4 / 1 / auto / -1;
+    width: auto;
+    margin: 0;
+    place-self: stretch;
+  }
+
+  /* One line, whose room is kept for the list that is still to come. */
+  .join-form .bridge-head__list > :not(label, strong) {
+    grid-area: 5 / 1;
+    align-self: start;
+    min-height: 1lh;
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+
+  /* Nothing is counted yet while the column is asked about. */
+  .join-form .bridge-head__list > .list-read:has(> .list-read__columns) {
+    grid-column: 1 / -1;
+  }
+
+  .join-form .bridge-head__read {
+    grid-area: 5 / 2;
+    align-self: start;
+    text-align: right;
+  }
+
+  .join-form .join-side__hint {
+    grid-area: 6 / 1 / auto / -1;
+    margin: 0;
+  }
+
+  .join-form .join-dates {
+    grid-area: 7 / 1 / auto / -1;
+    margin: 0;
+  }
+
+  .bridge-head__date {
+    font-size: var(--text-xl);
+  }
+}

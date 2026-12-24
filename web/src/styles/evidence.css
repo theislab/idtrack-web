@@ -1,0 +1,25 @@
+/* The marks of an answer's notes (components/Evidence.tsx): a warning, a small triangle in the state's warning ink;
+   a fact, a dot in the third ink. Words always beside. */
+
+@import "./media.css";
+
+/* A mark's glyph: on the line of its first word, as a letter stands (a sentence of several lines keeps it on the
+   first). */
+.evidence__glyph {
+  flex: none;
+}
+
+.evidence__glyph--warning path {
+  fill: var(--state-warn);
+}
+
+.evidence__glyph--fact circle {
+  fill: var(--ink-3);
+}
+
+@media (forced-colors: active) {
+  .evidence__glyph--warning path,
+  .evidence__glyph--fact circle {
+    fill: CanvasText;
+  }
+}

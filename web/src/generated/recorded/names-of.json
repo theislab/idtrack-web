@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {
+      "type": "application/json",
+      "text": "{\"organism\":\"homo_sapiens\",\"arguments\":{\"gene\":\"ENSG00000141510\",\"release\":116},\"matches\":[{\"name\":\"7157\",\"gene\":\"ENSG00000141510.21\",\"database\":\"EntrezGene\",\"synonym\":false,\"releases\":[116]},{\"name\":\"TP53\",\"gene\":\"ENSG00000141510.21\",\"database\":\"HGNC Symbol\",\"synonym\":false,\"releases\":[116]},{\"name\":\"LFS1\",\"gene\":\"ENSG00000141510.21\",\"database\":\"HGNC Symbol\",\"synonym\":true,\"releases\":[116]},{\"name\":\"P53\",\"gene\":\"ENSG00000141510.21\",\"database\":\"HGNC Symbol\",\"synonym\":true,\"releases\":[116]},{\"name\":\"TP53\",\"gene\":\"ENSG00000141510.21\",\"database\":\"NCBI gene (formerly Entrezgene)\",\"synonym\":false,\"releases\":[116]},{\"name\":\"TP53\",\"gene\":\"ENSG00000141510.21\",\"database\":\"UniProtKB Gene Name\",\"synonym\":false,\"releases\":[116]}]}",
+      "from": "a real answer of a server holding the human graph of Ensembl 116"
+    }
+  ]
+}

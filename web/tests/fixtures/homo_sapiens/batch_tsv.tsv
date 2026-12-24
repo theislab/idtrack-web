@@ -1,0 +1,6 @@
+query	read_as	match	read_at	status	gene	target	symbol	route	change	class	record_answer	candidates	notes	note	warnings	answers_requested_database	certainty	because	rivals
+INS	INS	exact	116	converted	ENSG00000254647.8	ENSG00000254647.8	INS	same_id	unchanged	same_release/corroborated/same/no_fork	ENSG00000254647.8	1				true	noted	another_gene_then	
+TP53	TP53	exact	116	converted	ENSG00000141510.21	ENSG00000141510.21	TP53	same_id	unchanged	same_release/corroborated/same/no_fork	ENSG00000141510.21;LRG_321.1	1				true	settled		
+NOT_A_GENE				not_found								0	not_in_graph	NOT_A_GENE is not an identifier of this graph at any release (48–116).		false			
+ENSG00000254647	ENSG00000254647	exact	116	converted	ENSG00000254647.8	ENSG00000254647.8	INS	same_id	unchanged	same_release/corroborated/same/no_fork	ENSG00000254647.8	1				true	settled		
+pdx1	PDX1	case	116	converted	ENSG00000139515.7	ENSG00000139515.7	PDX1	same_id	unchanged	same_release/corroborated/same/no_fork	ENSG00000139515.7	1	match_case;other_reading	pdx1 matched PDX1 only when letter case is ignored.	match_case;other_reading	true	noted	another_gene_today;another_gene_then	

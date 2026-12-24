@@ -1,0 +1,61 @@
+/* The rule of releases (components/figure/ReleaseRule.tsx): the head of a plate, over its subject. Its marks take the
+   inks of a life's (life.css). */
+
+.rule {
+  position: relative;
+  min-width: 0;
+}
+
+.rule__frame {
+  position: relative;
+}
+
+.rule__svg {
+  display: block;
+  overflow: visible;
+}
+
+/* What the column after the rule holds, on the row of the rule's words. */
+.rule__aside {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink-2);
+}
+
+/* The plate is taller than the window: its rule stays under the masthead, on the paper, and the rows pass under it. Its
+   paper reaches over the room above it, and never below it, where it would cover the plate's first line at rest. */
+.rule__head--stays {
+  position: sticky;
+  z-index: 1;
+  top: var(--masthead-offset, 0);
+  margin-top: calc(-1 * var(--space-2));
+  padding-top: var(--space-2);
+  background: var(--fig-ground, var(--paper));
+}
+
+/* The lines through the plate stand behind its subject. */
+.rule__plate {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+
+.rule__through {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  display: block;
+  pointer-events: none;
+}
+
+@media print {
+  .rule__head--stays {
+    position: static;
+    margin-top: 0;
+    padding-top: 0;
+  }
+}

@@ -1,0 +1,195 @@
+# Caddy in front of idtrack-web: TLS (certificates from Let's Encrypt, renewed by Caddy), deadlines for slow clients,
+# request bodies taken whole before they reach the api, compression, HSTS, a bound on request bodies; every other
+# header (the Content-Security-Policy, CORS, caching, the request id) is the api's.
+{
+	servers {
+		# A client must send its request's head within 10 s and its body within 30 s; an idle kept connection is
+		# closed after 2 minutes. Heads over 64 KB are refused here (the api reads at most 64 KB of head, and answers
+		# a path and query over 16 KB with 414 uri_too_long).
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+		max_header_size 64KB
+	}
+	# Caddy's own messages (its start, certificates and renewals) go to its output. Every message about a request names
+	# its client (the address and the headers), so each goes to a file of its own, kept as long as the access log
+	# below, and none to the output (which Docker or the journal would keep longer): a request's error
+	# (http.log.error), a handler's (http.handlers: a download the client broke off, an api that failed), the HTTP
+	# server's own (http.stdlib: a failed handshake, with the client's address), the TLS handshake's (tls.handshake)
+	# and, at the debug level, the events' (events: the client's greeting). The site's privacy page says so.
+	log default {
+		output stderr
+		exclude http.log.error http.handlers http.stdlib tls.handshake events
+	}
+	log errors {
+		output file {$IDTRACK_WEB_LOG_DIR:/data/logs}/errors.log {
+			roll_at 00:00
+			roll_size 100MiB
+			roll_keep 6
+			roll_keep_for 144h
+		}
+		format json
+		include http.log.error http.handlers http.stdlib tls.handshake events
+	}
+}
+
+# What every answer carries that Caddy itself gives from the site's files, as the api's own answers do.
+(files) {
+	root * {$IDTRACK_WEB_SITE_DIR:/srv/site}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Resource-Policy same-origin
+		Permissions-Policy "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), browsing-topics=()"
+	}
+}
+
+# The api: the compose service `api`, or (without containers) IDTRACK_WEB_UPSTREAM=127.0.0.1:8000 in Caddy's
+# environment (deploy/systemd/caddy-idtrack-web.conf). The argument is how long a request waits for an api that does not
+# take connections, before Caddy answers in its place (handle_errors below).
+(api) {
+	reverse_proxy {$IDTRACK_WEB_UPSTREAM:api:8000} {
+		# Asked again until an api takes it: any request that found none, and a GET whose connection broke before its
+		# answer (its worker ended; the next one stands within a second). A list (a POST) that broke is asked again by
+		# the page that sent it, not here: it is long, and may be what ended the worker.
+		lb_try_duration {args[0]}
+		lb_try_interval 250ms
+		# Answered at once by whichever worker takes it, even while every worker is in a search; the api is marked
+		# down only after seven failed checks in a row, and up again at the first that passes: within two seconds of
+		# the end of its start, which is what a visitor waits for.
+		health_uri /api/v1/health
+		health_interval 2s
+		health_timeout 4s
+		health_fails 7
+		# A body is read whole by Caddy before the request is passed on, so a client that sends it slowly holds
+		# Caddy's buffer, never an api worker (the api's own bound is 1 MiB; Caddy's lies above it, so that the api
+		# answers a body over its bound in its own words).
+		request_buffers 1200KB
+		# A list may take the api's whole request budget, four times on the clock beside other searches, after its wait
+		# (IDTRACK_WEB_REQUEST_SECONDS, 20 s by default; IDTRACK_WEB_QUEUE_SECONDS, 15 s).
+		transport http {
+			read_timeout 110s
+			# What the client did not say it takes is not asked for it: the tag it gets is of the form it gets.
+			compression off
+		}
+	}
+}
+
+{$IDTRACK_WEB_DOMAIN} {
+	encode zstd gzip
+
+	request_body {
+		max_size 1200KB
+	}
+
+	# The answers name neither the server nor the proxy (reverse_proxy would add `Via: 1.1 Caddy`).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+		-Via
+	}
+
+	# In this order.
+	route {
+		# The site's hashed files (`idtrack-web site` wrote them: deploy/compose.yaml), which never change under their
+		# name: sent by Caddy, so that they take no worker's time and arrive while the api starts. A file that is not
+		# there is the api's: one it makes of its data (the vocabulary), or none.
+		@hashed {
+			path /assets/*
+			not path *.br *.gz
+			file {
+				root {$IDTRACK_WEB_SITE_DIR:/srv/site}
+			}
+		}
+		handle @hashed {
+			import files
+			header Cache-Control "public, max-age=31536000, immutable"
+			header Content-Security-Policy "default-src 'none'; script-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+			file_server {
+				precompressed br gzip
+			}
+		}
+
+		# What a visitor or a program asked of a graph waits for an api that starts again: 10 s more than the start
+		# SETUP.md, section 9, gives. Anything else waits for a worker's end only, since Caddy has a page of the site
+		# for it (handle_errors).
+		@graph path /api/v1/organisms/*
+		handle @graph {
+			import api 45s
+		}
+		handle {
+			import api 3s
+		}
+	}
+
+	# The access log: one line per request (the time, the client's address, the method, the address asked for with its
+	# query, the request's headers but cookies and credentials, the status, the size, the time taken, the answer's
+	# headers). A new file each midnight (UTC) and six earlier days kept: a line is deleted at most seven days after it
+	# was written (the site's privacy page says so).
+	log {
+		output file {$IDTRACK_WEB_LOG_DIR:/data/logs}/access.log {
+			roll_at 00:00
+			roll_size 100MiB
+			roll_keep 6
+			roll_keep_for 144h
+		}
+		format json
+	}
+
+	# When the api cannot answer (stopped, restarting, or failing its health checks): for a program the api's own error
+	# (503 server_busy); for a visitor the site's own page at the address, which asks the api again by itself (its
+	# policy is in the page), or, where the site's files are not there, the page of maintenance; never a bare error of
+	# the proxy. The page of maintenance holds one style and one script, which loads it again once the api answers, each
+	# allowed by its hash (api/tests/test_deploy.py keeps them equal to the file), and the site's faces written into it
+	# (font-src data:).
+	handle_errors 502 503 504 {
+		# As what it stands for: a visitor on a slow line waits for a quarter of the page's bytes.
+		encode zstd gzip
+		header {
+			Retry-After 5
+			Cache-Control no-store
+			Strict-Transport-Security "max-age=31536000; includeSubDomains"
+			X-Content-Type-Options nosniff
+			-Server
+		}
+		@program path /api /api/* /llms.txt /llms-full.txt /clients/*
+		handle @program {
+			# As the api's own answers: any page may read it, its wait included (the api's CORS, README.md).
+			header {
+				Content-Type "application/json"
+				Access-Control-Allow-Origin *
+				Access-Control-Expose-Headers Retry-After
+			}
+			respond `{"error":{"code":"server_busy","message":"The server is not answering at the moment; send the request again in a few seconds.","argument":null,"allowed":null,"details":null,"request_id":null,"retry_after":5,"allowance":null,"progress":null}}` 503
+		}
+		@page {
+			method GET HEAD
+			file {
+				root {$IDTRACK_WEB_SITE_DIR:/srv/site}
+				try_files {path}/index.html {path} /any.html
+			}
+		}
+		handle @page {
+			import files
+			header Content-Security-Policy "frame-ancestors 'none'"
+			rewrite * {http.matchers.file.relative}
+			file_server {
+				status 503
+				precompressed br gzip
+				disable_canonical_uris
+			}
+		}
+		handle {
+			header Content-Security-Policy "default-src 'none'; script-src 'sha256-CHaOY2gJD6HfFP0efCcdVlWMRcjWj95q/aNkYIC09r4='; style-src 'sha256-mUw6sdejw1UD5hnSe4H8l3Z2xUJdIn1nGHDk+7mKVlo='; connect-src 'self'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+			root * {$IDTRACK_WEB_MAINTENANCE_DIR:/etc/caddy}
+			rewrite * /maintenance.html
+			file_server {
+				status 503
+			}
+		}
+	}
+}

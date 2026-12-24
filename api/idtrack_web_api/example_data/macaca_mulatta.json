@@ -1,0 +1,296 @@
+{
+ "organism": "macaca_mulatta",
+ "checked_on": "bd5c781757fcd5c20aebaaea4c67771b2b57f6534bfc91cf603881f1d7e99fd0",
+ "last_release": 116,
+ "conversions": {
+  "gene_id_split": {
+   "identifier": "ENSMMUG00000030564",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "A gene ID that split",
+   "text": "The ID of SFTPA2 until 2016. It split then, and two genes follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 84,
+    "targets": ["ENSMMUG00000040590.2", "ENSMMUG00000047229.2"],
+    "genes": ["ENSMMUG00000040590", "ENSMMUG00000047229"],
+    "others": [],
+    "warnings": ["split", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000030564", "listed": [48, 85]},
+    {"gene": "ENSMMUG00000030564", "name": "SFTPA2", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [55, 85]},
+    {"from": ["ENSMMUG00000030564"], "into": ["ENSMMUG00000040590", "ENSMMUG00000047229"], "at": [85, 86]}
+   ]
+  },
+  "name_retired": {
+   "identifier": "MALAT1",
+   "from_release": 91,
+   "to_release": null,
+   "to_database": null,
+   "label": "A name with no gene today",
+   "text": "Release 91 was the last to list a gene as MALAT1. No gene of release 116 follows from it.",
+   "answer": {
+    "status": "unresolved",
+    "change": "retired",
+    "route": null,
+    "read_at": 91,
+    "targets": [],
+    "genes": [],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000047687", "name": "MALAT1", "database": "RFAM label", "synonym": false, "releases": [86, 91]}
+   ]
+  },
+  "renamed": {
+   "identifier": "MLL2",
+   "from_release": 60,
+   "to_release": null,
+   "to_database": "VGNC Symbol",
+   "label": "A gene renamed",
+   "text": "The name of this gene in 2010. The same ID is KMT2D today.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 60,
+    "targets": ["KMT2D"],
+    "genes": ["ENSMMUG00000015718"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000015718", "name": "MLL2", "database": "HGNC Symbol", "synonym": false, "releases": [48, 62]},
+    {"gene": "ENSMMUG00000015718", "name": "KMT2D", "database": "VGNC Symbol", "synonym": false, "releases": [98, 116]}
+   ]
+  },
+  "inferred_link": {
+   "identifier": "PDCD1",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "An inferred link",
+   "text": "PDCD1 got another ID in 2019, when Mmul_10 became the assembly. No record joins the two, so the identifier they share does: an inferred link.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "inferred",
+    "read_at": 84,
+    "targets": ["ENSMMUG00000063159.1"],
+    "genes": ["ENSMMUG00000063159"],
+    "others": [],
+    "warnings": ["places_unknown", "shared_identifier"]
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000008592", "listed": [48, 97]},
+    {"gene": "ENSMMUG00000063159", "listed": [98, 116]},
+    {"release": 97, "assembly": "Mmul_8.0.1"},
+    {"release": 98, "assembly": "Mmul_10"},
+    {"says": "the shared identifier PDCD1"}
+   ]
+  },
+  "five_ids_into_one": {
+   "identifier": "MAMU-A",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "Five IDs into one",
+   "text": "Five gene IDs, this one among them, passed into one in 2019, when Mmul_10 became the assembly.",
+   "answer": {
+    "status": "converted",
+    "change": "merged",
+    "route": "gene_record",
+    "read_at": 84,
+    "targets": ["ENSMMUG00000058325.1"],
+    "genes": ["ENSMMUG00000058325"],
+    "others": ["ENSMMUG00000051745.1", "ENSMMUG00000056914.1"],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000029875", "listed": [48, 97]},
+    {"gene": "ENSMMUG00000058325", "listed": [98, 116]},
+    {"release": 97, "assembly": "Mmul_8.0.1"},
+    {"release": 98, "assembly": "Mmul_10"},
+    {"from": ["ENSMMUG00000019888", "ENSMMUG00000029841", "ENSMMUG00000029875", "ENSMMUG00000045600", "ENSMMUG00000048806"], "into": ["ENSMMUG00000058325"], "at": [97, 98]}
+   ]
+  },
+  "id_replaced": {
+   "identifier": "ENSMMUG00000003760",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "An ID replaced",
+   "text": "The ID of B2M until 2019. Its transcript lies on another ID and leads to it.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 84,
+    "targets": ["ENSMMUG00000060797.1"],
+    "genes": ["ENSMMUG00000060797"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000003760", "listed": [48, 97]},
+    {"gene": "ENSMMUG00000060797", "listed": [98, 116]},
+    {"gene": "ENSMMUG00000003760", "name": "B2M", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [92, 97]},
+    {"gene": "ENSMMUG00000060797", "name": "B2M", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [98, 116]},
+    {"says": "1 of its 1 transcripts of release 84"}
+   ]
+  },
+  "symbol_then": {
+   "identifier": "TMEM173",
+   "from_release": 93,
+   "to_release": null,
+   "to_database": "VGNC Symbol",
+   "label": "A symbol of 2018",
+   "text": "STING1 was named TMEM173 until 2020.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 93,
+    "targets": ["STING1"],
+    "genes": ["ENSMMUG00000012048"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000012048", "name": "TMEM173", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [63, 98]},
+    {"gene": "ENSMMUG00000012048", "name": "STING1", "database": "VGNC Symbol", "synonym": false, "releases": [99, 116]}
+   ]
+  },
+  "uniprot_accession": {
+   "identifier": "P48094",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "UniProt accession",
+   "text": "The UniProt accession of TNF.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSMMUG00000045654.2"],
+    "genes": ["ENSMMUG00000045654"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000045654", "name": "TNF", "database": "VGNC Symbol", "synonym": false, "releases": [100, 116]},
+    {"says": "was read as an id of Uniprot/SWISSPROT"}
+   ]
+  },
+  "refseq_transcript": {
+   "identifier": "NM_001042662",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "RefSeq transcript",
+   "text": "The RefSeq transcript of CD4.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSMMUG00000013202.4"],
+    "genes": ["ENSMMUG00000013202"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000013202", "name": "CD4", "database": "VGNC Symbol", "synonym": false, "releases": [102, 116]},
+    {"says": "was read as an id of RefSeq_mRNA"}
+   ]
+  },
+  "by_transcripts": {
+   "identifier": "MDM2",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "Followed by its transcripts",
+   "text": "Ensembl records no successor of the ID that carried MDM2 until 2019, but 1 of its 10 transcripts of release 84 lies on another ID and leads to it.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 84,
+    "targets": ["ENSMMUG00000055447.1"],
+    "genes": ["ENSMMUG00000055447"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSMMUG00000014193", "listed": [48, 97]},
+    {"gene": "ENSMMUG00000014193", "name": "MDM2", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [55, 97]},
+    {"says": "1 of its 10 transcripts of release 84"}
+   ]
+  }
+ },
+ "convert": {
+  "key": "id_replaced",
+  "beside": [
+   {"database": "VGNC Symbol", "label": "VGNC", "ids": ["B2M"]},
+   {"database": "EntrezGene", "label": "NCBI Gene", "ids": ["712428"]},
+   {"database": "Uniprot/SWISSPROT", "label": "UniProt", "ids": ["Q6V7J5"]},
+   {"database": "RefSeq_mRNA", "label": "RefSeq", "ids": ["NM_001047137"]}
+  ],
+  "to_try": [
+   {"key": "symbol_then", "says": "a symbol of 2018"},
+   {"key": "uniprot_accession", "says": "a UniProt accession"},
+   {"key": "refseq_transcript", "says": "a RefSeq transcript"},
+   {"key": "gene_id_split", "says": "a gene ID that split"},
+   {"key": "name_retired", "says": "a name with no gene today"}
+  ]
+ },
+ "explore": ["by_transcripts", "inferred_link", "five_ids_into_one"],
+ "api_first": {"first": "renamed", "release_changes": []},
+ "home": [
+  {"key": "renamed", "shows": "renamed since"},
+  {"key": "inferred_link", "shows": "a new ID since"},
+  {"key": "five_ids_into_one", "shows": "merged since"}
+ ],
+ "followed": {"gene": "ENSMMUG00000003604", "databases": ["VGNC Symbol", "HGNC Symbol"], "names": ["GNB2L1", "RACK1"]},
+ "names": [
+  {
+   "name": "MLL2",
+   "text": "The name of KMT2D in 2007, and by 2015 a synonym of KMT2B.",
+   "facts": [
+    {"gene": "ENSMMUG00000015718", "name": "KMT2D", "database": "VGNC Symbol", "synonym": false, "releases": [98, 116]},
+    {"gene": "ENSMMUG00000002381", "name": "KMT2B", "database": "VGNC Symbol", "synonym": false, "releases": [98, 116]},
+    {"gene": "ENSMMUG00000015718", "name": "MLL2", "database": "HGNC Symbol", "synonym": false, "releases": [48, 62]},
+    {"gene": "ENSMMUG00000002381", "name": "MLL2", "database": "HGNC Symbol", "synonym": true, "releases": [82, 97]},
+    {"gene": "ENSMMUG00000015718", "name": "MLL2", "database": "HGNC Symbol", "synonym": true, "releases": [74, 97]}
+   ]
+  },
+  {
+   "name": "SEPT2",
+   "text": "The name of SEPTIN2 until 2019, and a synonym of SEPTIN6.",
+   "facts": [
+    {"gene": "ENSMMUG00000004736", "name": "SEPT2", "database": "NCBI gene (formerly Entrezgene)", "synonym": false, "releases": [55, 97]},
+    {"gene": "ENSMMUG00000004736", "name": "SEPTIN2", "database": "VGNC Symbol", "synonym": false, "releases": [98, 116]},
+    {"gene": "ENSMMUG00000017669", "name": "SEPTIN6", "database": "VGNC Symbol", "synonym": false, "releases": [98, 116]},
+    {"gene": "ENSMMUG00000017669", "name": "SEPT2", "database": "HGNC Symbol", "synonym": true, "releases": [82, 91]}
+   ]
+  },
+  {
+   "name": "RAGE",
+   "text": "The name of MOK until 2011, and a synonym of AGER.",
+   "facts": [
+    {"gene": "ENSMMUG00000007140", "name": "RAGE", "database": "HGNC Symbol", "synonym": false, "releases": [48, 62]},
+    {"gene": "ENSMMUG00000007140", "name": "MOK", "database": "VGNC Symbol", "synonym": false, "releases": [100, 116]},
+    {"gene": "ENSMMUG00000018442", "name": "AGER", "database": "VGNC Symbol", "synonym": false, "releases": [98, 116]},
+    {"gene": "ENSMMUG00000018442", "name": "RAGE", "database": "HGNC Symbol", "synonym": true, "releases": [74, 85]}
+   ]
+  }
+ ],
+ "placeholders": {"identifier": "MLL2", "list": ["MLL2", "PDCD1", "MAMU-A"], "name": "MLL2", "gene": "ENSMMUG00000015718"},
+ "plain": {"identifier": "TP53", "gene": "ENSMMUG00000008639"}
+}

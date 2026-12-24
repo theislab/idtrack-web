@@ -1,0 +1,560 @@
+/* Explore (pages/ExplorePage.tsx) and an organism's page (pages/OrganismPage.tsx); their sections' heads are the gene's
+   page's (gene.css), their rows of databases release-rows.css. */
+
+@import "./media.css";
+
+/* ---- Explore: the lives, and the organisms ---------------------------------------------------------------------- */
+
+.explore-lives {
+  margin-top: var(--rhythm-first);
+}
+
+.fates,
+.organism-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A row's words stand in the gutter of its drawing, which is as wide as the plate. */
+.fate,
+.organism-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.fate > *,
+.organism-row > * {
+  grid-area: 1 / 1;
+}
+
+.fate {
+  padding: var(--space-4) 0 var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.fate__words,
+.organism-row__words {
+  z-index: 1;
+  align-self: start;
+  padding-right: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+.fate__words p:not(.fate__name) {
+  margin: var(--space-2) 0 0;
+}
+
+.fate__name {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+  letter-spacing: 0;
+}
+
+.fate__name a,
+.organism-row__name a {
+  color: var(--ink-1);
+  text-decoration-color: var(--line-strong);
+}
+
+@media (hover: hover) {
+  .fate__name a:hover,
+  .organism-row:hover .organism-row__name a {
+    text-decoration-color: var(--ink-1);
+  }
+}
+
+/* Without a gutter the words stand over the drawing. */
+.is-narrow > .fate,
+.is-narrow > .organism-row {
+  display: block;
+}
+
+.is-narrow .fate__words {
+  padding: 0 0 var(--space-3);
+}
+
+/* ---- The organisms, each with its small section (components/explore/OrganismRows.tsx) ----------------------------- */
+
+.organism-row {
+  padding: var(--space-4) 0;
+}
+
+.organism-row__words {
+  display: grid;
+  align-self: end;
+}
+
+.organism-row__words strong {
+  font-weight: var(--weight-strong);
+  color: var(--ink-1);
+}
+
+.organism-row__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--heading-panel);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+  line-height: var(--leading-head);
+}
+
+/* The whole row leads where its name does. */
+.organism-row__name a::after {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  content: "";
+}
+
+.organism-row__section {
+  display: block;
+  min-width: 0;
+  overflow: visible;
+}
+
+.organism-row__assembly {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  fill: var(--hue-handoff);
+}
+
+.is-narrow .organism-row__words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  padding: 0 0 var(--space-2);
+}
+
+.is-narrow .organism-row__name {
+  flex-basis: 100%;
+}
+
+/* ---- An organism's page ------------------------------------------------------------------------------------------ */
+
+/* The room of the sentences until their counts come, each the width of six digits. */
+.organism-lede--held {
+  visibility: hidden;
+}
+
+.organism-tables {
+  min-height: 1lh;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.organism-count {
+  display: inline-block;
+  width: 3.6em;
+}
+
+/* An item never takes the width of what it holds (a canvas drawn at the width before a resize), so that a drawing
+   measures the column and follows the window. */
+.organism-section {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.organism-section > * {
+  min-width: 0;
+}
+
+.organism-build {
+  margin: 0;
+  max-width: var(--measure);
+}
+
+.organism-digest > .copy {
+  margin-left: var(--space-2);
+}
+
+/* An address that names no organism of the site: those it holds, one a line under the sentence. */
+
+/* ---- The section through every gene ID (components/explore/OrganismPlate.tsx, SectionMarks.tsx) ------------------ */
+
+.organism-plate__parts {
+  display: grid;
+  gap: var(--space-7);
+}
+
+.layers,
+.flat__drawing {
+  position: relative;
+}
+
+.layers__svg,
+.flat__svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  overflow: visible;
+}
+
+/* The ink, thin enough that the lines of the assemblies show through it. */
+.layers__first {
+  fill: var(--ink-1);
+  fill-opacity: 0.05;
+}
+
+.layers__edge {
+  fill: none;
+  stroke: var(--thread-context);
+  stroke-width: 1;
+}
+
+.layers__outer {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.layers__ground,
+.flat__ground {
+  stroke: var(--ink-1);
+  stroke-width: 1;
+}
+
+.layers__lit {
+  fill: var(--ink-1);
+  fill-opacity: 0.14;
+  stroke: var(--ink-1);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.layers__words {
+  font-size: var(--text-sm);
+  fill: var(--ink-1);
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+/* On the grey of the first layer there is no line for the words to cut. */
+.layers__words--first {
+  stroke: none;
+}
+
+/* The ring of what is in focus is the drawing's own. */
+.layers .fig-hit,
+.flat .fig-hit {
+  outline: none;
+}
+
+.layers__hit--focus,
+.flat__hit--focus {
+  stroke: var(--focus-color);
+  stroke-width: 1.5;
+}
+
+/* What is listed today stands on the line, what is gone hangs under it. */
+.layers__sum {
+  position: absolute;
+  left: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+.layers__sum--listed {
+  padding: 0 var(--space-4) var(--space-2) 0;
+  transform: translateY(-100%);
+}
+
+.layers__sum strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: var(--heading-section);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-head);
+  color: var(--ink-1);
+}
+
+/* ---- What each release changed, the home's rings laid flat -------------------------------------------------------- */
+
+.flat {
+  position: relative;
+}
+
+.beside {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding-right: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+/* What is met before the drawings stands over their corner. */
+.organism-history {
+  position: relative;
+}
+
+.beside p {
+  margin: var(--space-2) 0 0;
+}
+
+.beside__name {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: var(--ink-1);
+}
+
+/* Without a gutter the words stand between the drawings, so each drawing has the lines of the assemblies of its own. */
+.is-narrow .beside {
+  position: static;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.organism-plate:has(.is-narrow) .rule__through {
+  visibility: hidden;
+}
+
+.flat__created {
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: 1;
+}
+
+.flat__retired {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+
+.flat__fans {
+  fill: none;
+  stroke: var(--hue-event);
+  stroke-width: 1;
+}
+
+.flat__lit {
+  fill: var(--ink-1);
+  fill-opacity: 0.08;
+}
+
+.flat__label {
+  font-size: var(--text-sm);
+  fill: var(--ink-2);
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+
+.flat__label-name {
+  font-weight: var(--weight-strong);
+  fill: var(--ink-1);
+}
+
+/* What one tick counts, with the ticks themselves. */
+.flat__units {
+  display: grid;
+  gap: 2px;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flat__units li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.flat__side {
+  position: absolute;
+  left: 0;
+  margin: 0;
+  padding: var(--space-2) 0;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+
+.flat__largest {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-4) 0 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.flat__largest strong {
+  display: block;
+  font-weight: var(--weight-strong);
+  color: var(--ink-1);
+}
+
+@media (forced-colors: active) {
+  .layers__first {
+    fill: Canvas;
+  }
+
+  .layers__edge,
+  .flat__retired {
+    stroke: GrayText;
+  }
+
+  .layers__outer,
+  .layers__ground,
+  .flat__ground,
+  .flat__created,
+  .flat__fans {
+    stroke: CanvasText;
+  }
+
+  .layers__lit,
+  .flat__lit {
+    fill: Highlight;
+  }
+
+  .layers__words,
+  .flat__label,
+  .flat__label-name {
+    fill: CanvasText;
+    stroke: Canvas;
+  }
+}
+
+/* The numbers as a table. */
+.release-table {
+  min-width: 0;
+}
+
+.release-table__take {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.release-table__table :is(td, th) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---- The databases of every release, in one sentence -------------------------------------------------------------- */
+
+.organism-databases {
+  margin: 0;
+  max-width: calc(var(--measure) * 1.4);
+}
+
+/* ---- The files (components/GraphDownload.tsx, CrosswalkFiles.tsx) --------------------------------------------------- */
+
+/* A row opened: its commands, their Copy and its sentences stand apart. */
+.build-panel__part > * + * {
+  margin-top: var(--space-2);
+}
+
+.build-panel__part + .build-panel__part {
+  margin-top: var(--space-4);
+}
+
+/* The whole releases, converted: a line each, open. */
+.whole-releases {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.whole-releases > * {
+  margin: 0;
+}
+
+.whole-releases__date {
+  margin-left: var(--space-2);
+}
+
+.whole-releases__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+/* The files: each SHA-256 whole, as data set small, in two lines of 32 characters, so the table keeps to
+   the build's measure; "every gene id" beside its pair, the file's name under it; the pair and the name in the row's
+   head, which is a phone's card's title. */
+.crosswalk-files__sha .mono {
+  display: inline-block;
+  width: 32ch;
+  max-width: 100%;
+  font-size: var(--text-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.crosswalk-files__table tbody th {
+  font-weight: var(--weight-regular);
+}
+
+.crosswalk-files__every {
+  margin-left: var(--space-2);
+}
+
+/* On paper a plate taller than a sheet begins under the words before it and breaks between its rows, each row whole; a
+   section without a plate stays whole. The releases that changed the most stand side by side under their drawing, and
+   the units in one line over it, so that the tallest drawing keeps both on its sheet. */
+@media print {
+  .is-narrow .beside {
+    padding: 0 0 var(--space-2);
+  }
+
+  .is-narrow .flat__units {
+    display: flex;
+    gap: var(--space-6);
+    margin-top: var(--space-1);
+  }
+
+  .flat__largest {
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    padding-top: var(--space-2);
+    break-before: avoid;
+  }
+
+  .plate:has(.fates, .organism-plate__parts) {
+    break-inside: auto;
+  }
+
+  /* Five organisms on one sheet. */
+  .organism-row {
+    padding: var(--space-1) 0;
+  }
+
+  /* A heading stays with what it heads: the breaks between the items of a grid are the browser's. */
+  .gene-section.organism-section {
+    display: block;
+  }
+
+  .organism-section > * + * {
+    margin-top: var(--space-5);
+  }
+
+  .fate,
+  .organism-row,
+  .layers,
+  .flat,
+  .organism-section:not(:has(.plate)) {
+    break-inside: avoid;
+  }
+}

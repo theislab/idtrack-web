@@ -1,0 +1,305 @@
+/* An expandable row, the command palette; and the Convert page's landing. Every change of state moves
+   (none under reduced motion: the durations are 0 there, tokens.css). */
+
+@import "./media.css";
+
+/* ---- Expandable ---------------------------------------------------------------------------------------------- */
+
+.expandable {
+  border-bottom: 1px solid var(--line);
+}
+
+.expandable__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: var(--control-l);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+.expandable__title {
+  font-weight: var(--weight-medium);
+}
+
+.expandable__meta {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.expandable__body {
+  padding: var(--space-2) 0 var(--space-5) calc(8px + var(--space-3));
+}
+
+/* On a phone the quiet count or word goes under the summary's words, aligned with them. */
+@media (--phone) {
+  .expandable__summary {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+
+  .expandable__meta {
+    flex-basis: 100%;
+    margin-left: calc(8px + var(--space-3));
+  }
+}
+
+/* ---- Command palette ----------------------------------------------------------------------------------------- */
+
+.palette {
+  width: min(640px, calc(100vw - 32px));
+  max-height: min(672px, 80dvh);
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-1);
+  overflow: visible;
+}
+
+.palette::backdrop {
+  background: rgb(8 10 14 / 40%);
+  animation: arrive var(--dur-2) var(--ease-out);
+}
+
+.palette[open] {
+  animation: arrive var(--dur-2) var(--ease-out);
+}
+
+.palette.palette--closing {
+  pointer-events: none;
+  animation: leave var(--dur-exit) var(--ease-in-out) forwards;
+}
+
+.palette.palette--closing::backdrop {
+  animation: leave var(--dur-exit) var(--ease-in-out) forwards;
+}
+
+.palette__sheet {
+  display: flex;
+  flex-direction: column;
+  max-height: min(672px, 80dvh);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.palette__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-3);
+}
+
+.palette__input {
+  flex: 1;
+  min-height: var(--control-l);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-lg);
+  color: var(--ink-1);
+  outline: none;
+}
+
+.palette__esc {
+  padding: 2px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+}
+
+/* A phone has no Escape key to name. */
+@media (--phone) {
+  .palette__esc {
+    display: none;
+  }
+}
+
+.palette__list {
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+  overflow: auto;
+}
+
+.palette__group {
+  display: block;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-3);
+}
+
+.palette__option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  column-gap: var(--space-3);
+  min-height: var(--control-m);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+/* What a name leaves of its line is the detail's, at the right; a detail that does not fit there goes under the name. */
+.palette__label {
+  flex: 1 1 auto;
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+
+/* The sentence that answers, under the place's name and across the whole row. */
+.palette__sentence {
+  flex: 1 1 100%;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* The palette's frame when its code could not be fetched: the statement in the sheet (PaletteFailure.tsx). */
+.palette__sheet--failure {
+  gap: var(--space-3);
+  padding: var(--space-5);
+  background: var(--surface-raised);
+}
+
+.palette__sheet--failure > p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.palette__detail {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+  overflow-wrap: anywhere;
+}
+
+.palette__none {
+  padding: var(--space-4);
+  color: var(--ink-3);
+}
+
+/* ---- A fold: more in place, on a press --------------------------------------------------------------- */
+
+/* What it holds unfolds under its line: from no height (its starting style) to its own over 200 ms, and back over 160 ms
+   while it closes (fold.ts keeps it drawn for the exit). What stood open from the start does not unfold. */
+.fold__frame {
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr);
+  transition: grid-template-rows var(--dur-2) var(--ease-out);
+}
+
+@starting-style {
+  .fold__frame:not(.is-still) {
+    grid-template-rows: 0fr;
+  }
+}
+
+.fold__frame.is-closing {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-exit) var(--ease-in-out);
+}
+
+/* The clip reaches past what it holds by the room of a focus ring. It scrolls for nothing, so that a field that takes the
+   focus while its form unfolds is not brought to its top. */
+.fold__clip {
+  min-width: 0;
+  min-height: 0;
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  overflow: clip;
+}
+
+/* A fold's toggle (components/v2/fold.ts): a line that begins with the chevron, words in ink, no underline and no box
+   (only a fold begins with a chevron). */
+.fold__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+
+/* The chevron of every fold (a fold's toggle, an expandable row, a `details` row): › at rest, ⌄ while open. */
+.fold__chevron {
+  display: inline-block;
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-right: 1.5px solid currentcolor;
+  border-bottom: 1.5px solid currentcolor;
+  transform: rotate(-45deg);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+
+[aria-expanded="true"] > .fold__chevron,
+details[open] > summary > .fold__chevron {
+  transform: rotate(45deg);
+}
+
+summary {
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary:has(> .fold__chevron) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+/* Where the system asks for less transparency, the scrims hide more of what lies behind them. */
+@media (prefers-reduced-transparency: reduce) {
+  .palette::backdrop {
+    background: rgb(8 10 14 / 55%);
+  }
+}
+
+/* ---- A copy button: its idle width kept, its copied face drawn over it, the two cross-fading ------------------ */
+
+.copy__faces {
+  position: relative;
+  display: inline-flex;
+}
+
+.copy__face {
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.copy__face--over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+}
+
+.copy__face[data-shown="true"] {
+  opacity: 1;
+}

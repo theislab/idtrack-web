@@ -1,0 +1,148 @@
+[project]
+name = "idtrack-web-api"
+version = "0.2.0"
+description = "The web API of IDTrack: gene identifier conversion through Ensembl releases, served over HTTP."
+requires-python = ">=3.12"
+license = "BSD-3-Clause"
+authors = [{ name = "Kemal Inecik", email = "k.inecik@gmail.com" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Framework :: FastAPI",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+# idtrack is installed from its GitHub repository at one commit: that commit is set in one place, the sources
+# table of uv below (SETUP.md, "The IDTrack commit").
+dependencies = [
+    "idtrack>=0.2.0",
+    "fastapi>=0.120",
+    "pydantic>=2.12",
+    "starlette>=0.48",
+    "anyio>=4.10",
+    "numpy>=2",
+    "uvicorn>=0.38",
+    "gunicorn>=27",  # control_socket_disable
+    "uvicorn-worker>=0.4",
+    "boto3>=1.40",
+]
+
+[project.scripts]
+idtrack-web = "idtrack_web_api.cli:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=9",
+    "pytest-timeout>=2.4",
+    "httpx2>=2.16",
+    "jsonschema>=4.25",
+    "moto[server]>=5.1",
+    "ruff>=0.15",
+    "mypy>=1.18",
+    "boto3-stubs[s3]>=1.40",
+    # The deployment's files: its compose files read as compose reads them, its shell scripts checked.
+    "pyyaml>=6.0",
+    "types-pyyaml>=6.0",
+    "shellcheck-py>=0.10",
+]
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["idtrack_web_api"]
+
+[tool.uv]
+required-version = ">=0.9"
+
+[tool.uv.sources]
+# THE IDTRACK COMMIT (one place): idtrack is taken from its GitHub repository at one commit, which uv.lock records.
+# To move to another idtrack: change `tag` (or give `rev`, a full commit hash), run `uv lock`, run every test,
+# regenerate api/openapi.json and the frontend's types (SETUP.md, "The IDTrack commit").
+idtrack = { git = "https://github.com/theislab/idtrack.git", tag = "v0.2.0" }
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+# Every rule of ruff, each one left out named here with why (scripts/check.sh runs it; SETUP.md, "Test").
+select = ["ALL"]
+ignore = [
+    "D203", "D213",          # one docstring style: summary on the first line, no blank line before the class docstring
+    "D105", "D107",          # magic methods and __init__ are documented by their class's docstring (Args)
+    "COM812",                # trailing commas are the formatter's (ruff format), which this rule would fight
+    "CPY001",                # the licence is the repository's LICENSE, not a header in every file
+    "PLR0913", "PLR0917",    # endpoint functions take one argument per query parameter
+    "PLC0415",               # imports inside functions keep the light commands (publish, openapi) off the server stack
+    "PLR2004",               # numbers in tests and HTTP statuses are their own names
+    "C901",                  # a function's size is guarded by pylint's counts (PLR0911, PLR0912, PLR0915), whose
+                             # exceptions are named on their lines; mccabe's count would repeat them
+    "TRY003",                # messages are written where the error is raised: they name the value and the fix
+    "ANN401",                # idtrack's answers (to_dict()) and JSON bodies pass through as JSON values (`Any`); their
+                             # shapes are the OpenAPI document's, checked by the tests against every answer
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "PLR0915", "S603", "S607", "S311", "S105", "PT018"]
+# The command line writes its reports to the terminal.
+"idtrack_web_api/cli.py" = ["T201"]
+# A client to download is a program of its own, for Python 3.8 or later (no zip(strict=), no typing.Self): it reports to
+# the terminal and asks the address it is given.
+"idtrack_web_api/clients/idtrack_list.py" = ["T201", "S310", "B905", "PYI034"]
+# The development scripts are programs run by hand (not a package) that write their report to the terminal.
+"../scripts/**" = ["INP001", "T201"]
+"../web/scripts/fixtures/**" = ["INP001", "T201"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-type-checking]
+# pydantic reads the annotations of its models when the module is imported: their types are needed at run time.
+runtime-evaluated-base-classes = ["pydantic.BaseModel"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+# A `type: ignore` names its error code; an expression always true or always false, an `if` on a value that is always
+# truthy, and a name that may be unbound are errors.
+enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "possibly-undefined"]
+# The package, its tests, and the development scripts of the repository (each a program of its own).
+files = ["idtrack_web_api", "tests", "../scripts", "../web/scripts/fixtures"]
+# `Any` written out is an error in every module that does without it (the settings, the built frontend's files, the
+# publisher, new modules); the modules below carry JSON values (idtrack's answers, request bodies, the OpenAPI
+# document, ASGI messages) as `Any`, their shapes checked against the OpenAPI document by the tests.
+disallow_any_explicit = true
+
+[[tool.mypy.overrides]]
+module = [
+    "idtrack_web_api.adapter", "idtrack_web_api.app", "idtrack_web_api.around", "idtrack_web_api.cautions",
+    "idtrack_web_api.cli",
+    "idtrack_web_api.clients.idtrack_list",
+    "idtrack_web_api.contract", "idtrack_web_api.crosswalks",
+    "idtrack_web_api.data", "idtrack_web_api.docs", "idtrack_web_api.errors", "idtrack_web_api.examples",
+    "idtrack_web_api.graphs",
+    "idtrack_web_api.guard", "idtrack_web_api.history", "idtrack_web_api.limits", "idtrack_web_api.lives",
+    "idtrack_web_api.monitor",
+    "idtrack_web_api.openapi", "idtrack_web_api.schemas", "idtrack_web_api.server", "idtrack_web_api.service",
+    "idtrack_web_api.tsv", "idtrack_web_api.vocabulary", "idtrack_web_api.writing",
+    "tests.*", "check_endpoints", "check_examples", "make_histories", "record_examples", "record_fixtures", "record_join",
+    "scan_features",
+]
+disallow_any_explicit = false
+
+[[tool.mypy.overrides]]
+module = ["moto", "moto.*", "jsonschema", "jsonschema.*", "referencing", "referencing.*", "gunicorn", "gunicorn.*", "uvicorn_worker"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+timeout = 600
+addopts = ["-ra", "--strict-markers", "-p", "no:cacheprovider"]
+markers = [
+    "real: needs the real graphs of IDTRACK_WEB_TEST_GRAPHS (skipped without it)",
+]
+filterwarnings = ["error", "ignore::DeprecationWarning:botocore.*"]

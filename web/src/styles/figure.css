@@ -1,0 +1,352 @@
+/* The parts every figure shares (DESIGN.md, "The figure grammar"; components/figure/): its ground, its focus and its
+   note, its legend, the plate with its signature line and its Key. A page's stylesheet adds only its layout. */
+
+@import "./media.css";
+
+/* The ground a figure is drawn on (its halos and open marks take it): the page's paper; a panel's own where a key
+   stands in one (controls.css). */
+:root {
+  --fig-ground: var(--paper);
+}
+
+/* ---- Focus and the note --------------------------------------------------------------------------------------- */
+
+/* The figure is one tab stop; the element in focus is ringed by the drawing itself, its note shown. */
+.fig-hit {
+  fill: transparent;
+}
+
+.fig-focus {
+  fill: none;
+  stroke: var(--focus-color);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+/* A press of the pointer needs no ring: the pointer is there. */
+[data-index]:focus:not(:focus-visible) > .fig-focus {
+  display: none;
+}
+
+/* What a keyboard and a screen reader meet before the drawing; seen while a keyboard is on it, over the plate's corner,
+   so that nothing moves. */
+.first-stop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 6;
+  background: var(--paper);
+}
+
+.first-stop:not(:focus-visible) {
+  width: 1px;
+  min-width: 0;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fig-note {
+  position: absolute;
+  z-index: 5;
+  background: var(--surface-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-1);
+  display: grid;
+  gap: 2px;
+}
+
+.fig-note .mono {
+  overflow-wrap: anywhere;
+}
+
+.fig-note__title {
+  font-weight: var(--weight-strong);
+}
+
+.fig-note__quiet {
+  color: var(--ink-2);
+}
+
+/* What a press on the element gives: the note's last line, and under a finger the press itself. */
+.fig-note__press {
+  margin-top: var(--space-1);
+  font-weight: var(--weight-medium);
+}
+
+/* ---- Legend and caption --------------------------------------------------------------------------------------- */
+
+.fig-legend {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+  max-width: calc(2 * var(--measure-caption) + var(--space-7));
+}
+
+.fig-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.fig-swatch {
+  flex: none;
+  overflow: visible;
+}
+
+/* A journal's caption: small type, about 75 characters a line; under a wide figure, two columns. It stands under its
+   figure on the paper, without a rule of its own: a rule shorter than its figure would draw an edge on no line of the
+   grid (the figure's own hairlines frame it). */
+
+/* ---- The plate (components/figure/Plate.tsx): the drawing on the bare paper, the release rule, the signature
+   line. No frame, no card, no shadow, no background: the paper is the plate's ground. Its parts: the drawing, 8 px,
+   the release rule, 12 px, the signature line. ------------------------------------------------------------------- */
+
+.plate {
+  --fig-ground: var(--paper);
+
+  position: relative;
+  margin: 0;
+  min-width: 0;
+}
+
+/* A drawing is laid out for its measured frame (lib/useWidth.ts) and never wider; the marks and the years at the
+   rule's two ends stand whole, a few pixels past it. */
+.plate__drawing {
+  position: relative;
+  min-width: 0;
+}
+
+/* A plate whose marks are on their way: what follows it stays under the window until they come. */
+.plate__room {
+  min-height: 100svh;
+}
+
+/* The signature line: the Key, what a reader does with the figure, and the claim with its (i), all on the baseline of
+   their words (the Key's baseline is its word's, never its glyph's). On a phone the claim and its (i) stand beside the
+   Key, on a row of their own where the buttons leave them less than a gene ID and its (i) need. */
+.plate__sign {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+/* A signature line at the plate's head (a figure of as many rows as the data): the drawing follows it. */
+.plate > .plate__sign:first-child,
+.plate > .visually-hidden + .plate__sign {
+  margin: 0 0 var(--space-4);
+}
+
+.plate__say {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+/* Clear of the button before it, and on the page's edge where it stands on a row of its own. */
+.plate__sign > :has(+ .plate__say) {
+  margin-right: var(--space-1);
+}
+
+.plate__claim {
+  color: var(--ink-1);
+  max-width: var(--measure-caption);
+}
+
+/* The Key (web/DESIGN.md, the Key): first on the signature line, its own button in a hairline box with the key's
+   sign, a step larger and firmer than the line's other words. */
+.plate__key {
+  display: inline-flex;
+
+  /* The word sets the button's baseline (the line's items share it); the glyph is centred beside it, and the row of both
+     in the button (a finger's is taller than its words; only a container that may wrap centres its one row). */
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-s);
+  padding: 3px var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+/* Its room, and that of the Picture menu, while the marks are on their way. */
+.plate__key--held {
+  visibility: hidden;
+}
+
+.plate__key > .key-glyph {
+  align-self: center;
+}
+
+.plate__key[aria-expanded="true"] {
+  border-color: var(--ink-1);
+}
+
+@media (hover: hover) {
+  .plate__key:hover {
+    border-color: var(--ink-1);
+  }
+}
+
+.key-glyph rect {
+  fill: currentcolor;
+}
+
+.key-glyph line {
+  stroke: currentcolor;
+  stroke-width: var(--thread-2);
+}
+
+/* A control of the figure stands above the drawing. */
+.plate__controls {
+  margin-bottom: var(--space-2);
+}
+
+/* The line of the steps by which a drawing was opened (life.css), whose room stands there from the first moment. */
+.plate__steps {
+  min-height: var(--space-5);
+}
+
+/* The open Key: the figure's legend in the page's flow, under the signature line, on the paper, set in as many
+   columns of 15rem as fit, up to three, so that it is read in one look and leaves its drawing in the window; beside the drawing where the window has 360 px free at its right. It never
+   covers the drawing and never floats over the page. */
+.plate__legend {
+  --fig-ground: var(--paper);
+
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+/* Over a drawing it stands clear of the rule, whose paper reaches over it by the room of a head that stays. */
+.plate__key-room:not(.plate__key-room--beside, :last-child) .plate__legend {
+  margin-bottom: var(--space-5);
+}
+
+/* Beside the drawing it takes no room of the page: it fades in at its place. */
+.plate__key-room--beside {
+  display: block;
+  animation: arrive var(--dur-2) var(--ease-out);
+}
+
+.plate__key-room--beside.is-closing {
+  opacity: 0;
+  animation: leave var(--dur-exit) var(--ease-in-out);
+}
+
+.plate__key-room--beside > .fold__clip {
+  overflow: visible;
+}
+
+.plate__legend .fig-legend {
+  margin: 0;
+}
+
+.plate__legend--beside {
+  position: absolute;
+  top: 0;
+  left: calc(100% + var(--grid-gap));
+  width: min(420px, calc(100vw - 100% - 2 * var(--grid-gap)));
+  margin-top: 0;
+}
+
+.plate__legend--beside .fig-legend {
+  flex-direction: column;
+}
+
+@media (--from-split) {
+  .plate__legend:not(.plate__legend--beside) .fig-legend {
+    display: block;
+    columns: 3 15rem;
+    column-gap: var(--grid-gap);
+  }
+
+  .plate__legend:not(.plate__legend--beside) .fig-legend li {
+    display: flex;
+    break-inside: avoid;
+    padding-bottom: var(--space-1);
+  }
+}
+
+/* Pointing at an entry of the Key lights its marks (each mark carries the kind it is, `data-glyph`): the drawing's
+   other marks recede to 30 %. */
+.plate[data-lit-glyph] .plate__drawing [data-glyph] {
+  opacity: 0.3;
+  transition: opacity var(--dur-1) var(--ease-out);
+}
+
+.plate[data-lit-glyph="version"] .plate__drawing [data-glyph="version"],
+.plate[data-lit-glyph="ended"] .plate__drawing [data-glyph="ended"] {
+  opacity: 1;
+}
+
+@media (--phone) {
+  .plate__sign {
+    align-items: center;
+  }
+
+  .plate__say {
+    flex: 1 1 12rem;
+  }
+}
+
+/* ---- An identifier lit wherever it is drawn (lib/lit.ts): a word goes to full ink (never an underline, which is the
+   link's alone); a row is marked by a hairline at its edge; a mark of a drawing goes to full ink (its figure dims the
+   others to 45 %, its own rule). No transform, no scale. ------------------------------------------------------------- */
+
+[data-lit]:not(svg, svg *) {
+  color: var(--ink-1);
+}
+
+svg [data-lit] {
+  opacity: 1;
+}
+
+/* ---- Forced colours: every mark that carries meaning in the system's text colour, its ground the canvas; focus
+   in the highlight colour. ------------------------------------------------------------------------------------------- */
+
+@media (forced-colors: active) {
+  :root,
+  .plate,
+  .plate__legend {
+    --fig-ground: Canvas;
+  }
+
+  .fig-focus {
+    stroke: Highlight;
+    stroke-width: 2;
+  }
+
+  .fig-note {
+    border-color: CanvasText;
+  }
+}

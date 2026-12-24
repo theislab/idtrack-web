@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {
+      "type": "application/json",
+      "text": "{\"releases\":[{\"release\":3,\"year\":2002,\"month\":1,\"sources\":[\"ens_release\"]},{\"release\":4,\"year\":2002,\"month\":3,\"sources\":[\"ens_release\"]},{\"release\":5,\"year\":2002,\"month\":5,\"sources\":[\"ens_release\"]}],\"table\":{\"retrieved\":\"2026-11-28\",\"sources\":{\"ens_release\":{\"address\":\"https://ftp.ensembl.org/pub/release-116/mysql/ensembl_archive_116/ens_release.txt.gz\",\"release\":116,\"sha256\":\"c83a38ce5d252ffad62c39257dfd763d6d00c478706922f393c21f7b717602f3\"},\"archive_list\":{\"address\":\"https://jun2026.archive.ensembl.org/info/website/archives/assembly.html\",\"sha256\":\"b3b4a9be998e7a2d4123df62f21afb49ad27433aa5db62358fdf0d13a0213938\"}},\"disagreements\":[{\"release\":103,\"about\":\"archive\",\"ens_release\":\"https://feb2021.archive.ensembl.org\",\"archive_list\":null,\"taken\":\"archive_list\"},{\"release\":104,\"about\":\"archive\",\"ens_release\":\"https://may2021.archive.ensembl.org\",\"archive_list\":null,\"taken\":\"archive_list\"}]}}",
+      "from": "a real answer of a server holding the human graph of Ensembl 116; trimmed: `releases` to its first 3 of 114 items"
+    }
+  ]
+}

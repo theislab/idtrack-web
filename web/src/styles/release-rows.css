@@ -1,0 +1,131 @@
+/* Rows under the release rule (components/explore/ReleaseRows.tsx): the words of a row in the gutter, its marks on
+   the rule's scale. A row is as high as its words. */
+
+@import "./media.css";
+
+.rrows {
+  min-width: 0;
+}
+
+.rrows__group + .rrows__group {
+  margin-top: var(--space-5);
+}
+
+.rrows__head {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.rrows__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rrow {
+  position: relative;
+}
+
+.rrow__words {
+  padding: var(--space-1) var(--space-4) var(--space-1) 0;
+  line-height: 22px;
+}
+
+.rrow__label {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--ink-1);
+  overflow-wrap: anywhere;
+}
+
+/* Over the row's drawing, which lies on its words where they stand over its line: a press on the link is the link's. */
+.rrow__label a {
+  position: relative;
+  z-index: 1;
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+}
+
+@media (hover: hover) {
+  .rrow__label a:hover {
+    text-decoration-color: var(--ink-1);
+  }
+}
+
+.rrow__sub {
+  display: block;
+  font-size: var(--text-2xs);
+  line-height: 1.35;
+  color: var(--ink-3);
+}
+
+/* As wide as the frame, on its scale; only the rule's part of it takes the pointer. */
+.rrow__line {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  display: block;
+  overflow: visible;
+}
+
+.rrow__line > .fig-hit {
+  pointer-events: all;
+}
+
+/* Pointing at a line of the Key lights its marks (figure.css sets the others back). */
+.plate[data-lit-glyph="row-held"] .plate__drawing [data-glyph="row-held"],
+.plate[data-lit-glyph="assembly"] .plate__drawing [data-glyph="assembly"] {
+  opacity: 1;
+}
+
+.rrow__run {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.rrow__hit--focus {
+  stroke: var(--focus-color);
+  stroke-width: 1.5;
+}
+
+.rrow--on .rrow__label {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* Without a gutter a row's words stand over its line, the two a finger's height at least. */
+.rrows--stacked .rrow {
+  min-height: var(--finger);
+  padding-bottom: var(--space-3);
+}
+
+.rrows--stacked .rrow__words {
+  padding: var(--space-2) 0 0;
+}
+
+/* There the row takes the pointer under its words, and a link in them is pressed over it. */
+.rrows--stacked .rrow__label a {
+  position: relative;
+  z-index: 1;
+}
+
+/* There the words stand on the paper, over the lines of the assemblies. */
+.rrows--stacked :is(.rrow__label, .rrow__sub, .rrows__head > *) {
+  width: fit-content;
+  padding-right: var(--space-1);
+  background: var(--fig-ground);
+}
+
+@media (forced-colors: active) {
+  /* Pointing at a line of the Key lights its marks (figure.css sets the others back). */
+  .plate[data-lit-glyph="row-held"] .plate__drawing [data-glyph="row-held"],
+  .plate[data-lit-glyph="assembly"] .plate__drawing [data-glyph="assembly"] {
+    opacity: 1;
+  }
+
+  .rrow__run {
+    stroke: CanvasText;
+  }
+}

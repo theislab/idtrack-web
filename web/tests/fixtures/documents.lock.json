@@ -1,0 +1,18 @@
+{
+  "legal": {
+    "updated": "2026-12-23",
+    "sha256": "816d7cfafa3ae716ac71f3a943bc412da3d626155edd1b327200786fdd845218"
+  },
+  "privacy": {
+    "updated": "2026-12-24",
+    "sha256": "33d4be9b6c043301ef07ebf59b9be011a17ffde171a7cd2225ec83c6b2013e8e"
+  },
+  "licences": {
+    "updated": "2026-12-24",
+    "sha256": "3623d6b446df02f0fbded215f2ce49920e83f130203e933ca92e7b5437e8c91b"
+  },
+  "accessibility": {
+    "updated": "2026-12-24",
+    "sha256": "c385bd3f381ddbaa5131c9cf44fd1c526ce0b19f933ea60672479f0ac6e72302"
+  }
+}

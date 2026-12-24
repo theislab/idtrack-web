@@ -1,0 +1,1028 @@
+{
+ "organism": "homo_sapiens",
+ "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+ "releases": [
+  {
+   "release": 48,
+   "genes_active": 32561,
+   "versions_active": 32561,
+   "created": 32561
+  },
+  {
+   "release": 49,
+   "genes_active": 32561,
+   "versions_active": 32561,
+   "created": 0
+  },
+  {
+   "release": 50,
+   "genes_active": 36396,
+   "versions_active": 36396,
+   "created": 5603
+  },
+  {
+   "release": 51,
+   "genes_active": 36582,
+   "versions_active": 36582,
+   "created": 189
+  },
+  {
+   "release": 52,
+   "genes_active": 37435,
+   "versions_active": 37435,
+   "created": 1342
+  },
+  {
+   "release": 53,
+   "genes_active": 37435,
+   "versions_active": 37435,
+   "created": 0
+  },
+  {
+   "release": 54,
+   "genes_active": 37435,
+   "versions_active": 37435,
+   "created": 0
+  },
+  {
+   "release": 55,
+   "genes_active": 44285,
+   "versions_active": 44285,
+   "created": 15854
+  },
+  {
+   "release": 56,
+   "genes_active": 49506,
+   "versions_active": 49506,
+   "created": 5559
+  },
+  {
+   "release": 57,
+   "genes_active": 51682,
+   "versions_active": 51682,
+   "created": 3341
+  },
+  {
+   "release": 58,
+   "genes_active": 51726,
+   "versions_active": 51726,
+   "created": 5011
+  },
+  {
+   "release": 59,
+   "genes_active": 51737,
+   "versions_active": 51737,
+   "created": 22
+  },
+  {
+   "release": 60,
+   "genes_active": 52580,
+   "versions_active": 52580,
+   "created": 1390
+  },
+  {
+   "release": 61,
+   "genes_active": 53630,
+   "versions_active": 53630,
+   "created": 1167
+  },
+  {
+   "release": 62,
+   "genes_active": 53334,
+   "versions_active": 53334,
+   "created": 1608
+  },
+  {
+   "release": 63,
+   "genes_active": 53893,
+   "versions_active": 53893,
+   "created": 1270
+  },
+  {
+   "release": 64,
+   "genes_active": 54304,
+   "versions_active": 54304,
+   "created": 797
+  },
+  {
+   "release": 65,
+   "genes_active": 54843,
+   "versions_active": 54843,
+   "created": 604
+  },
+  {
+   "release": 66,
+   "genes_active": 56478,
+   "versions_active": 56478,
+   "created": 2069
+  },
+  {
+   "release": 67,
+   "genes_active": 57891,
+   "versions_active": 57891,
+   "created": 1553
+  },
+  {
+   "release": 68,
+   "genes_active": 59807,
+   "versions_active": 59807,
+   "created": 3545
+  },
+  {
+   "release": 69,
+   "genes_active": 60620,
+   "versions_active": 60620,
+   "created": 909
+  },
+  {
+   "release": 70,
+   "genes_active": 62316,
+   "versions_active": 62316,
+   "created": 2097
+  },
+  {
+   "release": 71,
+   "genes_active": 62192,
+   "versions_active": 62192,
+   "created": 351
+  },
+  {
+   "release": 72,
+   "genes_active": 63193,
+   "versions_active": 63193,
+   "created": 1530
+  },
+  {
+   "release": 73,
+   "genes_active": 63545,
+   "versions_active": 63545,
+   "created": 923
+  },
+  {
+   "release": 74,
+   "genes_active": 64078,
+   "versions_active": 64078,
+   "created": 956
+  },
+  {
+   "release": 75,
+   "genes_active": 64102,
+   "versions_active": 64102,
+   "created": 23
+  },
+  {
+   "release": 76,
+   "genes_active": 63263,
+   "versions_active": 63263,
+   "created": 5446
+  },
+  {
+   "release": 77,
+   "genes_active": 64769,
+   "versions_active": 64769,
+   "created": 1606
+  },
+  {
+   "release": 78,
+   "genes_active": 64785,
+   "versions_active": 64785,
+   "created": 16
+  },
+  {
+   "release": 79,
+   "genes_active": 65774,
+   "versions_active": 65774,
+   "created": 1493
+  },
+  {
+   "release": 80,
+   "genes_active": 65774,
+   "versions_active": 65774,
+   "created": 0
+  },
+  {
+   "release": 81,
+   "genes_active": 66563,
+   "versions_active": 66563,
+   "created": 918
+  },
+  {
+   "release": 82,
+   "genes_active": 66598,
+   "versions_active": 66598,
+   "created": 35
+  },
+  {
+   "release": 83,
+   "genes_active": 66858,
+   "versions_active": 66858,
+   "created": 347
+  },
+  {
+   "release": 84,
+   "genes_active": 66867,
+   "versions_active": 66867,
+   "created": 9
+  },
+  {
+   "release": 85,
+   "genes_active": 63969,
+   "versions_active": 63969,
+   "created": 569
+  },
+  {
+   "release": 86,
+   "genes_active": 63970,
+   "versions_active": 63970,
+   "created": 1
+  },
+  {
+   "release": 87,
+   "genes_active": 63970,
+   "versions_active": 63970,
+   "created": 0
+  },
+  {
+   "release": 88,
+   "genes_active": 64592,
+   "versions_active": 64592,
+   "created": 929
+  },
+  {
+   "release": 89,
+   "genes_active": 64592,
+   "versions_active": 64592,
+   "created": 0
+  },
+  {
+   "release": 90,
+   "genes_active": 64661,
+   "versions_active": 64661,
+   "created": 148
+  },
+  {
+   "release": 91,
+   "genes_active": 64661,
+   "versions_active": 64661,
+   "created": 0
+  },
+  {
+   "release": 92,
+   "genes_active": 65256,
+   "versions_active": 65256,
+   "created": 769
+  },
+  {
+   "release": 93,
+   "genes_active": 65256,
+   "versions_active": 65256,
+   "created": 0
+  },
+  {
+   "release": 94,
+   "genes_active": 65687,
+   "versions_active": 65687,
+   "created": 557
+  },
+  {
+   "release": 95,
+   "genes_active": 65712,
+   "versions_active": 65712,
+   "created": 25
+  },
+  {
+   "release": 96,
+   "genes_active": 65868,
+   "versions_active": 65868,
+   "created": 282
+  },
+  {
+   "release": 97,
+   "genes_active": 67667,
+   "versions_active": 67667,
+   "created": 1871
+  },
+  {
+   "release": 98,
+   "genes_active": 67946,
+   "versions_active": 67946,
+   "created": 435
+  },
+  {
+   "release": 99,
+   "genes_active": 67998,
+   "versions_active": 67998,
+   "created": 66
+  },
+  {
+   "release": 100,
+   "genes_active": 68008,
+   "versions_active": 68008,
+   "created": 16
+  },
+  {
+   "release": 101,
+   "genes_active": 67990,
+   "versions_active": 67990,
+   "created": 37
+  },
+  {
+   "release": 102,
+   "genes_active": 68001,
+   "versions_active": 68001,
+   "created": 26
+  },
+  {
+   "release": 103,
+   "genes_active": 67992,
+   "versions_active": 67992,
+   "created": 18
+  },
+  {
+   "release": 104,
+   "genes_active": 67990,
+   "versions_active": 67990,
+   "created": 26
+  },
+  {
+   "release": 105,
+   "genes_active": 69329,
+   "versions_active": 69329,
+   "created": 1374
+  },
+  {
+   "release": 106,
+   "genes_active": 69340,
+   "versions_active": 69340,
+   "created": 31
+  },
+  {
+   "release": 107,
+   "genes_active": 69648,
+   "versions_active": 69648,
+   "created": 358
+  },
+  {
+   "release": 108,
+   "genes_active": 70616,
+   "versions_active": 70616,
+   "created": 1000
+  },
+  {
+   "release": 109,
+   "genes_active": 70623,
+   "versions_active": 70623,
+   "created": 13
+  },
+  {
+   "release": 110,
+   "genes_active": 71440,
+   "versions_active": 71440,
+   "created": 978
+  },
+  {
+   "release": 111,
+   "genes_active": 72035,
+   "versions_active": 72035,
+   "created": 645
+  },
+  {
+   "release": 112,
+   "genes_active": 71935,
+   "versions_active": 71935,
+   "created": 27
+  },
+  {
+   "release": 113,
+   "genes_active": 87726,
+   "versions_active": 87726,
+   "created": 16878
+  },
+  {
+   "release": 114,
+   "genes_active": 87688,
+   "versions_active": 87688,
+   "created": 10
+  },
+  {
+   "release": 115,
+   "genes_active": 87693,
+   "versions_active": 87693,
+   "created": 14
+  },
+  {
+   "release": 116,
+   "genes_active": 87735,
+   "versions_active": 87735,
+   "created": 73
+  }
+ ],
+ "transitions": [
+  {
+   "from_release": 49,
+   "to_release": 50,
+   "version_changes": 7018,
+   "id_changes": 51,
+   "same_version": 0,
+   "retired": 1768,
+   "scored": 7069,
+   "one_to_many": 9,
+   "many_to_one": 9
+  },
+  {
+   "from_release": 50,
+   "to_release": 51,
+   "version_changes": 71,
+   "id_changes": 4,
+   "same_version": 0,
+   "retired": 3,
+   "scored": 75,
+   "one_to_many": 1,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 51,
+   "to_release": 52,
+   "version_changes": 734,
+   "id_changes": 11,
+   "same_version": 0,
+   "retired": 489,
+   "scored": 745,
+   "one_to_many": 3,
+   "many_to_one": 4
+  },
+  {
+   "from_release": 54,
+   "to_release": 55,
+   "version_changes": 15830,
+   "id_changes": 4956,
+   "same_version": 0,
+   "retired": 9004,
+   "scored": 20786,
+   "one_to_many": 420,
+   "many_to_one": 749
+  },
+  {
+   "from_release": 55,
+   "to_release": 56,
+   "version_changes": 13824,
+   "id_changes": 512,
+   "same_version": 0,
+   "retired": 338,
+   "scored": 14335,
+   "one_to_many": 91,
+   "many_to_one": 58
+  },
+  {
+   "from_release": 56,
+   "to_release": 57,
+   "version_changes": 217,
+   "id_changes": 0,
+   "same_version": 0,
+   "retired": 1165,
+   "scored": 217,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 57,
+   "to_release": 58,
+   "version_changes": 4830,
+   "id_changes": 26,
+   "same_version": 0,
+   "retired": 4967,
+   "scored": 4856,
+   "one_to_many": 5,
+   "many_to_one": 9
+  },
+  {
+   "from_release": 58,
+   "to_release": 59,
+   "version_changes": 0,
+   "id_changes": 0,
+   "same_version": 0,
+   "retired": 11,
+   "scored": 0,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 59,
+   "to_release": 60,
+   "version_changes": 1832,
+   "id_changes": 32,
+   "same_version": 0,
+   "retired": 547,
+   "scored": 1864,
+   "one_to_many": 7,
+   "many_to_one": 9
+  },
+  {
+   "from_release": 60,
+   "to_release": 61,
+   "version_changes": 3374,
+   "id_changes": 16,
+   "same_version": 0,
+   "retired": 117,
+   "scored": 3390,
+   "one_to_many": 7,
+   "many_to_one": 5
+  },
+  {
+   "from_release": 61,
+   "to_release": 62,
+   "version_changes": 15185,
+   "id_changes": 149,
+   "same_version": 0,
+   "retired": 1904,
+   "scored": 15333,
+   "one_to_many": 31,
+   "many_to_one": 46
+  },
+  {
+   "from_release": 62,
+   "to_release": 63,
+   "version_changes": 2118,
+   "id_changes": 114,
+   "same_version": 1165,
+   "retired": 711,
+   "scored": 3397,
+   "one_to_many": 30,
+   "many_to_one": 10
+  },
+  {
+   "from_release": 63,
+   "to_release": 64,
+   "version_changes": 941,
+   "id_changes": 122,
+   "same_version": 0,
+   "retired": 386,
+   "scored": 1063,
+   "one_to_many": 11,
+   "many_to_one": 18
+  },
+  {
+   "from_release": 64,
+   "to_release": 65,
+   "version_changes": 700,
+   "id_changes": 3,
+   "same_version": 0,
+   "retired": 65,
+   "scored": 703,
+   "one_to_many": 0,
+   "many_to_one": 1
+  },
+  {
+   "from_release": 65,
+   "to_release": 66,
+   "version_changes": 1233,
+   "id_changes": 0,
+   "same_version": 0,
+   "retired": 434,
+   "scored": 1233,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 66,
+   "to_release": 67,
+   "version_changes": 889,
+   "id_changes": 56,
+   "same_version": 0,
+   "retired": 140,
+   "scored": 945,
+   "one_to_many": 16,
+   "many_to_one": 17
+  },
+  {
+   "from_release": 67,
+   "to_release": 68,
+   "version_changes": 5787,
+   "id_changes": 245,
+   "same_version": 0,
+   "retired": 1629,
+   "scored": 6032,
+   "one_to_many": 66,
+   "many_to_one": 73
+  },
+  {
+   "from_release": 68,
+   "to_release": 69,
+   "version_changes": 1484,
+   "id_changes": 2,
+   "same_version": 0,
+   "retired": 96,
+   "scored": 1486,
+   "one_to_many": 0,
+   "many_to_one": 1
+  },
+  {
+   "from_release": 69,
+   "to_release": 70,
+   "version_changes": 2535,
+   "id_changes": 1116,
+   "same_version": 0,
+   "retired": 401,
+   "scored": 3651,
+   "one_to_many": 216,
+   "many_to_one": 219
+  },
+  {
+   "from_release": 70,
+   "to_release": 71,
+   "version_changes": 3555,
+   "id_changes": 0,
+   "same_version": 0,
+   "retired": 475,
+   "scored": 3555,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 71,
+   "to_release": 72,
+   "version_changes": 1459,
+   "id_changes": 1098,
+   "same_version": 0,
+   "retired": 529,
+   "scored": 2557,
+   "one_to_many": 208,
+   "many_to_one": 206
+  },
+  {
+   "from_release": 72,
+   "to_release": 73,
+   "version_changes": 1439,
+   "id_changes": 937,
+   "same_version": 0,
+   "retired": 571,
+   "scored": 2376,
+   "one_to_many": 167,
+   "many_to_one": 163
+  },
+  {
+   "from_release": 73,
+   "to_release": 74,
+   "version_changes": 1738,
+   "id_changes": 994,
+   "same_version": 21,
+   "retired": 423,
+   "scored": 2753,
+   "one_to_many": 191,
+   "many_to_one": 190
+  },
+  {
+   "from_release": 74,
+   "to_release": 75,
+   "version_changes": 1,
+   "id_changes": 0,
+   "same_version": 0,
+   "retired": 0,
+   "scored": 0,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 75,
+   "to_release": 76,
+   "version_changes": 22464,
+   "id_changes": 3082,
+   "same_version": 115,
+   "retired": 6285,
+   "scored": 25659,
+   "one_to_many": 170,
+   "many_to_one": 972
+  },
+  {
+   "from_release": 76,
+   "to_release": 77,
+   "version_changes": 19222,
+   "id_changes": 2,
+   "same_version": 279,
+   "retired": 100,
+   "scored": 19502,
+   "one_to_many": 1,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 78,
+   "to_release": 79,
+   "version_changes": 19453,
+   "id_changes": 68,
+   "same_version": 93,
+   "retired": 504,
+   "scored": 19614,
+   "one_to_many": 17,
+   "many_to_one": 20
+  },
+  {
+   "from_release": 80,
+   "to_release": 81,
+   "version_changes": 19489,
+   "id_changes": 12,
+   "same_version": 35,
+   "retired": 129,
+   "scored": 19535,
+   "one_to_many": 6,
+   "many_to_one": 6
+  },
+  {
+   "from_release": 82,
+   "to_release": 83,
+   "version_changes": 585,
+   "id_changes": 6,
+   "same_version": 44,
+   "retired": 88,
+   "scored": 634,
+   "one_to_many": 1,
+   "many_to_one": 2
+  },
+  {
+   "from_release": 84,
+   "to_release": 85,
+   "version_changes": 1815,
+   "id_changes": 81,
+   "same_version": 168,
+   "retired": 3467,
+   "scored": 2064,
+   "one_to_many": 14,
+   "many_to_one": 12
+  },
+  {
+   "from_release": 87,
+   "to_release": 88,
+   "version_changes": 1279,
+   "id_changes": 291,
+   "same_version": 73,
+   "retired": 307,
+   "scored": 1643,
+   "one_to_many": 25,
+   "many_to_one": 24
+  },
+  {
+   "from_release": 89,
+   "to_release": 90,
+   "version_changes": 536,
+   "id_changes": 8,
+   "same_version": 71,
+   "retired": 79,
+   "scored": 615,
+   "one_to_many": 4,
+   "many_to_one": 4
+  },
+  {
+   "from_release": 91,
+   "to_release": 92,
+   "version_changes": 1309,
+   "id_changes": 12,
+   "same_version": 5974,
+   "retired": 174,
+   "scored": 7295,
+   "one_to_many": 6,
+   "many_to_one": 6
+  },
+  {
+   "from_release": 93,
+   "to_release": 94,
+   "version_changes": 1346,
+   "id_changes": 0,
+   "same_version": 554,
+   "retired": 126,
+   "scored": 1900,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 95,
+   "to_release": 96,
+   "version_changes": 11348,
+   "id_changes": 0,
+   "same_version": 42,
+   "retired": 126,
+   "scored": 11389,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 96,
+   "to_release": 97,
+   "version_changes": 4045,
+   "id_changes": 4,
+   "same_version": 291,
+   "retired": 72,
+   "scored": 4340,
+   "one_to_many": 2,
+   "many_to_one": 2
+  },
+  {
+   "from_release": 97,
+   "to_release": 98,
+   "version_changes": 2565,
+   "id_changes": 4,
+   "same_version": 29194,
+   "retired": 156,
+   "scored": 31763,
+   "one_to_many": 2,
+   "many_to_one": 2
+  },
+  {
+   "from_release": 98,
+   "to_release": 99,
+   "version_changes": 740,
+   "id_changes": 0,
+   "same_version": 29909,
+   "retired": 14,
+   "scored": 30649,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 99,
+   "to_release": 100,
+   "version_changes": 1268,
+   "id_changes": 0,
+   "same_version": 17940,
+   "retired": 7,
+   "scored": 18276,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 100,
+   "to_release": 101,
+   "version_changes": 1425,
+   "id_changes": 3,
+   "same_version": 34,
+   "retired": 55,
+   "scored": 1462,
+   "one_to_many": 1,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 101,
+   "to_release": 102,
+   "version_changes": 1134,
+   "id_changes": 0,
+   "same_version": 13,
+   "retired": 15,
+   "scored": 1147,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 102,
+   "to_release": 103,
+   "version_changes": 884,
+   "id_changes": 0,
+   "same_version": 30,
+   "retired": 27,
+   "scored": 914,
+   "one_to_many": 0,
+   "many_to_one": 0
+  },
+  {
+   "from_release": 103,
+   "to_release": 104,
+   "version_changes": 1313,
+   "id_changes": 8,
+   "same_version": 18,
+   "retired": 28,
+   "scored": 1339,
+   "one_to_many": 4,
+   "many_to_one": 4
+  },
+  {
+   "from_release": 104,
+   "to_release": 105,
+   "version_changes": 3486,
+   "id_changes": 14,
+   "same_version": 9,
+   "retired": 38,
+   "scored": 3506,
+   "one_to_many": 7,
+   "many_to_one": 6
+  },
+  {
+   "from_release": 105,
+   "to_release": 106,
+   "version_changes": 350,
+   "id_changes": 9,
+   "same_version": 0,
+   "retired": 20,
+   "scored": 359,
+   "one_to_many": 0,
+   "many_to_one": 6
+  },
+  {
+   "from_release": 106,
+   "to_release": 107,
+   "version_changes": 2516,
+   "id_changes": 19,
+   "same_version": 0,
+   "retired": 50,
+   "scored": 2534,
+   "one_to_many": 0,
+   "many_to_one": 15
+  },
+  {
+   "from_release": 107,
+   "to_release": 108,
+   "version_changes": 1217,
+   "id_changes": 23,
+   "same_version": 0,
+   "retired": 32,
+   "scored": 1237,
+   "one_to_many": 1,
+   "many_to_one": 13
+  },
+  {
+   "from_release": 108,
+   "to_release": 109,
+   "version_changes": 205,
+   "id_changes": 5,
+   "same_version": 0,
+   "retired": 7,
+   "scored": 208,
+   "one_to_many": 0,
+   "many_to_one": 4
+  },
+  {
+   "from_release": 109,
+   "to_release": 110,
+   "version_changes": 570,
+   "id_changes": 13,
+   "same_version": 0,
+   "retired": 162,
+   "scored": 581,
+   "one_to_many": 0,
+   "many_to_one": 8
+  },
+  {
+   "from_release": 110,
+   "to_release": 111,
+   "version_changes": 820,
+   "id_changes": 19,
+   "same_version": 0,
+   "retired": 50,
+   "scored": 834,
+   "one_to_many": 1,
+   "many_to_one": 10
+  },
+  {
+   "from_release": 111,
+   "to_release": 112,
+   "version_changes": 378,
+   "id_changes": 112,
+   "same_version": 0,
+   "retired": 127,
+   "scored": 487,
+   "one_to_many": 1,
+   "many_to_one": 81
+  },
+  {
+   "from_release": 112,
+   "to_release": 113,
+   "version_changes": 10139,
+   "id_changes": 989,
+   "same_version": 0,
+   "retired": 1087,
+   "scored": 11116,
+   "one_to_many": 1,
+   "many_to_one": 786
+  },
+  {
+   "from_release": 113,
+   "to_release": 114,
+   "version_changes": 165,
+   "id_changes": 7,
+   "same_version": 0,
+   "retired": 48,
+   "scored": 172,
+   "one_to_many": 0,
+   "many_to_one": 6
+  },
+  {
+   "from_release": 114,
+   "to_release": 115,
+   "version_changes": 13089,
+   "id_changes": 7,
+   "same_version": 0,
+   "retired": 9,
+   "scored": 13096,
+   "one_to_many": 0,
+   "many_to_one": 7
+  },
+  {
+   "from_release": 115,
+   "to_release": 116,
+   "version_changes": 16455,
+   "id_changes": 10,
+   "same_version": 0,
+   "retired": 31,
+   "scored": 16465,
+   "one_to_many": 0,
+   "many_to_one": 10
+  }
+ ],
+ "compute_seconds": 30.827
+}

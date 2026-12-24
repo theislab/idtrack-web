@@ -1,0 +1,313 @@
+/* The home's second plate (components/home/Years.tsx): a dial of releases that stays in view over six rows, each a way of
+   working with its drawing on the dial's axis and what it says at the release in hand. The page the server sends holds
+   the plate at the release it opens at, so its style is the entry's. */
+
+@import "./media.css";
+
+.years {
+  /* The gutter the names stand in, the axis, and what is read at its right. */
+  --years-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr)
+    calc((100% + var(--grid-gap)) / 4 - var(--grid-gap));
+
+  width: min(100%, var(--content));
+  margin: 0 auto;
+  padding: var(--rhythm-section) var(--edge) var(--space-7);
+}
+
+/* Under the first screen nothing of it is laid out before that is drawn; `auto`: then its own height. */
+#years {
+  content-visibility: auto;
+  contain-intrinsic-height: auto 1320px;
+}
+
+/* In the page the server sends it is laid out once the first screen has been drawn, which does not wait for it: on a
+   phone a browser counts it as near the window from the start. */
+.years--under {
+  animation: years-under 0.1s;
+}
+
+@keyframes years-under {
+  from,
+  to {
+    content-visibility: hidden;
+  }
+}
+
+/* Its room where the page came without it. */
+.years-room {
+  min-height: 1200px;
+}
+
+/* And that of the two parts under it (yours.css). */
+.yours-room {
+  min-height: 760px;
+}
+
+.years__head {
+  display: grid;
+  gap: var(--rhythm-lede);
+}
+
+/* The first title under the first screen has the size of a page's. */
+.years__title {
+  font-size: var(--heading-title);
+  letter-spacing: -0.02em;
+}
+
+/* The dial goes with its rows; the paper round it hides what passes under. */
+.years__dial {
+  position: sticky;
+  z-index: 2;
+  top: var(--masthead-offset, 0);
+  margin: var(--space-5) calc(-1 * var(--space-2)) 0;
+  padding-inline: var(--space-2);
+  background: var(--paper);
+}
+
+.years__dial::after {
+  content: "";
+  position: absolute;
+  inset: 100% var(--space-2) auto;
+  border-top: 1px solid var(--ink-1);
+}
+
+.years .dial {
+  grid-template-columns: var(--years-columns);
+}
+
+.years__rows {
+  position: relative;
+}
+
+.years__rows > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* The post of the dial, behind the drawings, whose washes it is seen through. */
+.years__post {
+  position: absolute;
+  inset: 0 auto 0 var(--axis-3);
+  width: calc(100% - var(--axis-3) - (100% + var(--grid-gap)) / 4);
+  height: 100%;
+  overflow: visible;
+}
+
+.years__post line {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-1);
+  shape-rendering: crispedges;
+}
+
+.years__row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--years-columns);
+  column-gap: var(--grid-gap);
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+
+.years__way {
+  align-self: start;
+  padding-block: var(--space-4);
+}
+
+.years__name {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-regular);
+  letter-spacing: -0.008em;
+}
+
+.years__line {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+/* The whole height of the row turns the dial. */
+.years__drawing {
+  --shade: 1;
+  --halo: var(--space-1);
+
+  box-sizing: content-box;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  padding-block: var(--space-4);
+}
+
+/* A press is the row's, which turns the dial: a picture in it is larger than what is seen of it, and covers nothing. */
+.years__drawing > * {
+  flex: none;
+  pointer-events: none;
+}
+
+/* The largest letters, and the words of one date, have the most room between them for the post. */
+.years__drawing :is(.wd-name, .wd-years) {
+  --halo: var(--space-2);
+}
+
+.years__drawing--one > * {
+  height: 76px;
+}
+
+.years__drawing--list > *,
+.years__drawing--two > * {
+  height: 128px;
+}
+
+.years__drawing--name > * {
+  height: 96px;
+}
+
+.years__drawing--organism > *,
+.years__drawing--change > * {
+  height: 112px;
+}
+
+/* The post ends at every word it meets: behind its letters a word has the ground it stands on, the paper or its band's
+   wash over it (way-drawing.css). */
+@media screen {
+  :root[data-theme="dark"] .years__drawing {
+    --shade: 1.7;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-theme="system"] .years__drawing {
+    --shade: 1.7;
+  }
+}
+
+.years__drawing text {
+  paint-order: stroke;
+  stroke: color-mix(in srgb, var(--ground, var(--paper)) calc(var(--wash, 0%) * var(--shade)), var(--paper));
+  stroke-width: var(--halo);
+  stroke-linejoin: round;
+}
+
+.years__drawing :is(.wd-name, .wd-word, .wd-id--gene) {
+  --ground: var(--ink-1);
+  --wash: 5.5%;
+}
+
+.years__drawing :is(.wd-name--asked, .wd-word--asked, .wd-id--on-asked) {
+  --ground: var(--hue-external);
+  --wash: 17%;
+}
+
+.years__drawing--list .wd-id:not(.wd-id--now, .wd-id--used) {
+  --ground: var(--ink-1);
+  --wash: 8%;
+}
+
+.years__drawing--list .wd-id--used {
+  --ground: var(--hue-external);
+  --wash: 24%;
+}
+
+/* The claim stands on the line of the way's name, whatever stands under it. */
+.years__reading {
+  align-self: start;
+  display: grid;
+  padding-top: calc(var(--space-4) + 2px);
+  gap: var(--space-1);
+  justify-items: start;
+}
+
+.years__claim {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+}
+
+.years__more {
+  text-wrap: balance;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-2);
+}
+
+/* Without a column for it, what is read stands over its drawing. */
+@media (--to-split) {
+  .years {
+    --years-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr);
+  }
+
+  .years__post {
+    width: calc(100% - var(--axis-3));
+  }
+
+  .years__way {
+    grid-row: 1 / 3;
+  }
+
+  .years__reading {
+    grid-area: 1 / 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0;
+    padding-top: var(--space-4);
+  }
+
+  /* The post ends at them. */
+  .years__claim,
+  .years__more {
+    background: var(--paper);
+  }
+
+  .years__claim {
+    padding-inline-end: var(--space-3);
+  }
+
+  .years__more {
+    padding-inline-end: var(--space-1);
+  }
+
+  .years__drawing {
+    grid-area: 2 / 2;
+    padding-block: var(--space-2) var(--space-4);
+  }
+}
+
+@media (--to-slim) {
+  .years {
+    --years-columns: minmax(0, 1fr);
+
+    padding-top: var(--space-7);
+  }
+
+  .years__post {
+    inset: 0;
+    width: 100%;
+  }
+
+  /* The name, what is read, the drawing; the post stands on the drawings alone. */
+  .years__way {
+    grid-area: 1 / 1;
+    padding-block: var(--space-4) 0;
+    background: var(--paper);
+  }
+
+  .years__line {
+    display: none;
+  }
+
+  .years__reading {
+    grid-area: 2 / 1;
+    display: grid;
+    padding-top: var(--space-2);
+    background: var(--paper);
+  }
+
+  .years__drawing {
+    grid-area: 3 / 1;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "about": "Addresses of answers and the API request each asks first: the server writes it into the page, which sends it before its code comes (api/idtrack_web_api/frontend.py, early_conversion) and the page asks exactly it (web/src/lib/convertParameters.ts, withTarget and conversionQuery, and the client's queryString); both tests read this list. null: the page asks nothing.",
+  "organism": "sus_scrofa",
+  "last_release": 116,
+  "answers": [
+    { "query": "id=ENSSSCG00000040076.1", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=ENSSSCG00000040076.1&to_release=116&explain=true&inference=true" },
+    { "query": "id=TP53&from=067&to=115&db=HGNC%20Symbol", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&from_release=67&to_release=115&to_database=HGNC+Symbol&explain=true&inference=true" },
+    { "query": "id=a%20b*c~d%2Fe&from_db=EntrezGene&inference=false", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=a+b*c%7Ed%2Fe&to_release=116&from_database=EntrezGene&explain=true&inference=false" },
+    { "query": "id=TP53&from=&to=", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&to_release=116&explain=true&inference=true" },
+    { "query": "id=TP53&from=74-75", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&from_release=74-75&to_release=116&explain=true&inference=true" },
+    { "query": "id=TP53&from=infer", "request": "/api/v1/organisms/sus_scrofa/convert?identifier=TP53&from_release=infer&to_release=116&explain=true&inference=true" },
+    { "query": "id=TP53&from=2012x", "request": null },
+    { "query": "id=", "request": null },
+    { "query": "from=70", "request": null }
+  ]
+}

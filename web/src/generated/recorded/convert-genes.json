@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {
+      "type": "application/json",
+      "text": "{\"organism\":\"homo_sapiens\",\"arguments\":{\"to_databases\":[\"HGNC Symbol\",\"EntrezGene\"],\"to_release\":null},\"to_release\":116,\"count\":2,\"genes\":[{\"gene\":\"ENSG00000141510.21\",\"read_as\":\"ENSG00000141510.21\",\"ids\":{\"HGNC Symbol\":[\"TP53\"],\"EntrezGene\":[\"7157\"]}},{\"gene\":\"ENSG00000204628\",\"read_as\":\"ENSG00000204628.14\",\"ids\":{\"HGNC Symbol\":[\"RACK1\"],\"EntrezGene\":[\"10399\"]}}]}",
+      "from": "a real answer of a server holding the human graph of Ensembl 116"
+    }
+  ]
+}

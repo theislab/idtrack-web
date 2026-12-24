@@ -1,0 +1,165 @@
+/* What stands under the home's second plate (components/home/Yours.tsx): its example as code that runs beside what comes
+   back, and the sentence and the reference for a paper, on the plate's own gutter. */
+
+@import "./media.css";
+
+.yours {
+  display: grid;
+  grid-template-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 7fr) minmax(0, 5fr);
+  gap: var(--space-5) var(--grid-gap);
+  width: min(100%, var(--content));
+  margin: 0 auto;
+  padding: var(--space-6) var(--edge) 0;
+}
+
+/* As high as the longest code and answer, so that no choice moves what is under them. */
+.yours--code {
+  grid-template-rows: minmax(396px, auto);
+}
+
+.yours--paper {
+  padding-block: var(--space-6) var(--space-7);
+}
+
+.yours__title {
+  font-size: var(--heading-section);
+  line-height: 1.2;
+}
+
+.yours__line,
+.yours__at,
+.yours__label {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.yours__line {
+  margin-top: var(--space-2);
+}
+
+.yours__at {
+  margin-top: var(--space-2);
+  color: var(--ink-3);
+}
+
+.yours__ways {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+.yours__ways button {
+  position: relative;
+  width: 100%;
+  min-height: var(--control-s);
+  padding: 0 0 0 var(--space-3);
+  border: 0;
+  border-left: 1px solid var(--line-strong);
+  background: none;
+  text-align: left;
+  font-family: inherit;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .yours__ways button:hover {
+    color: var(--ink-1);
+  }
+}
+
+.yours__ways button[aria-pressed="true"] {
+  border-left: 3px solid var(--ink-1);
+  padding-left: calc(var(--space-3) - 2px);
+  font-weight: var(--weight-strong);
+  color: var(--ink-1);
+}
+
+/* As high as the code and the answer are, and no higher than the row. */
+.yours__code pre,
+.yours__back > :is(.answer-body, .answer-table) {
+  max-height: 352px;
+  margin: var(--space-3) 0 0;
+  overflow: auto;
+}
+
+.yours__back > .answer-note {
+  margin-top: var(--space-2);
+}
+
+/* Longer than its room it scrolls, as the code beside it does. */
+.yours__back > .answer-body {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.yours__label {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-s);
+  color: var(--ink-3);
+}
+
+.yours__back {
+  min-width: 0;
+}
+
+.yours__links {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+}
+
+.yours--paper .cite {
+  grid-column: 2 / -1;
+  grid-template-columns: subgrid;
+  gap: var(--grid-gap);
+}
+
+.yours--paper .cite > section {
+  align-content: start;
+}
+
+@media (--to-split) {
+  .yours {
+    grid-template: none / minmax(0, 1fr);
+  }
+
+  .yours--paper .cite {
+    grid-column: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .yours__ways {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: var(--space-2);
+  }
+
+  .yours__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-5);
+  }
+}
+
+@media (--to-slim) {
+  .yours--paper .cite {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .yours__ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (--phone) {
+  /* The four languages that every way has stand beside Copy whole. */
+  .yours__code .segmented__option {
+    padding: 0 var(--space-2);
+  }
+}

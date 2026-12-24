@@ -1,0 +1,221 @@
+/* The plate of an answer (components/answer/AnswerPlate.tsx): the drawing, the answers at the ends of its lines, and the
+   notes under it. */
+
+@import "./media.css";
+
+.answer-plate__drawing {
+  position: relative;
+}
+
+/* An answer stands with the middle of its ID on its gene's line. */
+.answer-end {
+  position: absolute;
+  display: grid;
+  justify-items: start;
+  font-size: var(--text-md);
+  line-height: 22px;
+  color: var(--ink-1);
+}
+
+.answer-end p {
+  white-space: nowrap;
+}
+
+.answer-end__id {
+  --row: 24px;
+
+  display: flex;
+  align-items: center;
+  height: var(--row);
+  margin-top: calc(var(--row) / -2);
+  font-size: var(--text-lg);
+}
+
+.answer-end__id + .answer-end__id {
+  margin-top: 0;
+}
+
+.answer-end__id .mono {
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
+  letter-spacing: -0.02em;
+}
+
+.answer-end--only .answer-end__id {
+  --row: 28px;
+
+  font-size: var(--text-xl);
+}
+
+.answer-end--only .answer-end__of {
+  font-size: var(--text-lg);
+  line-height: 26px;
+}
+
+.answer-end__of .copy-mark {
+  vertical-align: middle;
+}
+
+/* An ID is pressed over its row, whatever the size of its type, and by a finger over what is free under it: over it stand
+   the end of its line, which is pressed too, and what copies the ID before. */
+.answer-end a {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+}
+
+@media (pointer: coarse) {
+  .answer-end a {
+    --reach-under: calc(var(--finger) - 24px);
+
+    box-sizing: content-box;
+    margin: 0 calc(-1 * var(--space-2)) calc(-1 * var(--reach-under));
+    padding: 0 var(--space-2) var(--reach-under);
+  }
+
+  .answer-end__id .copy-mark::after {
+    top: calc(50% + var(--space-2));
+  }
+}
+
+.answer-end__reason {
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink-2);
+}
+
+/* A symbol that could not be told. */
+.answer-end__untold {
+  color: var(--ink-3);
+}
+
+/* Genes too many for words: each on one row, the ID and its symbol. */
+.answer-end--row .answer-end__id {
+  font-size: var(--text-sm);
+}
+
+.answer-end__symbol {
+  margin-left: var(--space-2);
+}
+
+/* A gene reached and not taken. */
+.answer-end--aside {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.answer-end--aside > p {
+  margin-top: -0.5lh;
+}
+
+/* What is returned where its history could not be told: in the answers' column, or under the rule from where it begins. */
+.answer-plate__undrawn {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-6) 0 var(--space-3);
+}
+
+.answer-plate__undrawn > .answer-end {
+  position: static;
+}
+
+/* In a narrow frame the lines of the releases asked run behind the words. */
+.answer-plate__undrawn > .answer-end > p {
+  padding-right: var(--space-2);
+  background: var(--paper);
+}
+
+/* No column beside the drawing: the answers stand under the ends of their lines. */
+.answer-plate__drawing--under .answer-end {
+  justify-items: end;
+}
+
+/* A path that goes on to another gene passes behind them: their ground is as high as their letters, so that the path is
+   seen between their rows. */
+.answer-plate__drawing--under .answer-end p {
+  padding-left: var(--space-1);
+  background: linear-gradient(var(--paper), var(--paper)) center / 100% 1.05em no-repeat;
+  print-color-adjust: exact;
+}
+
+/* The sentence over the drawing says what the claim would: a reader who hears the page has it as the figure's name. */
+.answer-plate .plate__claim {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.answer-plate .plate__say {
+  flex: none;
+  align-self: center;
+}
+
+/* The claim is in the headline, so the mark follows the buttons. */
+.answer-plate .plate__say > .info-root {
+  --after: var(--space-3);
+  --row-gap: var(--space-2);
+}
+
+/* ---- Under the drawing ----------------------------------------------------------------------------------------- */
+
+/* What can change which gene is meant stands over the drawing, and the figure's notes under it; both begin where the rule
+   does. */
+.answer__first,
+.answer__notes {
+  display: grid;
+  gap: var(--space-3) var(--grid-gap);
+  max-width: var(--measure);
+  margin-top: var(--space-5);
+  color: var(--ink-2);
+}
+
+.answer__first {
+  margin-top: var(--space-3);
+}
+
+.answer__first:empty,
+.answer__notes:empty {
+  display: none;
+}
+
+.answer__first > .weighed {
+  margin: 0;
+}
+
+.answer-set {
+  margin-top: var(--space-6);
+}
+
+.answer-set__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-caption);
+}
+
+.answer-set__ids {
+  columns: 13rem auto;
+  column-gap: var(--grid-gap);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.answer-set__ids > li {
+  display: flex;
+  align-items: center;
+  break-inside: avoid;
+}
+
+@media (--from-split) {
+  .answer__first,
+  .answer__notes,
+  .answer-set {
+    margin-left: var(--axis-3);
+  }
+}

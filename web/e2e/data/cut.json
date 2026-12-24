@@ -1,0 +1,176 @@
+{
+  "about": "The api tests' small pig graph (api/tests/data/graph_sus_scrofa_cut.npz): identifiers for the end-to-end flows.",
+  "organism": "sus_scrofa",
+  "symbol": {
+    "identifier": "HSPB1"
+  },
+  "long": {
+    "identifier": "ENSSSCG00000001462"
+  },
+  "backward": {
+    "identifier": "ENSSSCG00000040624",
+    "to": 56
+  },
+  "notFound": {
+    "identifier": "NOT_A_GENE"
+  },
+  "unknownVersion": {
+    "identifier": "ENSSSCG00000026565.9"
+  },
+  "noTarget": {
+    "identifier": "110259612",
+    "db": "HGNC Symbol"
+  },
+  "unresolved": {
+    "identifier": "ENSSSCG00000046837"
+  },
+  "batch": ["HSPB1", "NOT_A_GENE", "ENSSSCG00000026565.9", "XM_021094073", "110259612", "ENSSSCG00000053403"],
+  "dated": [
+    "ENSSSCG00000013447",
+    "ENSSSCG00000014682",
+    "ENSSSCG00000019176",
+    "ENSSSCG00000019761",
+    "ENSSSCG00000005138",
+    "ENSSSCG00000005139",
+    "ENSSSCG00000005140",
+    "ENSSSCG00000005142",
+    "ENSSSCG00000005144",
+    "ENSSSCG00000005147",
+    "ENSSSCG00000003530",
+    "ENSSSCG00000018912"
+  ],
+  "name": "HSPB1",
+  "gene": {
+    "identifier": "ENSSSCG00000029247"
+  },
+  "cases": [
+    {
+      "name": "history-merge",
+      "query": {
+        "identifier": "ENSSSCG00000008777"
+      }
+    },
+    {
+      "name": "split",
+      "query": {
+        "identifier": "ENSSSCG00000020168"
+      }
+    },
+    {
+      "name": "split-and-merge",
+      "query": {
+        "identifier": "ENSSSCG00000001462"
+      }
+    },
+    {
+      "name": "replaced-back-in-time",
+      "query": {
+        "identifier": "ENSSSCG00000047420",
+        "to": 56
+      }
+    },
+    {
+      "name": "same-coordinates",
+      "query": {
+        "identifier": "ENSSSCG00000030985",
+        "to": 56
+      }
+    },
+    {
+      "name": "transcript-record",
+      "query": {
+        "identifier": "ENSSSCG00000000373"
+      }
+    },
+    {
+      "name": "contested",
+      "query": {
+        "identifier": "ENSSSCG00000007306"
+      }
+    },
+    {
+      "name": "shared-identifiers",
+      "query": {
+        "identifier": "ENSSSCG00000053533",
+        "to": 86
+      }
+    },
+    {
+      "name": "shared-identifier-beside",
+      "query": {
+        "identifier": "ENSSSCG00000033096",
+        "to": 75
+      }
+    },
+    {
+      "name": "shared-identifiers-refused",
+      "query": {
+        "identifier": "ENSSSCG00000012596"
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "read-at-another-release",
+      "query": {
+        "identifier": "ssc-mir-4335",
+        "from": 115,
+        "to": 115
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "other-release-reading",
+      "query": {
+        "identifier": "ARHGAP10"
+      }
+    },
+    {
+      "name": "tie-of-entry-genes",
+      "query": {
+        "identifier": "100144484"
+      },
+      "status": "tie"
+    },
+    {
+      "name": "tie-contested",
+      "query": {
+        "identifier": "ENSSSCG00000005154",
+        "to": 75
+      },
+      "status": "tie"
+    },
+    {
+      "name": "no-target",
+      "query": {
+        "identifier": "110259612",
+        "db": "HGNC Symbol"
+      },
+      "status": "no_target"
+    },
+    {
+      "name": "final-database",
+      "query": {
+        "identifier": "ENSSSCG00000000406.3",
+        "from": 77,
+        "to": 77,
+        "db": "HGNC Symbol"
+      }
+    }
+  ],
+  "join": {
+    "about": "Two lists for the join (the batch page's Two lists), chosen by a stated search over IDTrack's crosswalk of the graph's gene ids from 56 to 116 (all_ids): A, read at 56, the first id of each of the crosswalk's classes same, replaced, retired, tie and split, the first two ids whose answers at 116 are one gene, and an id the graph never held; B, at 116, the ids of A's same and replaced rows at 116 and the next two ids of class same. Each read where it holds, since neither is read at its range (A fits 34 releases alike, B the target release), they give six of the join's classes.",
+    "a": [
+      "ENSSSCG00000000058",
+      "ENSSSCG00000001462",
+      "ENSSSCG00000000468",
+      "ENSSSCG00000000654",
+      "ENSSSCG00000001194",
+      "ENSSSCG00000001227",
+      "ENSSSCG00000001228",
+      "ENSSSCG00000999999"
+    ],
+    "countsA": [10, 20, 30, 40, 50, 60, 70, 80],
+    "b": ["ENSSSCG00000000058", "ENSSSCG00000025618", "ENSSSCG00000000066", "ENSSSCG00000000158"],
+    "classes": ["kept", "restored", "unresolved", "tie", "not_found", "lost_by_id"]
+  }
+}

@@ -1,0 +1,164 @@
+# The frontend: its types against the api's OpenAPI document, lint, unit tests, the production build, and the
+# end-to-end tests against the api serving the build and the tests' small pig graph: all of them in Chromium, the main
+# paths in Firefox and in WebKit, Safari's engine.
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        "web/**",
+        "api/**",
+        "deploy/**",
+        "README.md",
+        "SETUP.md",
+        ".github/workflows/web.yml",
+      ]
+  pull_request:
+    paths:
+      [
+        "web/**",
+        "api/**",
+        "deploy/**",
+        "README.md",
+        "SETUP.md",
+        ".github/workflows/web.yml",
+      ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      # Every check of `npm run check` (web/scripts/check.ts, SETUP.md, "Checks and tests"), each a step of its own so
+      # that a failure is named; tests/workflow.test.ts fails while a check of that list has no step here. The
+      # generated files' checks: src/api/schema.ts and shapes.ts are what api/openapi.json gives;
+      # src/generated/examples.json what the api's example files give; histories/ the questions of
+      # scripts/histories/; ways.json of the examples; limitations.json and idtrack_docs.json what
+      # IDTrack's documentation says at the commit api/uv.lock pins (or a later one that changes documentation only);
+      # src/generated/docs/ and api/idtrack_web_api/documentation.md what the texts of src/docs/ give; licences.json
+      # and public/licences/ the packages of the production bundle and their licence texts; src/fonts/ what
+      # scripts/fonts.py made of its packages; the icons and the card in public/ what scripts/icons.ts makes from the
+      # current logo; deploy/maintenance.html and its style's hash in the Caddy files what scripts/maintenance.ts
+      # makes.
+      - name: types
+        run: npm run check -- --only "types"
+      - name: examples
+        run: npm run check -- --only "examples"
+      - name: histories
+        run: npm run check -- --only "histories"
+      - name: ways
+        run: npm run check -- --only "ways"
+      - name: limitations
+        run: npm run check -- --only "limitations"
+      - name: idtrack-docs
+        run: npm run check -- --only "idtrack-docs"
+      - name: docs
+        run: npm run check -- --only "docs"
+      - name: licences
+        run: npm run check -- --only "licences"
+      - name: fonts
+        run: npm run check -- --only "fonts"
+      - name: icons
+        run: npm run check -- --only "icons"
+      - name: maintenance
+        run: npm run check -- --only "maintenance"
+      - name: prettier
+        run: npm run check -- --only "prettier"
+      - name: eslint
+        run: npm run check -- --only "eslint"
+      - name: names
+        run: npm run check -- --only "names"
+      - name: stylelint
+        run: npm run check -- --only "stylelint"
+      - name: typecheck
+        run: npm run check -- --only "typecheck"
+      - name: unused classes
+        run: npm run check -- --only "unused classes"
+      - name: knip
+        run: npm run check -- --only "knip"
+      - name: knip (production)
+        run: npm run check -- --only "knip (production)"
+      - name: unit tests
+        run: npm run check -- --only "unit tests"
+      - name: build
+        run: npm run check -- --only "build"
+      - name: size
+        run: npm run check -- --only "size"
+
+  e2e:
+    runs-on: ubuntu-24.04
+    # Chromium runs every test, in four parts side by side (as one it takes 40 minutes on the runner's two workers); the
+    # other two run the main paths.
+    timeout-minutes: 30
+    env:
+      MAIN_PATHS: e2e/home e2e/convert e2e/forms e2e/shell --project=desktop-light --project=phone-light
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+        part: [1, 2, 3, 4]
+        exclude:
+          - { browser: firefox, part: 2 }
+          - { browser: firefox, part: 3 }
+          - { browser: firefox, part: 4 }
+          - { browser: webkit, part: 2 }
+          - { browser: webkit, part: 3 }
+          - { browser: webkit, part: 4 }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.11.28"
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Serve the api with the build and the tests' small graph
+        working-directory: api
+        run: |
+          uv sync --locked --python 3.14
+          uv run --no-sync idtrack-web publish --graph tests/data/graph_sus_scrofa_cut.npz --directory "$RUNNER_TEMP/store" \
+            --crosswalks tests/data/crosswalks
+          IDTRACK_WEB_SOURCE=directory IDTRACK_WEB_DIRECTORY="$RUNNER_TEMP/store" IDTRACK_WEB_HOST=127.0.0.1 \
+            IDTRACK_WEB_PORT=8000 IDTRACK_WEB_RATE_PER_MINUTE=0 IDTRACK_WEB_STATIC_DIR="$GITHUB_WORKSPACE/web/dist" \
+            nohup uv run --no-sync idtrack-web serve > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 120); do curl -sf http://127.0.0.1:8000/api/v1/health && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/server.log"; exit 1
+      - run: npm run e2e -- ${{ matrix.browser == 'chromium' && format('--shard={0}/4', matrix.part) || env.MAIN_PATHS }}
+        env:
+          E2E_BROWSER: ${{ matrix.browser }}
+          E2E_BASE_URL: http://127.0.0.1:8000
+          E2E_DATA: cut
+          E2E_SCREENSHOTS: ${{ github.workspace }}/web/test-results/screenshots
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-report-${{ matrix.browser }}-${{ matrix.part }}
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 14

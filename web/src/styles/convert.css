@@ -1,0 +1,282 @@
+/* The Convert page: its form (pages/ConvertPage.tsx; the row of a question is controls.css's) and the examples under it. */
+
+@import "./media.css";
+
+/* ---- The form over an answer, as Edit unfolds it ----------------------------------------------------------------- */
+
+.convert-form--compact {
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+/* ---- The conversions this browser opened last, under the form ------------------------------------------------------ */
+
+.recent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.recent__word,
+.recent__at {
+  color: var(--ink-3);
+}
+
+/* The answer comes in where the page's first screen was: a short fade, none under reduced motion. */
+.page--convert .result-area {
+  animation: arrive var(--dur-2) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page--convert .result-area {
+    animation: none;
+  }
+}
+
+/* ---- The dial and its example (components/ways/ConvertExample.tsx) --------------------------------------------------- */
+
+/* The sentence's *Written at* and the dial are one choice: dashed both while nothing was chosen, and where the hand is on
+   the one the other shows it. */
+.convert-form--hero .sentence__part:first-child .picker__button--quiet {
+  border-style: dashed;
+}
+
+.page--convert:has(.dial__input:focus-visible, [data-turning])
+  .convert-form--hero
+  .sentence__part:first-child
+  .picker__button {
+  border-color: var(--ink-1);
+  outline: var(--thread-1) solid var(--ink-1);
+}
+
+.page--convert:has(.convert-form--hero .sentence__part:first-child .picker__button[aria-expanded="true"]) .dial__knob {
+  fill: var(--ink-1);
+  stroke-dasharray: none;
+}
+
+@media (hover: hover) {
+  .page--convert:has(.convert-form--hero .sentence__part:first-child .picker__button:hover) .dial__knob {
+    fill: var(--ink-1);
+    stroke-dasharray: none;
+  }
+}
+
+.convert-form__settings {
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Before a question *More settings* ends the quiet line under the sentence, so that the dial stands right under both. */
+@media (--from-split) {
+  .convert-form--hero .convert-form__settings {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0;
+
+    & > .reading-row {
+      display: grid;
+      grid-area: 1 / 1 / 2 / 3;
+      align-content: space-between;
+    }
+
+    & > .more-settings {
+      display: contents;
+    }
+
+    & > .more-settings > .fold__toggle {
+      grid-area: 1 / 2;
+      align-self: end;
+
+      /* On the quiet line, whatever the height of its press. */
+      margin-bottom: calc((1lh - var(--control-s)) / 2);
+    }
+
+    & > .more-settings > :not(.fold__toggle) {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+/* The dial is turned with a hand on it, so nothing over it may change its height: the sentence keeps the room of the most
+   it takes in the window, with a release chosen or with its quiet line (e2e/convert.spec.ts turns it at every window). */
+.convert-form--hero .reading-row {
+  --quiet: calc(var(--text-sm) * var(--leading-text));
+
+  min-height: calc(var(--control-s) + var(--space-2) + var(--quiet));
+}
+
+/* A release chosen puts the sentence on two rows. */
+@media (--to-split) {
+  .convert-form--hero .reading-row {
+    min-height: calc(2 * var(--control-s) + var(--space-2));
+  }
+}
+
+@media (--to-slim) {
+  .convert-form--hero .reading-row {
+    min-height: calc(2 * (var(--control-s) + var(--space-2)) + var(--quiet));
+  }
+}
+
+@media (--phone) {
+  .convert-form--hero .reading-row {
+    min-height: calc(3 * (var(--control-s) + var(--space-2)) + 2 * var(--quiet));
+  }
+}
+
+.convert-example {
+  margin-top: var(--space-5);
+}
+
+/* The columns of the dial: the gutter, and the axis whose scale the drawing under it keeps. */
+.convert-example__row {
+  display: grid;
+  grid-template-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr);
+  column-gap: var(--grid-gap);
+}
+
+.convert-example > .convert-example__row {
+  margin-top: var(--space-5);
+}
+
+.convert-example__words {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+}
+
+/* What is on one line each: what it is, the ID, and as what it is read. */
+.convert-example__words > :is(span, a) {
+  display: block;
+  width: fit-content;
+}
+
+/* The ID adds nothing to the height of its line. */
+.convert-example__words .mono {
+  line-height: 1;
+}
+
+/* Beside the first of the drawing's bands. */
+.convert-example__words--way {
+  padding-top: var(--space-2);
+}
+
+.convert-example__way {
+  height: 160px;
+}
+
+/* Where the answer's band has a few releases of a narrow drawing, its letters keep inside it. */
+@container (width < 760px) {
+  .convert-example__way [data-rich] .wd-name {
+    font-size: var(--text-xl);
+  }
+}
+
+@container (width < 480px) {
+  .convert-example__way [data-rich] .wd-name {
+    font-size: var(--text-lg);
+  }
+
+  .convert-example__way [data-rich] .wd-name--last {
+    font-size: var(--text-sm);
+    transform: translateX(var(--space-1));
+  }
+}
+
+/* An ID under the word for what it is. */
+.convert-example__columns {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4) var(--grid-gap);
+  margin: 0;
+  padding: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-2);
+  list-style: none;
+
+  & dd {
+    margin: 0;
+  }
+
+  & dd > .mono {
+    color: var(--ink-1);
+  }
+
+  & dd > span {
+    white-space: nowrap;
+  }
+
+  & li > :is(span, a) {
+    display: block;
+    width: fit-content;
+  }
+}
+
+@media (--to-split) {
+  .convert-example__columns--tries {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Under half a screen all stands in one column: the words of the example under its drawing, so that the dial stays on it. */
+@media (--to-slim) {
+  .convert-example {
+    margin-top: var(--rhythm-first);
+  }
+
+  /* The date shares its line with the steps. */
+  .convert-example__invite {
+    display: none;
+  }
+
+  /* What the dial sets stands over its date there. */
+  .convert-example .dial__aside {
+    position: relative;
+  }
+
+  .convert-example .dial__aside-words {
+    display: block;
+    position: absolute;
+    inset: auto auto 100% 0;
+  }
+
+  .convert-example__row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-1);
+  }
+
+  .convert-example__columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .convert-example__way {
+    order: -1;
+  }
+
+  /* Its two lines at a release past the last of the ID. */
+  .convert-example__words--way {
+    min-height: 2lh;
+    padding: 0;
+  }
+
+  .convert-example__words > :is(span, a) {
+    display: inline;
+  }
+}
+
+@media (--phone) {
+  .convert-example__columns--tries {
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: var(--space-2) var(--space-3);
+
+    & li {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+    }
+  }
+}

@@ -1,0 +1,5 @@
+# IDTrack 0.2.0
+# graph sus_scrofa 56-116 format 7 digest ae215fc0a18122f14d05127a3af26c09bfbabab119ff2c427ed7a7bd807e80e4
+# options {"all_ids": false, "from_release": 115, "inference": true, "to_release": 116}
+# written 2026-12-05T20:59:15Z
+old_id	old_version	old_symbol	old_release	new_release	report_class	new_ids	new_symbols	new_at_old_release	status	route	decided_by	inferred_by	agreement	class	record_answer	links	ensembl_scores	place	path	notes

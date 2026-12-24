@@ -1,0 +1,745 @@
+{
+ "organism": "homo_sapiens",
+ "checked_on": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+ "last_release": 116,
+ "conversions": {
+  "gene_id_split": {
+   "identifier": "ENSG00000166998",
+   "from_release": 54,
+   "to_release": null,
+   "to_database": "HGNC Symbol",
+   "label": "A gene ID that split",
+   "text": "The ID of CKMT1A until 2009. It split then, and CKMT1A and CKMT1B follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 54,
+    "targets": ["CKMT1A", "CKMT1B"],
+    "genes": ["ENSG00000223572", "ENSG00000237289"],
+    "others": [],
+    "warnings": ["places_apart", "split", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSG00000166998", "listed": [48, 54]},
+    {"gene": "ENSG00000166998", "name": "CKMT1A", "database": "HGNC Symbol", "synonym": false, "releases": [48, 54]},
+    {"from": ["ENSG00000166998"], "into": ["ENSG00000223572", "ENSG00000237289"], "at": [54, 55]},
+    {"gene": "ENSG00000223572", "name": "CKMT1A", "database": "HGNC Symbol", "synonym": false, "releases": [55, 116]},
+    {"gene": "ENSG00000237289", "name": "CKMT1B", "database": "HGNC Symbol", "synonym": false, "releases": [55, 116]}
+   ]
+  },
+  "name_retired": {
+   "identifier": "MIR720",
+   "from_release": 75,
+   "to_release": null,
+   "to_database": null,
+   "label": "A name with no gene today",
+   "text": "Release 75 was the last to list MIR720. No gene of release 116 follows from it.",
+   "answer": {
+    "status": "unresolved",
+    "change": "retired",
+    "route": null,
+    "read_at": 75,
+    "targets": [],
+    "genes": [],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000221755", "listed": [50, 75]},
+    {"gene": "ENSG00000221755", "name": "MIR720", "database": "HGNC Symbol", "synonym": false, "releases": [57, 75]}
+   ]
+  },
+  "renamed": {
+   "identifier": "GNB2L1",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": "HGNC Symbol",
+   "label": "A gene renamed",
+   "text": "RACK1 was named GNB2L1 until 2016. The gene and its ID are the same.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 84,
+    "targets": ["RACK1"],
+    "genes": ["ENSG00000204628"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000204628", "listed": [48, 116]},
+    {"gene": "ENSG00000204628", "name": "GNB2L1", "database": "HGNC Symbol", "synonym": false, "releases": [48, 84]},
+    {"gene": "ENSG00000204628", "name": "RACK1", "database": "HGNC Symbol", "synonym": false, "releases": [85, 116]}
+   ]
+  },
+  "replaced": {
+   "identifier": "ENSG00000310560",
+   "from_release": 116,
+   "to_release": 93,
+   "to_database": null,
+   "label": "An ID replaced",
+   "text": "PAXX has had this ID since 2025. Asked at release 93, the answer is the one before it.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "gene_record",
+    "read_at": 116,
+    "targets": ["ENSG00000148362.10"],
+    "genes": ["ENSG00000148362"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000310560", "listed": [114, 116]},
+    {"gene": "ENSG00000148362", "listed": [48, 113]},
+    {"gene": "ENSG00000310560", "name": "PAXX", "database": "HGNC Symbol", "synonym": false, "releases": [114, 116]},
+    {"gene": "ENSG00000148362", "name": "PAXX", "database": "HGNC Symbol", "synonym": false, "releases": [90, 113]}
+   ]
+  },
+  "by_transcripts": {
+   "identifier": "ENSG00000117289",
+   "from_release": 75,
+   "to_release": null,
+   "to_database": null,
+   "label": "Followed by its transcripts",
+   "text": "An older ID of TXNIP. Ensembl records no successor, but 3 of its 5 transcripts of release 75 are now on another ID, which is the answer.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 75,
+    "targets": ["ENSG00000265972.8"],
+    "genes": ["ENSG00000265972"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSG00000117289", "listed": [48, 75]},
+    {"gene": "ENSG00000117289", "name": "TXNIP", "database": "HGNC Symbol", "synonym": false, "releases": [48, 75]},
+    {"gene": "ENSG00000265972", "name": "TXNIP", "database": "HGNC Symbol", "synonym": false, "releases": [76, 116]},
+    {"says": "3 of its 5 transcripts of release 75"}
+   ]
+  },
+  "inferred_link": {
+   "identifier": "ENSG00000006075",
+   "from_release": 75,
+   "to_release": null,
+   "to_database": null,
+   "label": "An inferred link",
+   "text": "An older ID of CCL3, last listed in release 75. No record leads on from it, so the NCBI Gene ID it shares with a later ID joins the two: an inferred link.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "inferred",
+    "read_at": 75,
+    "targets": ["ENSG00000277632.2"],
+    "genes": ["ENSG00000277632"],
+    "others": [],
+    "warnings": ["shared_identifier"]
+   },
+   "facts": [
+    {"gene": "ENSG00000006075", "listed": [48, 75]},
+    {"gene": "ENSG00000006075", "name": "CCL3", "database": "HGNC Symbol", "synonym": false, "releases": [48, 75]},
+    {"gene": "ENSG00000277632", "name": "CCL3", "database": "HGNC Symbol", "synonym": false, "releases": [76, 116]},
+    {"says": "the shared identifier 6348"}
+   ]
+  },
+  "no_gene_today": {
+   "identifier": "MUC8",
+   "from_release": 75,
+   "to_release": null,
+   "to_database": null,
+   "label": "No gene today",
+   "text": "Release 75 was the last to list MUC8. No gene of release 116 follows from it, and the answer says so.",
+   "answer": {
+    "status": "unresolved",
+    "change": "retired",
+    "route": null,
+    "read_at": 75,
+    "targets": [],
+    "genes": [],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000269676", "listed": [70, 75]},
+    {"gene": "ENSG00000269676", "name": "MUC8", "database": "HGNC Symbol", "synonym": false, "releases": [72, 75]}
+   ]
+  },
+  "three_ids_into_one": {
+   "identifier": "C4B",
+   "from_release": 54,
+   "to_release": null,
+   "to_database": null,
+   "label": "Three IDs into one",
+   "text": "Three gene IDs, this one among them, passed into one in 2009, when GRCh37 became the assembly.",
+   "answer": {
+    "status": "converted",
+    "change": "merged",
+    "route": "gene_record",
+    "read_at": 54,
+    "targets": ["ENSG00000224389.11"],
+    "genes": ["ENSG00000224389"],
+    "others": ["ENSG00000244731.12"],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000206264", "listed": [48, 54]},
+    {"gene": "ENSG00000224389", "listed": [55, 116]},
+    {"from": ["ENSG00000204319", "ENSG00000204342", "ENSG00000206264"], "into": ["ENSG00000224389"], "at": [54, 55]},
+    {"release": 54, "assembly": "NCBI36"},
+    {"release": 55, "assembly": "GRCh37"}
+   ]
+  },
+  "one_id_three_genes": {
+   "identifier": "F8A1",
+   "from_release": 48,
+   "to_release": null,
+   "to_database": "HGNC Symbol",
+   "label": "One ID, three genes",
+   "text": "The ID that carried F8A1 in 2007 split in 2014, and again in 2021. Three genes follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 48,
+    "targets": ["F8A1", "F8A2", "F8A3"],
+    "genes": ["ENSG00000277150", "ENSG00000288709", "ENSG00000288722"],
+    "others": [],
+    "warnings": ["places_apart", "split", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSG00000185990", "listed": [48, 75]},
+    {"gene": "ENSG00000185990", "name": "F8A1", "database": "HGNC Symbol", "synonym": false, "releases": [48, 49]},
+    {"from": ["ENSG00000185990"], "into": ["ENSG00000274791", "ENSG00000277150", "ENSG00000277203"], "at": [75, 76]},
+    {"from": ["ENSG00000274791"], "into": ["ENSG00000288709", "ENSG00000288722"], "at": [103, 104]},
+    {"from": ["ENSG00000277203"], "into": ["ENSG00000288709", "ENSG00000288722"], "at": [103, 104]},
+    {"gene": "ENSG00000277150", "listed": [76, 116]},
+    {"gene": "ENSG00000288722", "listed": [104, 116]},
+    {"gene": "ENSG00000288709", "listed": [104, 116]}
+   ]
+  },
+  "name_then": {
+   "identifier": "NAA38",
+   "from_release": 75,
+   "to_release": null,
+   "to_database": "HGNC Symbol",
+   "label": "A name handed on",
+   "text": "NAA38 was the name of LSM8 until 2014.",
+   "answer": {
+    "status": "converted",
+    "change": "reassigned",
+    "route": "same_id",
+    "read_at": 75,
+    "targets": ["LSM8"],
+    "genes": ["ENSG00000128534"],
+    "others": [],
+    "warnings": ["name_now_another_gene"]
+   },
+   "facts": [
+    {"gene": "ENSG00000128534", "name": "NAA38", "database": "HGNC Symbol", "synonym": false, "releases": [57, 75]},
+    {"gene": "ENSG00000128534", "name": "LSM8", "database": "HGNC Symbol", "synonym": false, "releases": [76, 116]},
+    {"gene": "ENSG00000183011", "name": "NAA38", "database": "HGNC Symbol", "synonym": false, "releases": [76, 116]}
+   ]
+  },
+  "name_now": {
+   "identifier": "NAA38",
+   "from_release": null,
+   "to_release": null,
+   "to_database": "HGNC Symbol",
+   "label": "The same name today",
+   "text": "Read without a release, NAA38 is the gene that has the name now.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["NAA38"],
+    "genes": ["ENSG00000183011"],
+    "others": [],
+    "warnings": ["other_release"]
+   },
+   "facts": [
+    {"gene": "ENSG00000183011", "name": "NAA38", "database": "HGNC Symbol", "synonym": false, "releases": [76, 116]}
+   ]
+  },
+  "one_gene_then": {
+   "identifier": "SEPT2",
+   "from_release": 93,
+   "to_release": null,
+   "to_database": "HGNC Symbol",
+   "label": "One gene then",
+   "text": "SEPT2 was the name of SEPTIN2 until 2019.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 93,
+    "targets": ["SEPTIN2"],
+    "genes": ["ENSG00000168385"],
+    "others": [],
+    "warnings": ["other_reading"]
+   },
+   "facts": [
+    {"gene": "ENSG00000168385", "name": "SEPT2", "database": "HGNC Symbol", "synonym": false, "releases": [48, 97]},
+    {"gene": "ENSG00000168385", "name": "SEPTIN2", "database": "HGNC Symbol", "synonym": false, "releases": [98, 116]}
+   ]
+  },
+  "two_genes_now": {
+   "identifier": "SEPT2",
+   "from_release": null,
+   "to_release": null,
+   "to_database": "HGNC Symbol",
+   "label": "Two genes now",
+   "text": "Today SEPT2 is a synonym of SEPTIN2 and of SEPTIN6. The answer gives both.",
+   "answer": {
+    "status": "tie",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["SEPTIN2", "SEPTIN6"],
+    "genes": ["ENSG00000125354", "ENSG00000168385"],
+    "others": [],
+    "warnings": ["match_synonym", "other_release", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSG00000168385", "name": "SEPT2", "database": "HGNC Symbol", "synonym": true, "releases": [98, 116]},
+    {"gene": "ENSG00000125354", "name": "SEPT2", "database": "HGNC Symbol", "synonym": true, "releases": [48, 116]}
+   ]
+  },
+  "id_replaced": {
+   "identifier": "ENSG00000112096",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": null,
+   "label": "An ID replaced",
+   "text": "The ID of SOD2 until 2022. Ensembl's record passes it into the ID of today.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "gene_record",
+    "read_at": 84,
+    "targets": ["ENSG00000291237.3"],
+    "genes": ["ENSG00000291237"],
+    "others": ["ENSG00000285427.1"],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000112096", "listed": [48, 107]},
+    {"gene": "ENSG00000291237", "listed": [108, 116]},
+    {"gene": "ENSG00000112096", "name": "SOD2", "database": "HGNC Symbol", "synonym": false, "releases": [48, 107]},
+    {"gene": "ENSG00000291237", "name": "SOD2", "database": "HGNC Symbol", "synonym": false, "releases": [108, 116]}
+   ]
+  },
+  "symbol_then": {
+   "identifier": "TMEM173",
+   "from_release": 93,
+   "to_release": null,
+   "to_database": "HGNC Symbol",
+   "label": "A symbol of 2018",
+   "text": "STING1 was named TMEM173 until 2020.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 93,
+    "targets": ["STING1"],
+    "genes": ["ENSG00000184584"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000184584", "name": "TMEM173", "database": "HGNC Symbol", "synonym": false, "releases": [48, 98]},
+    {"gene": "ENSG00000184584", "name": "STING1", "database": "HGNC Symbol", "synonym": false, "releases": [99, 116]}
+   ]
+  },
+  "uniprot_accession": {
+   "identifier": "P38398",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "UniProt accession",
+   "text": "The UniProt accession of BRCA1.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSG00000012048.28"],
+    "genes": ["ENSG00000012048"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000012048", "name": "BRCA1", "database": "HGNC Symbol", "synonym": false, "releases": [48, 116]},
+    {"says": "was read as an id of Uniprot/SWISSPROT"}
+   ]
+  },
+  "refseq_transcript": {
+   "identifier": "NM_000492",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "RefSeq transcript",
+   "text": "The RefSeq transcript of CFTR.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSG00000001626.20"],
+    "genes": ["ENSG00000001626"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSG00000001626", "name": "CFTR", "database": "HGNC Symbol", "synonym": false, "releases": [48, 116]},
+    {"says": "was read as an id of RefSeq_mRNA"}
+   ]
+  },
+  "id_split": {
+   "identifier": "ENSG00000196934",
+   "from_release": 48,
+   "to_release": null,
+   "to_database": null,
+   "label": "An ID that split",
+   "text": "The ID of RIMBP3B until 2014. It split then, and two genes follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 48,
+    "targets": ["ENSG00000274600.2", "ENSG00000275793.1"],
+    "genes": ["ENSG00000274600", "ENSG00000275793"],
+    "others": [],
+    "warnings": ["places_apart", "split", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSG00000196934", "listed": [48, 75]},
+    {"gene": "ENSG00000196934", "name": "RIMBP3B", "database": "HGNC Symbol", "synonym": false, "releases": [52, 75]},
+    {"from": ["ENSG00000196934"], "into": ["ENSG00000274600", "ENSG00000275793"], "at": [75, 76]},
+    {"gene": "ENSG00000274600", "listed": [76, 116]},
+    {"gene": "ENSG00000275793", "listed": [76, 116]}
+   ]
+  }
+ },
+ "ways": {
+  "one": "renamed",
+  "two": {
+   "a": [
+    "CD3E",
+    "MS4A1",
+    "LYZ",
+    "NKG7",
+    "MALAT1",
+    "GNB2L1",
+    "ATP5E",
+    "ATP5B",
+    "ATP5L",
+    "GLTSCR2",
+    "FYB",
+    "SELT",
+    "SEPW1",
+    "C19orf43",
+    "KIAA0101",
+    "C10orf54",
+    "FAM46C",
+    "HN1",
+    "LSMD1",
+    "NAA38"
+   ],
+   "b": [
+    "CD3E",
+    "MS4A1",
+    "LYZ",
+    "NKG7",
+    "MALAT1",
+    "RACK1",
+    "ATP5F1E",
+    "ATP5F1B",
+    "ATP5MG",
+    "NOP53",
+    "FYB1",
+    "SELENOT",
+    "SELENOW",
+    "TRIR",
+    "PCLAF",
+    "VSIR",
+    "TENT5C",
+    "JPT1",
+    "NAA38",
+    "LSM8"
+   ],
+   "from_release_a": 75,
+   "from_release_b": 98,
+   "answer": {
+    "by_name": {"pairs": 6, "kept": 5, "another_gene": 1, "lost": 14},
+    "by_history": {"pairs": 20, "kept": 20, "another_gene": 0, "lost": 0}
+   }
+  },
+  "name": {
+   "name": "ADORA3",
+   "facts": [
+    {"gene": "ENSG00000121933", "name": "ADORA3", "database": "HGNC Symbol", "synonym": false, "releases": [48, 81]},
+    {"gene": "ENSG00000121933", "name": "TMIGD3", "database": "HGNC Symbol", "synonym": false, "releases": [82, 116]},
+    {"gene": "ENSG00000282608", "name": "ADORA3", "database": "HGNC Symbol", "synonym": false, "releases": [81, 116]}
+   ]
+  },
+  "change": "id_split"
+ },
+ "convert": {
+  "key": "id_replaced",
+  "beside": [
+   {"database": "HGNC Symbol", "label": "HGNC", "ids": ["SOD2"]},
+   {"database": "EntrezGene", "label": "NCBI Gene", "ids": ["6648"]},
+   {"database": "Uniprot/SWISSPROT", "label": "UniProt", "ids": ["P04179"]},
+   {"database": "RefSeq_mRNA", "label": "RefSeq", "ids": ["NM_000636", "NM_001024465", "NM_001024466", "NM_001322814", "NM_001322815", "NM_001322816", "NM_001322817", "NM_001322819", "NM_001322820"]},
+   {"database": "CCDS", "label": "CCDS", "ids": ["CCDS34564", "CCDS5265", "CCDS83141", "CCDS83142", "CCDS83143"]}
+  ],
+  "to_try": [
+   {"key": "symbol_then", "says": "a symbol of 2018"},
+   {"key": "uniprot_accession", "says": "a UniProt accession"},
+   {"key": "refseq_transcript", "says": "a RefSeq transcript"},
+   {"key": "gene_id_split", "says": "a gene ID that split"},
+   {"key": "name_retired", "says": "a name with no gene today"}
+  ]
+ },
+ "explore": ["replaced", "three_ids_into_one", "by_transcripts", "inferred_link", "no_gene_today", "one_id_three_genes"],
+ "api_first": {"first": "renamed", "release_changes": [["one_gene_then", "two_genes_now"], ["name_then", "name_now"]]},
+ "home": [
+  {"key": "renamed", "shows": "renamed since"},
+  {"key": "name_then", "shows": "another gene today"},
+  {"key": "by_transcripts", "shows": "now retired"}
+ ],
+ "followed": {"gene": "ENSG00000204628", "databases": ["HGNC Symbol"], "names": ["GNB2L1", "RACK1"]},
+ "lists": {
+  "dataset_names": {
+   "label": "Gene names of a dataset",
+   "text": "30 names of a public single-cell sample (GEO GSM4134617). They date to 2014 to 2017. Read there, each gives one gene; read as names of today, 7 give several.",
+   "source": "GEO GSM4134617",
+   "identifiers": [
+    "GNB2L1",
+    "TCEB2",
+    "FAM65B",
+    "RP5-1171I10.5",
+    "GLTSCR2",
+    "C19orf43",
+    "FYB",
+    "C9orf142",
+    "ATP5E",
+    "ATP5G2",
+    "SELT",
+    "ATP5L",
+    "MUM1",
+    "SEPT2",
+    "DEC1",
+    "QARS",
+    "SARS",
+    "C14orf2",
+    "NOV",
+    "ADGRE5",
+    "MYDGF",
+    "PSMA3-AS1",
+    "SF3B6",
+    "TMEM258",
+    "MALAT1",
+    "H3F3B",
+    "CD3E",
+    "AC092580.4",
+    "RP11-291B21.2",
+    "CTD-2006K23.1"
+   ],
+   "from_release": "infer",
+   "to_database": null,
+   "answer": {
+    "dated": [76, 89],
+    "statuses": {"converted": 30},
+    "statuses_without_release": {"converted": 23, "tie": 7}
+   }
+  },
+  "ids_of_grch37": {
+   "label": "Gene IDs of GRCh37",
+   "text": "25 versioned IDs of releases 71 to 75. Release 116 lists none of them, but each leads to one gene.",
+   "identifiers": [
+    "ENSG00000161570.4",
+    "ENSG00000006075.11",
+    "ENSG00000129277.9",
+    "ENSG00000006074.4",
+    "ENSG00000120586.4",
+    "ENSG00000117289.7",
+    "ENSG00000229164.5",
+    "ENSG00000182500.7",
+    "ENSG00000073009.8",
+    "ENSG00000143466.9",
+    "ENSG00000112096.12",
+    "ENSG00000155130.5",
+    "ENSG00000138293.15",
+    "ENSG00000172660.7",
+    "ENSG00000132142.15",
+    "ENSG00000108753.8",
+    "ENSG00000132130.7",
+    "ENSG00000273266.1",
+    "ENSG00000143140.6",
+    "ENSG00000077809.8",
+    "ENSG00000116957.8",
+    "ENSG00000222040.3",
+    "ENSG00000183473.5",
+    "ENSG00000147380.6",
+    "ENSG00000183678.8"
+   ],
+   "from_release": 75,
+   "to_database": null,
+   "answer": {
+    "dated": [71, 75],
+    "statuses": {"converted": 25},
+    "none_listed_at": 116
+   }
+  },
+  "pasted_column": {
+   "label": "A column as people paste it",
+   "text": "IDs of several databases, nicknames, a mouse ID, and gene names that a spreadsheet turned into dates. Each row gets its gene or a reason.",
+   "identifiers": [
+    "TP53",
+    "p53",
+    "7157",
+    "P04637",
+    "NM_000546.6",
+    "ENSP00000269305",
+    "ENST00000269305.4",
+    " cd3e ",
+    "GNB2L1",
+    "HER2",
+    "PD-L1",
+    "OCT4",
+    "CD20",
+    "IL8",
+    "KIAA0101",
+    "FAM46C",
+    "ENSG00000161570.4",
+    "ENSG00000112096.17",
+    "hsa-miR-21",
+    "COX1",
+    "BRCA1;",
+    "TP53.1",
+    "2-Sep",
+    "1-Mar",
+    "LOC100506548",
+    "ERCC-00002",
+    "ENSMUSG00000059552",
+    "NOT_A_GENE"
+   ],
+   "from_release": null,
+   "to_database": null,
+   "answer": {
+    "dated": null,
+    "statuses": {"converted": 22, "not_found": 6}
+   }
+  }
+ },
+ "pair": {
+  "label": "The same genes in 2008 and in 2026",
+  "text": "20 genes, named as in releases 49 and 116. By name, 4 pair correctly and 2 pair with another gene. By history, all 20 pair.",
+  "a": [
+   "ACTB",
+   "GAPDH",
+   "APOE",
+   "ALB",
+   "PARK2",
+   "MLL",
+   "WHSC1",
+   "H2AFX",
+   "GBA",
+   "BAI1",
+   "SDPR",
+   "ERO1L",
+   "HRSP12",
+   "PVRL1",
+   "FAM123B",
+   "CCBL1",
+   "GJA7",
+   "GJC1",
+   "GJA10",
+   "GJA9"
+  ],
+  "b": [
+   "ACTB",
+   "GAPDH",
+   "APOE",
+   "ALB",
+   "PRKN",
+   "KMT2A",
+   "NSD2",
+   "H2AX",
+   "GBA1",
+   "ADGRB1",
+   "CAVIN2",
+   "ERO1A",
+   "RIDA",
+   "NECTIN1",
+   "AMER1",
+   "KYAT1",
+   "GJC1",
+   "GJD3",
+   "GJA9",
+   "GJD2"
+  ],
+  "from_release_a": 49,
+  "from_release_b": 116,
+  "answer": {
+   "by_name": {"pairs": 6, "kept": 4, "another_gene": 2, "lost": 14},
+   "by_history": {"pairs": 20, "kept": 20, "another_gene": 0, "lost": 0}
+  }
+ },
+ "names": [
+  {
+   "name": "HTT",
+   "text": "The name of huntingtin, and a synonym of SLC6A4.",
+   "facts": [
+    {"gene": "ENSG00000108576", "name": "SLC6A4", "database": "HGNC Symbol", "synonym": false, "releases": [48, 116]},
+    {"gene": "ENSG00000197386", "name": "HTT", "database": "HGNC Symbol", "synonym": false, "releases": [50, 116]},
+    {"gene": "ENSG00000108576", "name": "HTT", "database": "HGNC Symbol", "synonym": true, "releases": [48, 116]}
+   ]
+  },
+  {
+   "name": "MLL2",
+   "text": "The name of KMT2D until 2013, and a synonym of KMT2B.",
+   "facts": [
+    {"gene": "ENSG00000167548", "name": "KMT2D", "database": "HGNC Symbol", "synonym": false, "releases": [73, 116]},
+    {"gene": "ENSG00000272333", "name": "KMT2B", "database": "HGNC Symbol", "synonym": false, "releases": [76, 116]},
+    {"gene": "ENSG00000167548", "name": "MLL2", "database": "HGNC Symbol", "synonym": false, "releases": [48, 72]},
+    {"gene": "ENSG00000272333", "name": "MLL2", "database": "HGNC Symbol", "synonym": true, "releases": [76, 116]}
+   ]
+  },
+  {
+   "name": "RAGE",
+   "text": "The name of MOK until 2011, and a synonym of AGER.",
+   "facts": [
+    {"gene": "ENSG00000080823", "name": "MOK", "database": "HGNC Symbol", "synonym": false, "releases": [65, 116]},
+    {"gene": "ENSG00000204305", "name": "AGER", "database": "HGNC Symbol", "synonym": false, "releases": [61, 116]},
+    {"gene": "ENSG00000080823", "name": "RAGE", "database": "HGNC Symbol", "synonym": false, "releases": [48, 64]},
+    {"gene": "ENSG00000204305", "name": "RAGE", "database": "HGNC Symbol", "synonym": true, "releases": [61, 116]}
+   ]
+  },
+  {
+   "name": "SEPT2",
+   "text": "The name of SEPTIN2 until 2019, and a synonym of SEPTIN6.",
+   "facts": [
+    {"gene": "ENSG00000168385", "name": "SEPTIN2", "database": "HGNC Symbol", "synonym": false, "releases": [98, 116]},
+    {"gene": "ENSG00000125354", "name": "SEPTIN6", "database": "HGNC Symbol", "synonym": false, "releases": [98, 116]},
+    {"gene": "ENSG00000168385", "name": "SEPT2", "database": "HGNC Symbol", "synonym": false, "releases": [48, 97]},
+    {"gene": "ENSG00000125354", "name": "SEPT2", "database": "HGNC Symbol", "synonym": true, "releases": [48, 116]}
+   ]
+  },
+  {
+   "name": "MEG8",
+   "text": "The name of one RNA gene until 2017, and of another since.",
+   "facts": [
+    {"gene": "ENSG00000258399", "name": "MEG8", "database": "HGNC Symbol", "synonym": false, "releases": [65, 88]},
+    {"gene": "ENSG00000225746", "name": "MEG8", "database": "HGNC Symbol", "synonym": false, "releases": [89, 116]}
+   ]
+  }
+ ],
+ "placeholders": {"identifier": "HER2", "list": ["EGFR", "ENSG00000161570", "P04637", "PD-L1"], "name": "BRCA2", "gene": "ENSG00000173915"},
+ "plain": {"identifier": "TP53", "gene": "ENSG00000141510"}
+}

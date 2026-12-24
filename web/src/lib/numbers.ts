@@ -1,0 +1,90 @@
+// Numbers exactly as the api wrote them.
+//
+// The api writes a float as Python's `repr` does (the shortest text that reads back as the same double) and JSON.parse
+// reads it back exactly. JavaScript's own shortest text has the same digits but other rules for where it switches to
+// an exponent and for whole numbers ("1" for the api's "1.0"), so the fields the api's document types as `number`
+// (a score, a mapping weight) are written back with Python's rules: what the page shows is the text the api sent.
+
+/** Python's `repr` of a float: the text the api sent for a `number` field. */
+export function pythonFloat(value: number): string {
+  if (Number.isNaN(value)) return "nan";
+  if (!Number.isFinite(value)) return value > 0 ? "inf" : "-inf";
+  if (value === 0) return Object.is(value, -0) ? "-0.0" : "0.0";
+  const sign = value < 0 ? "-" : "";
+  // toExponential() without an argument gives the shortest digits that read back as the same double.
+  const [mantissa = "", exponentText = "0"] = Math.abs(value).toExponential().split("e");
+  const digits = mantissa.replace(".", "");
+  const exponent = Number(exponentText);
+  if (exponent < -4 || exponent >= 16) {
+    const fraction = digits.slice(1);
+    const exp = Math.abs(exponent).toString().padStart(2, "0");
+    return `${sign}${digits[0] ?? ""}${fraction ? `.${fraction}` : ""}e${exponent < 0 ? "-" : "+"}${exp}`;
+  }
+  if (exponent < 0) return `${sign}0.${"0".repeat(-exponent - 1)}${digits}`;
+  const whole = digits.slice(0, exponent + 1).padEnd(exponent + 1, "0");
+  const fraction = digits.slice(exponent + 1);
+  return `${sign}${whole}.${fraction || "0"}`;
+}
+
+/** One formatter for every count: making an ICU formatter per call (`toLocaleString`) costs about 15 µs, and a page of
+ *  figures formats thousands of counts. */
+const GROUPED = new Intl.NumberFormat("en-US");
+
+/** An integer with its digits grouped for reading (counts, sizes) by a narrow no-break space (U+202F), so that a number
+ *  never wraps inside itself; the exact value is the digits without them. */
+export function groupedInteger(value: number): string {
+  return GROUPED.format(value).replace(/,/g, "\u202f");
+}
+
+/** A count and its noun, the count grouped as every count is ("1 step", "1\u202f234 steps"): the one way the site
+ *  writes how many of a thing there are. */
+export function plural(n: number, one: string, many = `${one}s`): string {
+  return `${groupedInteger(n)} ${n === 1 ? one : many}`;
+}
+
+/** A byte size in words beside its exact number of bytes. */
+export function byteSize(bytes: number): string {
+  const units = ["bytes", "KiB", "MiB", "GiB"];
+  let size = bytes;
+  let unit = 0;
+  while (size >= 1024 && unit < units.length - 1) {
+    size /= 1024;
+    unit += 1;
+  }
+  return unit === 0 ? `${bytes} bytes` : `${size.toFixed(1)} ${units[unit] ?? ""}`;
+}
+
+/** Ascending releases written as ranges: [56, 57, 58, 60] -> "56–58, 60". Exact: every release is in the text. */
+export function releaseRanges(releases: readonly number[]): string {
+  const sorted = [...releases].sort((a, b) => a - b);
+  const parts: string[] = [];
+  let start: number | null = null;
+  let previous: number | null = null;
+  for (const release of sorted) {
+    if (start !== null && previous !== null && release === previous + 1) {
+      previous = release;
+      continue;
+    }
+    if (start !== null && previous !== null) parts.push(start === previous ? `${start}` : `${start}–${previous}`);
+    start = release;
+    previous = release;
+  }
+  if (start !== null && previous !== null) parts.push(start === previous ? `${start}` : `${start}–${previous}`);
+  return parts.join(", ");
+}
+
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+/** A count as a sentence writes it: a word up to twelve, digits from there. */
+export const inWords = (n: number): string => WORDS[n] ?? groupedInteger(n);
+
+/** A share as the site writes it, in whole percents or to a tenth ("73 %", "33.3 %"), the sign one narrow space after
+ *  its number and never parted from it; what is not none or all is never "0 %" or "100 %". */
+export function percent(share: number, places: 0 | 1 = 0): string {
+  const least = places ? 0.1 : 1;
+  const sign = "\u202f%";
+  const rounded = Number((100 * share).toFixed(places));
+  if (share > 0 && rounded < least) return `under ${String(least)}${sign}`;
+  if (share < 1 && rounded > 100 - least) return `over ${String(100 - least)}${sign}`;
+  return `${String(rounded)}${sign}`;
+}

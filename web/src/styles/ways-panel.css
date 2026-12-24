@@ -1,0 +1,162 @@
+/* What the masthead opens (components/ways/WaysPanel.tsx): a sheet of paper under it, as wide as the window, whose keys
+   (ways.css) lie where those at the head of the section's pages do; on a phone all six in rows, and the site's other
+   pages in one row under them. */
+
+@import "./media.css";
+
+.ways-panel {
+  position: absolute;
+
+  /* Under the masthead's own line. */
+  top: calc(100% + 1px);
+  left: 0;
+  right: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+  clip-path: inset(0 0 -64px);
+  animation: arrive var(--dur-1) var(--ease-out) both;
+}
+
+.ways-panel[data-still] {
+  animation: none;
+}
+
+.ways-panel[data-closing] {
+  animation: leave var(--dur-exit) var(--ease-in-out) both;
+}
+
+.ways-panel__inner {
+  max-width: var(--content);
+  margin: 0 auto;
+  padding: var(--space-5) var(--edge);
+}
+
+/* The way in use: the edge in ink. */
+.ways-panel .way-key[aria-current] {
+  border-color: var(--ink-1);
+  box-shadow: inset 0 0 0 1px var(--ink-1);
+}
+
+/* A phone's sheet: a row for each way, its drawing at the left, hairlines between. */
+.ways-panel--sheet {
+  max-height: calc(100dvh - var(--masthead-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ways-panel--sheet .ways-panel__inner {
+  padding-block: var(--space-3) 0;
+}
+
+.ways-panel__section {
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-head);
+}
+
+.way-keys--rows {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.way-keys--rows + .way-keys--rows {
+  margin-top: var(--space-3);
+}
+
+.way-keys--rows .way-key {
+  --way-ground: var(--surface-raised);
+
+  grid-template: auto auto / 80px minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.way-keys--rows .way-key + .way-key {
+  border-top: 1px solid var(--line);
+}
+
+.way-keys--rows .way-key__name {
+  align-self: end;
+  font-size: var(--text-lg);
+}
+
+.way-keys--rows .way-key__hand {
+  align-self: end;
+  max-width: 18ch;
+}
+
+.way-keys--rows .way-key__line {
+  grid-column: 2 / -1;
+  align-self: start;
+  line-height: 1.4;
+}
+
+.way-keys--rows .way-key__drawing {
+  grid-area: 1 / 1 / 3 / 2;
+  height: 40px;
+  margin: 0;
+}
+
+.ways-panel--sheet .way-key[aria-current] {
+  box-shadow: none;
+}
+
+/* The way in use has the masthead's ink at the window's edge. */
+.ways-panel--sheet .way-key[aria-current]::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(-1 * var(--edge));
+  border-left: var(--space-1) solid var(--ink-1);
+}
+
+.ways-panel--sheet .way-key:active:not([aria-current]) {
+  transform: none;
+  background: var(--surface-sunk);
+}
+
+@media (hover: hover) {
+  .ways-panel--sheet .way-key:hover:not([aria-current]) {
+    box-shadow: none;
+  }
+
+  .ways-panel--sheet .way-key:hover .way-key__name {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: var(--underline);
+  }
+}
+
+.ways-panel__rest {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--space-4);
+  margin-top: var(--space-2);
+  padding-block: var(--space-1);
+  border-top: 1px solid var(--ink-1);
+}
+
+.ways-panel__rest > .mast__row {
+  gap: var(--space-2);
+  width: auto;
+  padding: 0;
+}
+
+.ways-panel__rest > .mast__busy {
+  flex: 1 0 100%;
+}
+
+.ways-panel__rest .mast__row svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ways-panel__rest > .mast__row[aria-current="page"] {
+  background: none;
+  font-weight: var(--weight-strong);
+}

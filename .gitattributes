@@ -1,0 +1,2 @@
+# An export of these files (git archive) names its commit there.
+deploy/commit.sh export-subst

@@ -1,0 +1,3820 @@
+{
+  "page": "docs-codes",
+  "path": "/docs/codes",
+  "title": "Every code",
+  "lede": [
+    "What each code and each column of an answer, a table or a file says. ",
+    { "kind": "code", "text": "GET /api/v1/vocabulary" },
+    " gives the same as JSON, and the codes of errors are in the ",
+    { "kind": "link", "to": "/docs/api/reference#errors", "content": ["API’s reference"] },
+    "."
+  ],
+  "sections": [
+    {
+      "id": "answer",
+      "title": "What came back",
+      "blocks": [
+        { "kind": "heading", "id": "statuses", "title": "Status" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "status" },
+            " of an answer, and the column ",
+            { "kind": "code", "text": "status" },
+            " of a table and of a file. Under each code is what the pages call it. They show ",
+            { "kind": "code", "text": "tie" },
+            " as two: several genes are a tie, and several IDs of one gene are not."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`statuses` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "status-converted",
+              "cells": [
+                [{ "kind": "code", "text": "converted" }, " Converted; Not settled; Converted, certainty unknown"],
+                ["One gene at the target release, and its ID in the target database."]
+              ]
+            },
+            {
+              "id": "status-tie",
+              "cells": [
+                [{ "kind": "code", "text": "tie" }, " Tie; One gene, several IDs"],
+                [
+                  "Several genes (or several IDs of one gene) that the evidence cannot rank, returned together, never chosen among."
+                ]
+              ]
+            },
+            {
+              "id": "status-no-target",
+              "cells": [
+                [{ "kind": "code", "text": "no_target" }, " Found, no ID"],
+                [
+                  "A gene was reached, but it has no ID in the target database at the target release; the candidates hold the genes."
+                ]
+              ]
+            },
+            {
+              "id": "status-unresolved",
+              "cells": [
+                [{ "kind": "code", "text": "unresolved" }, " No gene"],
+                [
+                  "The identifier is in the graph, but neither a recorded nor an inferred link leads from it to a gene at the target release."
+                ]
+              ]
+            },
+            {
+              "id": "status-not-found",
+              "cells": [
+                [{ "kind": "code", "text": "not_found" }, " Not found; Not read as typed"],
+                ["The string is no identifier of the graph at any release."]
+              ]
+            },
+            {
+              "id": "status-unknown-version",
+              "cells": [
+                [{ "kind": "code", "text": "unknown_version" }, " Unknown version"],
+                ["An Ensembl ID or a sequence accession with a version the graph does not hold."]
+              ]
+            },
+            {
+              "id": "status-error",
+              "cells": [
+                [{ "kind": "code", "text": "error" }, " Not converted"],
+                ["In a batch, the conversion of this item raised an error (a missing value, an exceeded budget)."]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "changes", "title": "Change" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "change" },
+            " of an answer: what became of the identifier between the release it was read at and the target release."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`changes` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "change-unchanged",
+              "cells": [
+                [{ "kind": "code", "text": "unchanged" }],
+                ["The same gene ID (versions apart), and a name typed is still a name of it at the target release."]
+              ]
+            },
+            {
+              "id": "change-renamed",
+              "cells": [
+                [{ "kind": "code", "text": "renamed" }],
+                [
+                  "The same gene; the name typed is no longer its name at the target release, and the organism’s name authority gives it to no other gene there."
+                ]
+              ]
+            },
+            {
+              "id": "change-reassigned",
+              "cells": [
+                [{ "kind": "code", "text": "reassigned" }],
+                [
+                  "The string typed names, by the organism’s name authority, another gene at the target release than the answer."
+                ]
+              ]
+            },
+            {
+              "id": "change-replaced",
+              "cells": [
+                [{ "kind": "code", "text": "replaced" }],
+                ["The answer is another gene ID, reached by one chain of links without a split or a merge."]
+              ]
+            },
+            {
+              "id": "change-split",
+              "cells": [
+                [{ "kind": "code", "text": "split" }],
+                [
+                  "Ensembl’s record (not through an inferred link) leads the entry gene to several genes at the target release (the answer is one of them, or a tie)."
+                ]
+              ]
+            },
+            {
+              "id": "change-merged",
+              "cells": [
+                [{ "kind": "code", "text": "merged" }],
+                [
+                  "Ensembl’s history passes other genes into the answer’s lineage (a merge; walking back, the other successors of a split)."
+                ]
+              ]
+            },
+            {
+              "id": "change-retired",
+              "cells": [
+                [{ "kind": "code", "text": "retired" }],
+                ["No gene at the target release (the status is ", { "kind": "code", "text": "unresolved" }, ")."]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "certainties", "title": "Certainty" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "code" },
+            " of ",
+            { "kind": "code", "text": "certainty" },
+            ": whether one can go on with the answer. A list is counted and sorted by it."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`certainties` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "certainty-settled",
+              "cells": [
+                [{ "kind": "code", "text": "settled" }, " Settled"],
+                [
+                  "One gene. No other gene has the text at the target release, and none had it at the release given. One that had it at other releases, while it was the symbol of this gene, is named in ",
+                  { "kind": "code", "text": "had_by" },
+                  " alone."
+                ]
+              ]
+            },
+            {
+              "id": "certainty-noted",
+              "cells": [
+                [{ "kind": "code", "text": "noted" }, " Something to know"],
+                [
+                  "One gene, and something to know of it, which ",
+                  { "kind": "code", "text": "because" },
+                  " names: another gene has the text too, or had it, no database gives it to a gene any more, the gene’s ID was replaced, the number can be one of OMIM, or a note of IDTrack’s warns of the link."
+                ]
+              ]
+            },
+            {
+              "id": "certainty-to-decide",
+              "cells": [
+                [{ "kind": "code", "text": "to_decide" }, " To decide"],
+                [
+                  "Someone has to decide: several genes that nothing ranks, one gene with a rival, no gene where the text, a later release of it or the symbol of its gene leads to one, or a link that rests on fewer than half of the transcripts."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "claims", "title": "Why it is not settled" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "because" },
+            " of ",
+            { "kind": "code", "text": "certainty" },
+            ": what leaves an answer to decide, or what there is to know of a ",
+            { "kind": "code", "text": "noted" },
+            " one. ",
+            { "kind": "code", "text": "claims" },
+            " of each of its ",
+            { "kind": "code", "text": "rivals" },
+            ": a gene beside the answer, and what supports it."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`claims` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "claim-name-at-date",
+              "cells": [
+                [{ "kind": "code", "text": "name_at_date" }, " Had the name when the list was written"],
+                [
+                  "This gene had the text at half or more of the releases that its list fits (",
+                  { "kind": "code", "text": "list_releases" },
+                  "), where the gene of the answer did not have it."
+                ]
+              ]
+            },
+            {
+              "id": "claim-tie",
+              "cells": [
+                [{ "kind": "code", "text": "tie" }, " Several genes, none ahead"],
+                ["The answer is several genes, and nothing ranks them."]
+              ]
+            },
+            {
+              "id": "claim-no-gene",
+              "cells": [
+                [{ "kind": "code", "text": "no_gene" }, " No gene, though the text leads to one"],
+                [
+                  "The answer has no gene, and the text is another gene’s symbol or synonym, or a spreadsheet’s date, or a gene ID that leads to a gene from a later release, or a name of NCBI’s whose number leads to one, or what its gene was called is another gene’s symbol."
+                ]
+              ]
+            },
+            {
+              "id": "claim-symbol-today",
+              "cells": [
+                [{ "kind": "code", "text": "symbol_today" }, " Its symbol today"],
+                [
+                  "The text is this gene’s symbol at the target release, in these letters or others (",
+                  { "kind": "code", "text": "Vma21" },
+                  ")."
+                ]
+              ]
+            },
+            {
+              "id": "claim-name-today",
+              "cells": [
+                [{ "kind": "code", "text": "name_today" }, " Its name in a database today"],
+                [
+                  "A database lists the text for this gene at the target release, and for no gene of the answer; or it is the gene that Ensembl lists the transcript or protein typed in there."
+                ]
+              ]
+            },
+            {
+              "id": "claim-named-longest",
+              "cells": [
+                [{ "kind": "code", "text": "named_longest" }, " Had the name longest"],
+                [
+                  "This gene had the text at more releases than any gene of the answer, or at as many where the text is not the symbol of the answer’s gene at the target release."
+                ]
+              ]
+            },
+            {
+              "id": "claim-ended",
+              "cells": [
+                [{ "kind": "code", "text": "ended" }, " The gene that had it longest has ended"],
+                ["The gene that had the text at the most releases has no successor at the target release."]
+              ]
+            },
+            {
+              "id": "claim-evidence",
+              "cells": [
+                [{ "kind": "code", "text": "evidence" }, " History, transcripts or place name this gene"],
+                ["The history, the transcripts or the place of the gene read name this gene against the answer."]
+              ]
+            },
+            {
+              "id": "claim-symbol-read",
+              "cells": [
+                [{ "kind": "code", "text": "symbol_read" }, " Has the symbol of the gene read"],
+                ["What the gene read was called is this gene’s symbol at the target release."]
+              ]
+            },
+            {
+              "id": "claim-minority",
+              "cells": [
+                [{ "kind": "code", "text": "minority" }, " Fewer than half of the transcripts"],
+                ["The answer holds fewer than half of the transcripts of the gene read, and nothing else confirms it."]
+              ]
+            },
+            {
+              "id": "claim-copy",
+              "cells": [
+                [{ "kind": "code", "text": "copy" }, " Numbered copy of a name"],
+                [
+                  "The text is the numbered copy of a name, as tools number a name that two gene IDs have. Of a rival: this gene had the name too."
+                ]
+              ]
+            },
+            {
+              "id": "claim-last-release",
+              "cells": [
+                [{ "kind": "code", "text": "last_release" }, " Where the ID led at its last release"],
+                [
+                  "The text is a gene ID, and read at the last release that lists it, it leads to this gene. From the release given it leads to none."
+                ]
+              ]
+            },
+            {
+              "id": "claim-other-entry",
+              "cells": [
+                [{ "kind": "code", "text": "other_entry" }, " Another entry than the gene’s own"],
+                [
+                  "The identifier, or NCBI’s number in it (",
+                  { "kind": "code", "text": "LOC100506746" },
+                  "), is linked to no gene any more, and the gene of the answer had another entry of that database beside it, which it still has. The database gives a gene one entry as a rule, so this one was of another gene."
+                ]
+              ]
+            },
+            {
+              "id": "claim-other-number",
+              "cells": [
+                [{ "kind": "code", "text": "other_number" }, " Can be a number of OMIM"],
+                [
+                  "The text is six digits that begin with 1 to 6, as OMIM writes its numbers too, and was read as the number of a gene at NCBI: name the database (",
+                  { "kind": "code", "text": "from_database" },
+                  ") if it is one."
+                ]
+              ]
+            },
+            {
+              "id": "claim-number-in-name",
+              "cells": [
+                [{ "kind": "code", "text": "number_in_name" }, " The gene of the number in the name"],
+                [
+                  "The text is ",
+                  { "kind": "code", "text": "LOC" },
+                  " and a number, the name NCBI makes for a gene without a symbol (",
+                  { "kind": "code", "text": "LOC100506746" },
+                  "), and the number leads to this gene."
+                ]
+              ]
+            },
+            {
+              "id": "claim-another-gene-at-release",
+              "cells": [
+                [{ "kind": "code", "text": "another_gene_at_release" }, " Another gene had the name then too"],
+                ["Another gene had the text at the release given too."]
+              ]
+            },
+            {
+              "id": "claim-another-gene-today",
+              "cells": [
+                [{ "kind": "code", "text": "another_gene_today" }, " Another gene has the name too"],
+                ["Another gene has the text at the target release too, as a synonym or by another database."]
+              ]
+            },
+            {
+              "id": "claim-another-gene-then",
+              "cells": [
+                [{ "kind": "code", "text": "another_gene_then" }, " Another gene had the name"],
+                ["Another gene had the text at other releases than the target."]
+              ]
+            },
+            {
+              "id": "claim-many-genes",
+              "cells": [
+                [{ "kind": "code", "text": "many_genes" }, " The name of many genes"],
+                ["More than 40 gene IDs had the text: it names a kind of gene."]
+              ]
+            },
+            {
+              "id": "claim-last-seen",
+              "cells": [
+                [{ "kind": "code", "text": "last_seen" }, " In no database today"],
+                [
+                  "No database gives the text to a gene at the target release: the answer rests on the release read, the last that has it where none was given. Not said of a ",
+                  { "kind": "code", "text": "LOC" },
+                  " name whose number is that gene’s at NCBI still."
+                ]
+              ]
+            },
+            {
+              "id": "claim-replaced",
+              "cells": [
+                [{ "kind": "code", "text": "replaced" }, " The ID was replaced"],
+                [
+                  "The gene read has another ID at the target release, and the text is not its symbol there: Ensembl’s records, the transcripts or what databases say of both lead to it."
+                ]
+              ]
+            },
+            {
+              "id": "claim-note",
+              "cells": [
+                [{ "kind": "code", "text": "note" }, " A note warns of the link"],
+                ["A note of the answer warns of its link: read ", { "kind": "code", "text": "notes" }, "."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "Warnings and notes",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "notes" },
+            " of an answer, each with its ",
+            { "kind": "code", "text": "tone" },
+            ". A table has all their codes in the column ",
+            { "kind": "code", "text": "notes" },
+            ", and those of the warnings alone in ",
+            { "kind": "code", "text": "warnings" },
+            "."
+          ]
+        },
+        { "kind": "heading", "id": "warnings", "title": "Warnings" },
+        {
+          "kind": "table",
+          "codes": "`notes` of `GET /api/v1/vocabulary` with `tone` `warning`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "note-error",
+              "cells": [
+                [{ "kind": "code", "text": "error" }, " Conversion error"],
+                ["The conversion of this identifier raised an error (see ", { "kind": "code", "text": "error" }, ")."]
+              ]
+            },
+            {
+              "id": "note-read-at-another-release",
+              "cells": [
+                [{ "kind": "code", "text": "read_at_another_release" }, " Read at another release"],
+                [
+                  "The graph does not hold the identifier at the release given (",
+                  { "kind": "code", "text": "read_at_given" },
+                  "); it was read where the graph holds it (",
+                  { "kind": "code", "text": "read_at" },
+                  "), so the answer is what the identifier meant there, which can be another gene than the one it meant at the release given."
+                ]
+              ]
+            },
+            {
+              "id": "note-match-synonym",
+              "cells": [
+                [{ "kind": "code", "text": "match_synonym" }, " Read as a synonym"],
+                ["The identifier was read as a synonym, not as the name or ID itself."]
+              ]
+            },
+            {
+              "id": "note-match-copy",
+              "cells": [
+                [{ "kind": "code", "text": "match_copy" }, " Read as another item’s copy"],
+                [
+                  "The item was read as the copy of another item of the batch (a name with a suffix that single-cell tools append to make names unique)."
+                ]
+              ]
+            },
+            {
+              "id": "note-match-case",
+              "cells": [
+                [{ "kind": "code", "text": "match_case" }, " Read without letter case"],
+                ["The identifier matched only without letter case."]
+              ]
+            },
+            {
+              "id": "note-match-separator",
+              "cells": [
+                [{ "kind": "code", "text": "match_separator" }, " Separators taken as one"],
+                ["The identifier matched only with its separators taken as one."]
+              ]
+            },
+            {
+              "id": "note-match-version-newer-than-graph",
+              "cells": [
+                [{ "kind": "code", "text": "match_version_newer_than_graph" }, " Version newer than the graph"],
+                [
+                  "The identifier’s version is newer than any version the graph holds: it was read as the latest version held."
+                ]
+              ]
+            },
+            {
+              "id": "note-match-isoform-entry",
+              "cells": [
+                [{ "kind": "code", "text": "match_isoform_entry" }, " Isoform read as its entry"],
+                ["An isoform accession that no translation holds at the release read was read as its entry."]
+              ]
+            },
+            {
+              "id": "note-bare-number",
+              "cells": [
+                [{ "kind": "code", "text": "bare_number" }, " Number of an earlier release"],
+                [
+                  "The identifier is a bare number, read in every database whose IDs are numbers, and the graph holds it only at an earlier release than the target: it was read as an ID of a database of that time, which may not be the one meant."
+                ]
+              ]
+            },
+            {
+              "id": "note-other-release",
+              "cells": [
+                [{ "kind": "code", "text": "other_release" }, " Other releases, other genes"],
+                [
+                  "At other releases the same string is read otherwise and answers other genes than the best answer, part of it, or none: a list made at that time means those."
+                ]
+              ]
+            },
+            {
+              "id": "note-other-reading",
+              "cells": [
+                [{ "kind": "code", "text": "other_reading" }, " Another reading"],
+                [
+                  "The same string is also read as another identifier, with another answer (",
+                  { "kind": "code", "text": "other_readings" },
+                  " give each, with its reason: among them a name that is also a recorded synonym of another gene)."
+                ]
+              ]
+            },
+            {
+              "id": "note-other-reading-not-followed",
+              "cells": [
+                [{ "kind": "code", "text": "other_reading_not_followed" }, " A reading not followed"],
+                [
+                  "The same string has another reading (a meaning of other releases, or another identifier) whose search needs more than its budget: the answer does not rest on it, and the genes it would answer are not listed."
+                ]
+              ]
+            },
+            {
+              "id": "note-spreadsheet-date",
+              "cells": [
+                [{ "kind": "code", "text": "spreadsheet_date" }, " Spreadsheet date"],
+                [
+                  "The string is of a form a spreadsheet gives a symbol it read as a date; the symbols it can be are reported as other readings, never as the answer."
+                ]
+              ]
+            },
+            {
+              "id": "note-greek-letter",
+              "cells": [
+                [{ "kind": "code", "text": "greek_letter" }, " Greek letter"],
+                [
+                  "The string holds a Greek letter; read with the letter as its Latin initial, it names the genes reported as other readings, never as the answer."
+                ]
+              ]
+            },
+            {
+              "id": "note-answers-differ-in-range",
+              "cells": [
+                [{ "kind": "code", "text": "answers_differ_in_range" }, " Answers differ in the range"],
+                [
+                  "The identifier was read at a range of releases and its answers differ inside the range: the answer is the tie of those answers, and the note names which release gives which gene."
+                ]
+              ]
+            },
+            {
+              "id": "note-tie",
+              "cells": [
+                [{ "kind": "code", "text": "tie" }, " Tie"],
+                ["Several genes (or IDs) that the evidence cannot rank; the note says what each rests on."]
+              ]
+            },
+            {
+              "id": "note-name-now-another-gene",
+              "cells": [
+                [{ "kind": "code", "text": "name_now_another_gene" }, " Name now another gene’s"],
+                [
+                  "At the target release, the name typed is the organism’s name authority’s symbol of a gene outside the best answer, and no gene of the best answer carries it: the name was followed with its gene from the release it was read at, and at the target release the authority gives it to another gene."
+                ]
+              ]
+            },
+            {
+              "id": "note-name-elsewhere",
+              "cells": [
+                [{ "kind": "code", "text": "name_elsewhere" }, " Other databases, other genes"],
+                [
+                  "The name is read through several databases at the release read, but the best answer through some of them only, and no gene of it has the name from a name authority or as Ensembl’s display name: the databases left out give the name to other genes."
+                ]
+              ]
+            },
+            {
+              "id": "note-split",
+              "cells": [
+                [{ "kind": "code", "text": "split" }, " Split into several genes"],
+                ["The gene read leads to several genes at the target release; the answer is one of them, or a tie."]
+              ]
+            },
+            {
+              "id": "note-places-apart",
+              "cells": [
+                [{ "kind": "code", "text": "places_apart" }, " Step to another place"],
+                [
+                  "A step of Ensembl’s history on the best answer’s path joins two genes that do not lie at one place: the path follows Ensembl’s record, which moved the gene."
+                ]
+              ]
+            },
+            {
+              "id": "note-gene-at-old-place",
+              "cells": [
+                [{ "kind": "code", "text": "gene_at_old_place" }, " Other gene at the old place"],
+                [
+                  "Ensembl’s gene record names one gene, which is the answer, while another gene lies at the identical place of the gene read: that gene is listed as another candidate, and the answer is contested."
+                ]
+              ]
+            },
+            {
+              "id": "note-contested",
+              "cells": [
+                [{ "kind": "code", "text": "contested" }, " A lower statement disagrees"],
+                [
+                  "A kind of statement below the one that decided the answer names only other genes: the answer stands, and the note names the kind and the genes."
+                ]
+              ]
+            },
+            {
+              "id": "note-id-kept-content-moved",
+              "cells": [
+                [{ "kind": "code", "text": "id_kept_content_moved" }, " ID kept, transcripts moved"],
+                [
+                  "The gene ID read is still listed at the target release, but one other gene holds strictly more of the transcripts it had at the release read: within one assembly, with a release given, the answer is a tie of the ID and that gene, the ID first (Ensembl’s record names the ID); across a change of assembly the ID stands and the other gene is a candidate."
+                ]
+              ]
+            },
+            {
+              "id": "note-record-contradicted",
+              "cells": [
+                [{ "kind": "code", "text": "record_contradicted" }, " Record against transcripts"],
+                [
+                  "Ensembl’s gene record names one gene of another ID, and, with a release given and within one assembly, one other gene holds strictly more of the transcripts the gene read had: the record’s gene stands, and the other is a candidate."
+                ]
+              ]
+            },
+            {
+              "id": "note-mitochondrial-genome",
+              "cells": [
+                [{ "kind": "code", "text": "mitochondrial_genome" }, " Record across two genomes"],
+                [
+                  "Ensembl’s gene record names a gene only across the mitochondrial genome and a nuclear sequence (Ensembl gave the ID of a gene of one to a gene of the other): the two are not one gene, so it counts for nothing (nor does a transcript held across the two); it stays in the record’s own answer and in the rows of evidence."
+                ]
+              ]
+            },
+            {
+              "id": "note-transcript-record",
+              "cells": [
+                [{ "kind": "code", "text": "transcript_record" }, " Record of the transcripts"],
+                [
+                  "Ensembl’s gene record is silent or names several genes; the answer is the gene that holds the transcripts of the gene read at the target release (Ensembl’s record at the level of the transcript)."
+                ]
+              ]
+            },
+            {
+              "id": "note-same-coordinates",
+              "cells": [
+                [{ "kind": "code", "text": "same_coordinates" }, " Gene at the identical place"],
+                [
+                  "Ensembl’s record of the gene and of its transcripts ends; the answer lies at exactly the same place (IDTrack’s inference)."
+                ]
+              ]
+            },
+            {
+              "id": "note-shared-identifier",
+              "cells": [
+                [{ "kind": "code", "text": "shared_identifier" }, " Through a shared identifier"],
+                [
+                  "The best answer is reached through a shared identifier: where every other kind of statement is silent, the answer is another gene that carried the same identifier, where their places overlap or cannot be compared. That is IDTrack’s inference, not Ensembl’s record."
+                ]
+              ]
+            },
+            {
+              "id": "note-shared-identifier-beside",
+              "cells": [
+                [{ "kind": "code", "text": "shared_identifier_beside" }, " Both carriers at one release"],
+                [
+                  "A link through a shared identifier on the best answer’s path joins two genes that both exist at one release: the gene it enters lived beside the gene it leaves rather than after it."
+                ]
+              ]
+            },
+            {
+              "id": "note-places-unknown",
+              "cells": [
+                [{ "kind": "code", "text": "places_unknown" }, " Shared ID, places unknown"],
+                [
+                  "A link through a shared identifier on the best answer’s path joins genes whose places cannot be compared, so it was taken without a check of places."
+                ]
+              ]
+            },
+            {
+              "id": "note-outside-reference",
+              "cells": [
+                [{ "kind": "code", "text": "outside_reference" }, " Outside the reference"],
+                [
+                  "Every gene of the best answer lies outside the reference sequence at the target release (on a haplotype, a patch or an alternative locus)."
+                ]
+              ]
+            },
+            {
+              "id": "note-answer-gene-without-id",
+              "cells": [
+                [{ "kind": "code", "text": "answer_gene_without_id" }, " Answer gene without an ID"],
+                [
+                  "A gene of the answer has no ID in the target database at the target release: it stays in the answer’s genes and its evidence, and the targets are those of the other genes of the answer."
+                ]
+              ]
+            },
+            {
+              "id": "note-final-other-release",
+              "cells": [
+                [{ "kind": "code", "text": "final_other_release" }, " Attached via another release"],
+                [
+                  "The ID in the target database is attached, at the target release, to a transcript or translation the gene had at another release, not to the gene itself."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "facts", "title": "Notes" },
+        {
+          "kind": "table",
+          "codes": "`notes` of `GET /api/v1/vocabulary` with `tone` `fact`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "note-not-in-graph",
+              "cells": [
+                [{ "kind": "code", "text": "not_in_graph" }, " Not in the graph"],
+                ["The identifier is not an identifier of this graph at any release."]
+              ]
+            },
+            {
+              "id": "note-unknown-version",
+              "cells": [
+                [{ "kind": "code", "text": "unknown_version" }, " Version not held"],
+                ["The identifier is an Ensembl ID, or a sequence accession, with a version this graph does not hold."]
+              ]
+            },
+            {
+              "id": "note-not-an-id-of-database",
+              "cells": [
+                [{ "kind": "code", "text": "not_an_id_of_database" }, " Not an ID of that database"],
+                ["The identifier is an Ensembl ID, not an ID of the database named as its source."]
+              ]
+            },
+            {
+              "id": "note-never-active",
+              "cells": [
+                [{ "kind": "code", "text": "never_active" }, " Never active"],
+                ["The identifier is never active on the assemblies that serve the releases of this graph."]
+              ]
+            },
+            {
+              "id": "note-no-gene-at-start",
+              "cells": [
+                [{ "kind": "code", "text": "no_gene_at_start" }, " Attached to no gene"],
+                ["At the release it is read at, the identifier is attached to no gene."]
+              ]
+            },
+            {
+              "id": "note-no-path-to-target",
+              "cells": [
+                [{ "kind": "code", "text": "no_path_to_target" }, " No gene reached"],
+                ["Neither Ensembl’s record nor an inferred link allowed leads to a gene at the target release."]
+              ]
+            },
+            {
+              "id": "note-no-id-in-final-database",
+              "cells": [
+                [{ "kind": "code", "text": "no_id_in_final_database" }, " No ID in the target database"],
+                ["The genes reached have no ID in the target database."]
+              ]
+            },
+            {
+              "id": "note-version-not-judged",
+              "cells": [
+                [{ "kind": "code", "text": "version_not_judged" }, " Version not judged"],
+                [
+                  "The version written after the accession was not judged: Ensembl’s records hold only an edit counter of the records of its database, not a version of the sequence; the accession was read without it."
+                ]
+              ]
+            },
+            {
+              "id": "note-match-unicode",
+              "cells": [
+                [{ "kind": "code", "text": "match_unicode" }, " Unicode normalised"],
+                ["The identifier was read after a Unicode normalisation."]
+              ]
+            },
+            {
+              "id": "note-match-punctuation",
+              "cells": [
+                [{ "kind": "code", "text": "match_punctuation" }, " Punctuation removed"],
+                ["The identifier was read with stray punctuation removed."]
+              ]
+            },
+            {
+              "id": "note-match-par-y",
+              "cells": [
+                [{ "kind": "code", "text": "match_par_y" }, " Y copy read as its gene"],
+                ["A gene’s copy on the Y chromosome’s pseudoautosomal region was read as its gene."]
+              ]
+            },
+            {
+              "id": "note-match-lrg",
+              "cells": [
+                [{ "kind": "code", "text": "match_lrg" }, " LRG record read as its gene"],
+                ["An LRG record was read as the gene it describes."]
+              ]
+            },
+            {
+              "id": "note-match-isoform",
+              "cells": [
+                [{ "kind": "code", "text": "match_isoform" }, " Isoform read as written"],
+                [
+                  "An isoform accession, a record of the graph without links, was read as written: the genes that hold it."
+                ]
+              ]
+            },
+            {
+              "id": "note-match-embedded",
+              "cells": [
+                [{ "kind": "code", "text": "match_embedded" }, " Embedded identifier"],
+                ["An identifier inside a longer string (a label that embeds it, a header) was read as that identifier."]
+              ]
+            },
+            {
+              "id": "note-number-read",
+              "cells": [
+                [{ "kind": "code", "text": "number_read" }, " Number read in each database"],
+                [
+                  "The identifier is a bare number, read in every database whose IDs are numbers; naming the database (",
+                  { "kind": "code", "text": "from_database" },
+                  ") reads it in one database only."
+                ]
+              ]
+            },
+            {
+              "id": "note-other-release-same-gene",
+              "cells": [
+                [{ "kind": "code", "text": "other_release_same_gene" }, " Other releases, same genes"],
+                ["At other releases the same string is read otherwise but answers the same genes as the best answer."]
+              ]
+            },
+            {
+              "id": "note-also-read-same-step",
+              "cells": [
+                [{ "kind": "code", "text": "also_read_same_step" }, " Also read at the same step"],
+                ["The same string is also read as another identifier at the same step."]
+              ]
+            },
+            {
+              "id": "note-renamed",
+              "cells": [
+                [{ "kind": "code", "text": "renamed" }, " Former name"],
+                ["The name typed is a former name of the answer gene, which carries another name today."]
+              ]
+            },
+            {
+              "id": "note-replaced",
+              "cells": [
+                [{ "kind": "code", "text": "replaced" }, " Replaced by another ID"],
+                ["The answer is another gene ID than the one read, by one chain of links."]
+              ]
+            },
+            {
+              "id": "note-merged",
+              "cells": [
+                [{ "kind": "code", "text": "merged" }, " Other genes merged in"],
+                ["The answer gene also receives other genes of the release read (a merge of Ensembl’s)."]
+              ]
+            },
+            {
+              "id": "note-lowest-score",
+              "cells": [
+                [{ "kind": "code", "text": "lowest_score" }, " Lowest Ensembl score"],
+                ["The lowest of Ensembl’s mapping scores on the best answer’s path, stated exactly."]
+              ]
+            },
+            {
+              "id": "note-history-places-unknown",
+              "cells": [
+                [{ "kind": "code", "text": "history_places_unknown" }, " History step, places unknown"],
+                [
+                  "A step of Ensembl’s history on the best answer’s path joins genes whose places cannot be compared (never on one assembly at one time, and nothing tells them apart); the path follows Ensembl’s record."
+                ]
+              ]
+            },
+            {
+              "id": "note-listed-as-copy",
+              "cells": [
+                [{ "kind": "code", "text": "listed_as_copy" }, " Also listed as a copy"],
+                [
+                  "The best answer is also listed among the copies the result sets apart (",
+                  { "kind": "code", "text": "alternative_locus_genes" },
+                  "): code that drops the genes of that list would drop it."
+                ]
+              ]
+            },
+            {
+              "id": "note-one-gene",
+              "cells": [
+                [{ "kind": "code", "text": "one_gene" }, " Every ID of the gene"],
+                [
+                  "The targets are every ID the best gene carries in the target database: IDTrack converts at the level of the gene."
+                ]
+              ]
+            },
+            {
+              "id": "note-projected-symbols",
+              "cells": [
+                [{ "kind": "code", "text": "projected_symbols" }, " Projected symbols"],
+                [
+                  "The database asked is a symbol database that is not the organism’s name authority: it holds another authority’s symbols as Ensembl projects them onto the organism’s genes."
+                ]
+              ]
+            },
+            {
+              "id": "note-cross-reference",
+              "cells": [
+                [{ "kind": "code", "text": "cross_reference" }, " Cross-reference"],
+                [
+                  "The answer is read through, or answers in, a database of accessions: its IDs reach the graph as Ensembl’s cross-references, so an ID answers the gene Ensembl gives it."
+                ]
+              ]
+            },
+            {
+              "id": "note-target-at-other-releases",
+              "cells": [
+                [{ "kind": "code", "text": "target_at_other_releases" }, " IDs at other releases"],
+                [
+                  "No gene of the answer has an ID in the target database at the target release, but the database gives the gene IDs at other releases."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "note-tones", "title": "Tones" },
+        {
+          "kind": "table",
+          "codes": "`note_tones` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "tone-warning",
+              "cells": [
+                [{ "kind": "code", "text": "warning" }],
+                ["It changes how far the answer can be trusted: read it before using the answer."]
+              ]
+            },
+            {
+              "id": "tone-fact",
+              "cells": [
+                [{ "kind": "code", "text": "fact" }],
+                ["It says what happened, and does not change how far the answer can be trusted."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reading",
+      "title": "How the text was read",
+      "blocks": [
+        { "kind": "heading", "id": "match-steps", "title": "Match" },
+        {
+          "kind": "text",
+          "content": [
+            "The last part of ",
+            { "kind": "code", "text": "match" },
+            ". ",
+            { "kind": "code", "text": "synonym:exact" },
+            " is a synonym, written as the database writes it."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`match_steps` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "match-exact",
+              "cells": [
+                [{ "kind": "code", "text": "exact" }, " Exact"],
+                ["The identifier as written (for an external identifier: as a database wrote it at the release read)."]
+              ]
+            },
+            {
+              "id": "match-case",
+              "cells": [[{ "kind": "code", "text": "case" }, " Case"], ["The identifier when letter case is ignored."]]
+            },
+            {
+              "id": "match-separator",
+              "cells": [
+                [{ "kind": "code", "text": "separator" }, " Separator"],
+                ["The identifier when ‘-’, ‘_’ and ‘.’ are taken as one character (and letter case is ignored)."]
+              ]
+            },
+            {
+              "id": "match-version",
+              "cells": [
+                [{ "kind": "code", "text": "version" }, " Version"],
+                [
+                  "A sequence accession with the version written after it, read where Ensembl’s cross references attached that version."
+                ]
+              ]
+            },
+            {
+              "id": "match-version-newer-than-graph",
+              "cells": [
+                [{ "kind": "code", "text": "version_newer_than_graph" }, " Version newer than the graph"],
+                [
+                  "An Ensembl ID or a sequence accession with a version newer than every version the graph holds, read as its latest version (an ID active, an accession attached, at the graph’s last release)."
+                ]
+              ]
+            },
+            {
+              "id": "match-version-not-judged",
+              "cells": [
+                [{ "kind": "code", "text": "version_not_judged" }, " Version not judged"],
+                [
+                  "A sequence accession with a version that is not judged: Ensembl’s records hold only an edit counter of the records of its database (UniProt’s entry version), so the accession is read without it."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "match-prefixes", "title": "Before the match" },
+        { "kind": "text", "content": ["Each part of ", { "kind": "code", "text": "match" }, " before the last."] },
+        {
+          "kind": "table",
+          "codes": "`match_prefixes` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "match-prefix-copy",
+              "cells": [
+                [{ "kind": "code", "text": "copy" }, " Copy"],
+                [
+                  "In a batch: a name made unique by a single-cell tool (another item of the batch with -1, .1 or _1 appended, itself no exact name at the release it is read at alone); the result is that item’s."
+                ]
+              ]
+            },
+            {
+              "id": "match-prefix-unicode",
+              "cells": [
+                [{ "kind": "code", "text": "unicode" }, " Unicode"],
+                [
+                  "Unicode was normalised before matching: invisible and control characters (zero-width characters, byte-order marks, bidirectional marks, soft hyphens) removed, compatibility forms (NFKC: full-width letters and digits) and Unicode dashes read as their plain characters."
+                ]
+              ]
+            },
+            {
+              "id": "match-prefix-punctuation",
+              "cells": [
+                [{ "kind": "code", "text": "punctuation" }, " Punctuation"],
+                [
+                  "Stray punctuation was removed before matching: quotes or brackets around the identifier, and the punctuation that ends a sentence, a clause or an item of a list at its end (a semicolon, comma, full stop, colon, exclamation or question mark)."
+                ]
+              ]
+            },
+            {
+              "id": "match-prefix-par-y",
+              "cells": [
+                [{ "kind": "code", "text": "par_y" }, " Y copy"],
+                [
+                  "GENCODE’s form of the Y copy of a pseudoautosomal gene (<ID>_PAR_Y) was read as the gene’s ID; the Y copy is reported apart."
+                ]
+              ]
+            },
+            {
+              "id": "match-prefix-lrg",
+              "cells": [
+                [{ "kind": "code", "text": "lrg" }, " LRG record"],
+                ["An LRG record’s ID, answered with the gene the record describes."]
+              ]
+            },
+            {
+              "id": "match-prefix-isoform",
+              "cells": [
+                [{ "kind": "code", "text": "isoform" }, " Isoform"],
+                [
+                  "An isoform accession (<accession>-<n>) that the graph holds without links, read as written: the genes that hold it at the release read."
+                ]
+              ]
+            },
+            {
+              "id": "match-prefix-isoform-entry",
+              "cells": [
+                [{ "kind": "code", "text": "isoform_entry" }, " Isoform entry"],
+                [
+                  "An isoform accession (<accession>-<n>), read as its entry where no link of the isoform itself exists."
+                ]
+              ]
+            },
+            {
+              "id": "match-prefix-embedded",
+              "cells": [
+                [{ "kind": "code", "text": "embedded" }, " Embedded"],
+                [
+                  "A label of a form that embeds another identifier of its database (measured in the graph: a prefix before the database’s own accession), read as that identifier."
+                ]
+              ]
+            },
+            {
+              "id": "match-prefix-synonym",
+              "cells": [
+                [{ "kind": "code", "text": "synonym" }, " Synonym"],
+                ["A synonym that a database records for the gene, not the name the database gives it."]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "reading-reasons", "title": "Other readings" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "reason" },
+            " of each of the ",
+            { "kind": "code", "text": "other_readings" },
+            "."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`reading_reasons` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "reading-symbol-without-case",
+              "cells": [
+                [{ "kind": "code", "text": "symbol_without_case" }, " Symbol without case"],
+                [
+                  "In an organism whose symbols follow a letter-case convention, a string written otherwise that is not exactly a name is read first as a symbol of the organism without letter case, where that names exactly one gene; this reading came after it."
+                ]
+              ]
+            },
+            {
+              "id": "reading-make-unique-suffix",
+              "cells": [
+                [{ "kind": "code", "text": "make_unique_suffix" }, " Number added to a repeated name"],
+                [
+                  "The string ends in a suffix that single-cell tools append to make names unique (-1, .1, _1); reading it, with its separators taken as one or without letter case, as a synonym of another gene than the string before the suffix names is not taken."
+                ]
+              ]
+            },
+            {
+              "id": "reading-other-release",
+              "cells": [
+                [{ "kind": "code", "text": "other_release" }, " Other release"],
+                [
+                  "The string means this identifier at other releases only (the releases listed), not at the release it was read at: what it meant at another time (a name of one gene then, a synonym of another gene now). Give ",
+                  { "kind": "code", "text": "from_release" },
+                  " to read it there."
+                ]
+              ]
+            },
+            {
+              "id": "reading-not-followed",
+              "cells": [
+                [{ "kind": "code", "text": "not_followed" }, " Not followed"],
+                [
+                  "The string has this other reading (for a meaning of other releases, at the releases listed), and the search that follows it to the target release needed more than its budget: its genes are not listed. The answer never rests on a reading beside it. Give ",
+                  { "kind": "code", "text": "from_release" },
+                  " to read the string at a release of that meaning, and a larger ",
+                  { "kind": "code", "text": "budget_states" },
+                  " to follow it."
+                ]
+              ]
+            },
+            {
+              "id": "reading-unversioned-database",
+              "cells": [
+                [{ "kind": "code", "text": "unversioned_database" }, " Unversioned database"],
+                [
+                  "The string is an identifier followed by a version, and the identifier is, at the release read, also an ID of a database that writes its IDs without a version (an NCBI gene ID spelt like a numeric Havana ID of the early releases): where no database has the identifier with that version at that release, the string has two readings, and this is the other one (the identifier as that database’s ID, without the suffix)."
+                ]
+              ]
+            },
+            {
+              "id": "reading-same-step",
+              "cells": [
+                [{ "kind": "code", "text": "same_step" }, " Read at the same step"],
+                [
+                  "The step that matched reached this identifier as well, at the same release; its candidates are part of the answer, ranked with those of the reading taken by the same evidence of lineage."
+                ]
+              ]
+            },
+            {
+              "id": "reading-synonym-of-another-gene",
+              "cells": [
+                [{ "kind": "code", "text": "synonym_of_another_gene" }, " Synonym of another gene"],
+                [
+                  "At the release read, the string that was read as a name is also a synonym that a database records for other genes than the name’s: this is that reading."
+                ]
+              ]
+            },
+            {
+              "id": "reading-spreadsheet-date",
+              "cells": [
+                [{ "kind": "code", "text": "spreadsheet_date" }, " Spreadsheet date"],
+                [
+                  "The string is of a form a spreadsheet gives a symbol it read as a date; this is a symbol of the release read that a spreadsheet turns into that form."
+                ]
+              ]
+            },
+            {
+              "id": "reading-greek-letter",
+              "cells": [
+                [{ "kind": "code", "text": "greek_letter" }, " Greek letter"],
+                [
+                  "The string holds a Greek letter; this is the reading with the letter written as its Latin initial (the first letter of its name in Unicode)."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "name-kinds", "title": "Who had the text" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "kind" },
+            " in ",
+            { "kind": "code", "text": "had_by" },
+            ": what a database gave the text to a gene as."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`name_kinds` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "name-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "symbol" }],
+                ["The gene’s symbol by the organism’s name authority (HGNC for human, MGI for mouse)."]
+              ]
+            },
+            {
+              "id": "name-name",
+              "cells": [
+                [{ "kind": "code", "text": "name" }],
+                [
+                  "The gene’s name in another database, or in a second name authority where the first names the gene otherwise (HGNC after VGNC for pig); or Ensembl’s own name of it after the clone it lies on."
+                ]
+              ]
+            },
+            {
+              "id": "name-synonym",
+              "cells": [[{ "kind": "code", "text": "synonym" }], ["A synonym that the database records for the gene."]]
+            },
+            {
+              "id": "name-identifier",
+              "cells": [
+                [{ "kind": "code", "text": "identifier" }],
+                ["The database’s own identifier of the gene, of one of its transcripts or of one of its proteins."]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "text-forms", "title": "Forms of a text" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "form" },
+            " of an answer: what a text that was not found is by its form. IDTrack read none of it; ",
+            { "kind": "code", "text": "identifiers" },
+            " has what in it to ask."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`text_forms` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "form-y-copy",
+              "cells": [
+                [{ "kind": "code", "text": "y_copy" }, " Y copy"],
+                [
+                  "GENCODE’s older ID of the copy of a gene or transcript on Y, ",
+                  { "kind": "code", "text": "ENSGR" },
+                  " in the place of ",
+                  { "kind": "code", "text": "ENSG0" },
+                  ". ",
+                  { "kind": "code", "text": "identifiers" },
+                  " holds the ID as GENCODE writes it now, with ",
+                  { "kind": "code", "text": "_PAR_Y" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "form-authority-number",
+              "cells": [
+                [{ "kind": "code", "text": "authority_number" }, " Number at the name authority"],
+                [
+                  "The number of a gene at the organism’s name authority (",
+                  { "kind": "code", "text": "HGNC:11998" },
+                  "). ",
+                  { "kind": "code", "text": "identifiers" },
+                  " holds the gene’s symbol; empty where no gene of the graph has the number."
+                ]
+              ]
+            },
+            {
+              "id": "form-ncbi-number",
+              "cells": [
+                [{ "kind": "code", "text": "ncbi_number" }, " NCBI gene number"],
+                [
+                  "The number of a gene at NCBI with a word before it (",
+                  { "kind": "code", "text": "GeneID:7157" },
+                  ", or ",
+                  { "kind": "code", "text": "LOC7157" },
+                  ", NCBI’s name for a gene without a symbol). ",
+                  { "kind": "code", "text": "identifiers" },
+                  " holds the number; empty where the graph does not."
+                ]
+              ]
+            },
+            {
+              "id": "form-omim-number",
+              "cells": [
+                [{ "kind": "code", "text": "omim_number" }, " OMIM number"],
+                ["A number of OMIM: of a disease or of a gene’s entry there, which the graph does not hold."]
+              ]
+            },
+            {
+              "id": "form-omim-or-ncbi-number",
+              "cells": [
+                [{ "kind": "code", "text": "omim_or_ncbi_number" }, " OMIM or NCBI number"],
+                [
+                  "Six digits that begin with 1 to 6: the form of a number of OMIM. IDTrack reads digits as the number of a gene at NCBI, which has some of the same."
+                ]
+              ]
+            },
+            {
+              "id": "form-genome-position",
+              "cells": [
+                [{ "kind": "code", "text": "genome_position" }, " Genome position"],
+                ["A place on the genome, a chromosome band or a change of the sequence at a place."]
+              ]
+            },
+            {
+              "id": "form-variant-number",
+              "cells": [
+                [{ "kind": "code", "text": "variant_number" }, " Variant number"],
+                ["The number of a variant at dbSNP, ClinVar or COSMIC."]
+              ]
+            },
+            {
+              "id": "form-variant",
+              "cells": [
+                [{ "kind": "code", "text": "variant" }, " Variant"],
+                [
+                  "A variant of a gene, in the form of HGVS or as a gene and a change of its protein. ",
+                  { "kind": "code", "text": "identifiers" },
+                  " holds the transcript, protein or gene it is told of."
+                ]
+              ]
+            },
+            {
+              "id": "form-probe",
+              "cells": [
+                [{ "kind": "code", "text": "probe" }, " Probe"],
+                ["A probe or a probe set of a microarray (Affymetrix, Illumina, Agilent)."]
+              ]
+            },
+            {
+              "id": "form-uniprot-accession",
+              "cells": [
+                [{ "kind": "code", "text": "uniprot_accession" }, " UniProt accession"],
+                ["An accession of UniProt that the graph does not hold: as a rule one merged into another entry."]
+              ]
+            },
+            {
+              "id": "form-uniprot-isoform",
+              "cells": [
+                [{ "kind": "code", "text": "uniprot_isoform" }, " UniProt isoform"],
+                [
+                  "An isoform of UniProt’s. ",
+                  { "kind": "code", "text": "identifiers" },
+                  " holds the accession of its entry."
+                ]
+              ]
+            },
+            {
+              "id": "form-uniprot-entry-name",
+              "cells": [
+                [{ "kind": "code", "text": "uniprot_entry_name" }, " UniProt entry name"],
+                [
+                  "The name of an entry of UniProt (",
+                  { "kind": "code", "text": "P53_HUMAN" },
+                  "), which changes and is no accession."
+                ]
+              ]
+            },
+            {
+              "id": "form-rnacentral",
+              "cells": [[{ "kind": "code", "text": "rnacentral" }, " RNAcentral ID"], ["An ID of RNAcentral."]]
+            },
+            {
+              "id": "form-holds-identifiers",
+              "cells": [
+                [{ "kind": "code", "text": "holds_identifiers" }, " Text that holds identifiers"],
+                [
+                  "A text that is no identifier but holds some, or two in one. ",
+                  { "kind": "code", "text": "identifiers" },
+                  " holds them."
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "support",
+      "title": "What the answer rests on",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "The column ",
+            { "kind": "code", "text": "class" },
+            " of a table joins four of these with ",
+            { "kind": "code", "text": "/" },
+            ": what decided, the agreement, the assemblies, and whether there was a fork, as in ",
+            { "kind": "code", "text": "record/single/same/no_fork" },
+            "."
+          ]
+        },
+        { "kind": "heading", "id": "routes", "title": "Route" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "route" },
+            " of an answer and of each candidate, with what the pages call it."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`routes` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "route-same-id",
+              "cells": [
+                [{ "kind": "code", "text": "same_id" }, " Same gene ID"],
+                [
+                  "The identifier is the answer’s gene ID (a version of it), or a name of it at the release read: no link between two gene IDs."
+                ]
+              ]
+            },
+            {
+              "id": "route-gene-record",
+              "cells": [
+                [{ "kind": "code", "text": "gene_record" }, " Recorded link"],
+                ["Every link between two gene IDs is an event of Ensembl’s gene ID history."]
+              ]
+            },
+            {
+              "id": "route-transcript-record",
+              "cells": [
+                [{ "kind": "code", "text": "transcript_record" }, " By its transcripts"],
+                [
+                  "The answer is Ensembl’s own statement at another level: the gene that holds, at the target release, the transcripts of the gene read, each carried by its own stable ID or by its own recorded events (a translation where its transcript cannot be carried)."
+                ]
+              ]
+            },
+            {
+              "id": "route-inferred",
+              "cells": [
+                [{ "kind": "code", "text": "inferred" }, " Inferred link"],
+                [
+                  "The answer is IDTrack’s inference where Ensembl’s record ends: the gene at the identical place, or a gene that carried the same identifier."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "decided-by", "title": "What decided" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "decided_by" },
+            " of an answer: the kind of ",
+            { "kind": "link", "to": "/docs/codes#statements", "content": ["statement"] },
+            " that gave it."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`decided_by` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "decided-by-same-release",
+              "cells": [
+                [{ "kind": "code", "text": "same_release" }],
+                [
+                  "The identifier was asked for the release it was read at: the answer is that release’s own table (the rows of evidence are read and shown beside it)."
+                ]
+              ]
+            },
+            {
+              "id": "decided-by-record",
+              "cells": [[{ "kind": "code", "text": "record" }], ["Ensembl’s gene record names the answer, one gene."]]
+            },
+            {
+              "id": "decided-by-content",
+              "cells": [
+                [{ "kind": "code", "text": "content" }],
+                [
+                  "Ensembl’s gene record is silent; the transcripts of the gene read name one gene at the target release, the answer."
+                ]
+              ]
+            },
+            {
+              "id": "decided-by-place",
+              "cells": [
+                [{ "kind": "code", "text": "place" }],
+                ["Ensembl’s gene record and the transcripts are silent; the gene at the identical place is the answer."]
+              ]
+            },
+            {
+              "id": "decided-by-shared-identifier",
+              "cells": [
+                [{ "kind": "code", "text": "shared_identifier" }],
+                ["A shared identifier produced the answer, where every kind of statement is silent."]
+              ]
+            },
+            {
+              "id": "decided-by-tie",
+              "cells": [
+                [{ "kind": "code", "text": "tie" }],
+                [
+                  "The kind of statement that spoke first names several genes, or the first exception makes a tie of the ID and the gene that holds more of its transcripts: the genes are returned together."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "agreements", "title": "Agreement" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "agreement" },
+            " of an answer: whether independent ",
+            { "kind": "link", "to": "/docs/codes#origins", "content": ["origins"] },
+            " name the same gene."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`agreements` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "agreement-corroborated",
+              "cells": [
+                [{ "kind": "code", "text": "corroborated" }],
+                ["Two or three independent origins name the answer, and none that speaks names only other genes."]
+              ]
+            },
+            {
+              "id": "agreement-single",
+              "cells": [
+                [{ "kind": "code", "text": "single" }],
+                ["One origin names the answer, and none that speaks names only other genes."]
+              ]
+            },
+            {
+              "id": "agreement-contested",
+              "cells": [
+                [{ "kind": "code", "text": "contested" }],
+                ["An origin that speaks names only other genes (the counts for and against are given)."]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "origins", "title": "Origins" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "origins_for" },
+            " and ",
+            { "kind": "code", "text": "origins_against" },
+            " of an answer."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`origins` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "origin-mapping",
+              "cells": [
+                [{ "kind": "code", "text": "mapping" }],
+                ["Ensembl’s mapping of stable IDs between releases: the gene record and the content."]
+              ]
+            },
+            {
+              "id": "origin-coordinates",
+              "cells": [[{ "kind": "code", "text": "coordinates" }], ["Where the genes lie on the genome: the place."]]
+            },
+            {
+              "id": "origin-attachment",
+              "cells": [
+                [{ "kind": "code", "text": "attachment" }],
+                [
+                  "The attachment of another database’s record to a gene: the keys and a shared identifier (Ensembl’s attachment and the database’s own pair of one record count once)."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "statements", "title": "Statements" },
+        { "kind": "text", "content": ["What each kind of evidence can say, in the order in which IDTrack asks."] },
+        {
+          "kind": "table",
+          "codes": "`statements` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "statement-record",
+              "cells": [
+                [{ "kind": "code", "text": "record" }],
+                [
+                  "The genes of the target release that Ensembl’s gene-level events reach from the gene read; its own ID where it is listed there."
+                ]
+              ]
+            },
+            {
+              "id": "statement-content",
+              "cells": [
+                [{ "kind": "code", "text": "content" }],
+                [
+                  "The genes of the target release that hold the transcripts the gene had at the release read, each carried by its own stable ID, else by its own recorded events; a translation stands for a transcript that cannot be carried."
+                ]
+              ]
+            },
+            {
+              "id": "statement-place",
+              "cells": [
+                [{ "kind": "code", "text": "place" }],
+                [
+                  "The gene of the target release at the identical place of the gene read (one assembly, or carried by Ensembl’s mapping of the assemblies)."
+                ]
+              ]
+            },
+            {
+              "id": "statement-keys",
+              "cells": [
+                [{ "kind": "code", "text": "keys" }],
+                [
+                  "The records of other databases the gene read held at the release read (a naming committee’s record, the NCBI gene, a protein or transcript entry), on the genes another kind names that hold them at the target release; rows of evidence that name no gene and decide nothing."
+                ]
+              ]
+            },
+            {
+              "id": "statement-shared-identifier",
+              "cells": [
+                [{ "kind": "code", "text": "shared_identifier" }],
+                [
+                  "The genes that carried an identifier the gene read carried, where their places overlap or cannot be compared."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "evidence-kinds", "title": "Rows of evidence" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "kind" },
+            " of each row of ",
+            { "kind": "code", "text": "evidence" },
+            ", and the ",
+            { "kind": "code", "text": "links" },
+            " of a candidate."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`evidence_kinds` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "evidence-same-id",
+              "cells": [
+                [{ "kind": "code", "text": "same_id" }],
+                ["The gene ID read is listed at the target release (a version of it)."]
+              ]
+            },
+            {
+              "id": "evidence-gene-record",
+              "cells": [
+                [{ "kind": "code", "text": "gene_record" }],
+                [
+                  "Events of Ensembl’s gene ID history lead from the gene read to the gene (each with its score and its fork)."
+                ]
+              ]
+            },
+            {
+              "id": "evidence-kept-transcript",
+              "cells": [
+                [{ "kind": "code", "text": "kept_transcript" }],
+                [
+                  "Transcripts of the gene read are listed under the gene at the target release, by their own stable IDs."
+                ]
+              ]
+            },
+            {
+              "id": "evidence-transcript-history",
+              "cells": [
+                [{ "kind": "code", "text": "transcript_history" }],
+                ["Transcripts of the gene read lead, by their own recorded events, to transcripts of the gene."]
+              ]
+            },
+            {
+              "id": "evidence-kept-translation",
+              "cells": [
+                [{ "kind": "code", "text": "kept_translation" }],
+                [
+                  "Translations standing for transcripts that cannot be carried are listed under the gene, by their own IDs."
+                ]
+              ]
+            },
+            {
+              "id": "evidence-translation-history",
+              "cells": [
+                [{ "kind": "code", "text": "translation_history" }],
+                [
+                  "Translations standing for transcripts that cannot be carried lead, by their recorded events, to the gene."
+                ]
+              ]
+            },
+            {
+              "id": "evidence-same-coordinates",
+              "cells": [
+                [{ "kind": "code", "text": "same_coordinates" }],
+                ["The gene lies at the identical place of the gene read."]
+              ]
+            },
+            {
+              "id": "evidence-nearest-place",
+              "cells": [
+                [{ "kind": "code", "text": "nearest_place" }],
+                [
+                  "Among genes another kind names, the gene lies nearest the place of the gene read (a class of ",
+                  {
+                    "kind": "link",
+                    "to": "/docs/codes#place-classes",
+                    "content": [{ "kind": "code", "text": "place_classes" }]
+                  },
+                  "); it names no gene and decides nothing."
+                ]
+              ]
+            },
+            {
+              "id": "evidence-part",
+              "cells": [
+                [{ "kind": "code", "text": "part" }],
+                [
+                  "The gene only overlaps or contains the place of the gene read: a candidate, never the answer by that fact."
+                ]
+              ]
+            },
+            {
+              "id": "evidence-record-key",
+              "cells": [
+                [{ "kind": "code", "text": "record_key" }],
+                [
+                  "Records of other databases that the gene read held at the release read are the gene’s at the release held; the row names no gene and decides nothing."
+                ]
+              ]
+            },
+            {
+              "id": "evidence-shared-identifier",
+              "cells": [
+                [{ "kind": "code", "text": "shared_identifier" }],
+                [
+                  "The gene, or a gene whose record leads to it, carried identifiers that the gene read, or a gene its record leads to, carried, where a rule of ",
+                  {
+                    "kind": "link",
+                    "to": "/docs/codes#shared-identifier-rules",
+                    "content": [{ "kind": "code", "text": "shared_identifier_rules" }]
+                  },
+                  " takes them."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "place-classes", "title": "Two places compared" },
+        { "kind": "text", "content": [{ "kind": "code", "text": "place" }, " of a row of evidence."] },
+        {
+          "kind": "table",
+          "codes": "`place_classes` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "place-identical",
+              "cells": [
+                [{ "kind": "code", "text": "identical" }],
+                [
+                  "The same assembly (or carried by Ensembl’s mapping of the assemblies), sequence region, strand, first and last base."
+                ]
+              ]
+            },
+            {
+              "id": "place-half",
+              "cells": [
+                [{ "kind": "code", "text": "half" }],
+                ["On one strand of one sequence region, each place covers at least half of the other."]
+              ]
+            },
+            {
+              "id": "place-overlap",
+              "cells": [
+                [{ "kind": "code", "text": "overlap" }],
+                ["On one strand of one sequence region, the two places share a base."]
+              ]
+            },
+            {
+              "id": "place-apart",
+              "cells": [
+                [{ "kind": "code", "text": "apart" }],
+                [
+                  "On one assembly, or through Ensembl’s mapping of the assemblies, the two places share no base on one strand of one sequence region; places on different sequence regions are compared only where both genes lie on the reference sequence, and a gene on a patch or an alternate locus only on its own region. It names no gene and selects none; no row of evidence carries it."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "assembly-relations", "title": "Two assemblies" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "assembly_relation" },
+            " of an answer: the assembly of the release read, against the one of the target release."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`assembly_relations` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "assemblies-same",
+              "cells": [[{ "kind": "code", "text": "same" }], ["One assembly serves both releases."]]
+            },
+            {
+              "id": "assemblies-chain",
+              "cells": [
+                [{ "kind": "code", "text": "chain" }],
+                [
+                  "Two assemblies, and Ensembl publishes a mapping of the earlier onto the later (directly, or through the assembly between them)."
+                ]
+              ]
+            },
+            {
+              "id": "assemblies-none",
+              "cells": [[{ "kind": "code", "text": "none" }], ["Two assemblies that no published mapping joins."]]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "candidate-fields", "title": "Fields of a candidate" },
+        { "kind": "text", "content": ["What each of the ", { "kind": "code", "text": "candidates" }, " has."] },
+        {
+          "kind": "table",
+          "codes": "`candidate_fields` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "candidate-gene",
+              "cells": [
+                [{ "kind": "code", "text": "gene" }],
+                [
+                  "The Ensembl gene (",
+                  { "kind": "code", "text": "<id>.<version>" },
+                  ") at the target release through which the target was reached."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-target",
+              "cells": [
+                [{ "kind": "code", "text": "target" }],
+                [
+                  "The ID in the target database, as that database wrote it at the target release (the gene itself for ",
+                  { "kind": "code", "text": "ensembl_gene" },
+                  ")."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-best",
+              "cells": [
+                [{ "kind": "code", "text": "best" }],
+                ["Part of the best answer (several candidates are best in a tie)."]
+              ]
+            },
+            {
+              "id": "candidate-entry-gene",
+              "cells": [
+                [{ "kind": "code", "text": "entry_gene" }],
+                ["The gene the identifier was read as at the starting release, from which this gene was reached."]
+              ]
+            },
+            {
+              "id": "candidate-entry-databases",
+              "cells": [
+                [{ "kind": "code", "text": "entry_databases" }],
+                [
+                  "The databases that attach the identifier to the entry gene at the starting release (for an Ensembl ID, the Ensembl relation that reads it: ",
+                  { "kind": "code", "text": "base_ensembl_gene" },
+                  ", …); a synonym’s database by its own name."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-authority",
+              "cells": [
+                [{ "kind": "code", "text": "authority" }],
+                [
+                  "A name authority gives the identifier to the entry gene as its symbol at the starting release: HGNC, MGI or VGNC (the symbol databases of the organism) or NCBI’s official symbol (",
+                  { "kind": "code", "text": "NCBI gene (formerly Entrezgene)" },
+                  "), not as a synonym (such a symbol is read before any synonym of another gene)."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-display-name",
+              "cells": [
+                [{ "kind": "code", "text": "display_name" }],
+                [
+                  "The identifier is the display name of the entry gene at the starting release (",
+                  { "kind": "code", "text": "gene.display_xref_id" },
+                  ": Ensembl’s own name of the gene there, whatever database it came from). Among the genes a name is read as at one release such a gene is taken first, before the number of databases that attach the name. It holds for the string as typed: where the string has letters of both cases, only a display name that its database spelt so; a string in one letter case carries no evidence of case and is read without it."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-display-rank",
+              "cells": [
+                [{ "kind": "code", "text": "display_rank" }],
+                [
+                  "How the identifier is the display name of the entry gene, as the reading compares it: 0 the display name (for a string in one letter case in an organism whose symbols are written in mixed case, the display name of a name authority, read without letter case); 1 for such a string, the display name of another source; 2 not its display name (",
+                  { "kind": "code", "text": "display_name" },
+                  " is ",
+                  { "kind": "code", "text": "false" },
+                  " only then)."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-final-confidence",
+              "cells": [
+                [{ "kind": "code", "text": "final_confidence" }],
+                [
+                  "0: the target is attached to the gene at the target release; 1: attached to a transcript or translation that belonged to the gene at another release; ",
+                  { "kind": "code", "text": "null" },
+                  ": no gene has an ID in the target database and the gene itself is the target."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-path",
+              "cells": [
+                [{ "kind": "code", "text": "path" }],
+                [
+                  "With ",
+                  { "kind": "code", "text": "explain" },
+                  ": the indices of ",
+                  { "kind": "code", "text": "path.steps" },
+                  " from the identifier to the gene it was read as (",
+                  { "kind": "code", "text": "entry_gene" },
+                  ") and on to ",
+                  { "kind": "code", "text": "gene" },
+                  ", in order: Ensembl’s record walked to it, the steps through a shared identifier, or one step of the strongest kind of its voting rows that a step shows. A candidate reached by none of these, such as one that only rows that do not vote name (",
+                  { "kind": "code", "text": "links" },
+                  " is empty), has the steps to ",
+                  { "kind": "code", "text": "entry_gene" },
+                  " alone. Empty without ",
+                  { "kind": "code", "text": "explain" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-final-path",
+              "cells": [
+                [{ "kind": "code", "text": "final_path" }],
+                [
+                  "With ",
+                  { "kind": "code", "text": "explain" },
+                  ": the indices of the steps from ",
+                  { "kind": "code", "text": "gene" },
+                  " to ",
+                  { "kind": "code", "text": "target" },
+                  " (empty when the gene is the target)."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-route",
+              "cells": [
+                [{ "kind": "code", "text": "route" }],
+                [
+                  "What the candidate rests on, a key of ",
+                  { "kind": "link", "to": "/docs/codes#routes", "content": [{ "kind": "code", "text": "routes" }] },
+                  "; ",
+                  { "kind": "code", "text": "null" },
+                  " where ",
+                  { "kind": "code", "text": "links" },
+                  " is empty."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-links",
+              "cells": [
+                [{ "kind": "code", "text": "links" }],
+                [
+                  "The kinds of the rows of ",
+                  { "kind": "code", "text": "evidence" },
+                  " that name the candidate’s gene and vote (keys of ",
+                  {
+                    "kind": "link",
+                    "to": "/docs/codes#evidence-kinds",
+                    "content": [{ "kind": "code", "text": "evidence_kinds" }]
+                  },
+                  "), each once, the strongest first. Empty where only rows that do not vote name it: a transcript whose record leads to several IDs or whose ID has several holders, a holder that lies apart or across the mitochondrial genome and a nuclear sequence, a gene that only overlaps the place, a step of the record across the two genomes (then ",
+                  { "kind": "code", "text": "route" },
+                  " is ",
+                  { "kind": "code", "text": "null" },
+                  "). Such a candidate is never part of the best answer."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-place-at-start",
+              "cells": [
+                [{ "kind": "code", "text": "place_at_start" }],
+                [
+                  "Where ",
+                  { "kind": "code", "text": "entry_gene" },
+                  " lies at the release read; ",
+                  { "kind": "code", "text": "null" },
+                  " where the graph holds no place or it was not asked."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-place-at-target",
+              "cells": [
+                [{ "kind": "code", "text": "place_at_target" }],
+                [
+                  "Where ",
+                  { "kind": "code", "text": "gene" },
+                  " lies at the target release; ",
+                  { "kind": "code", "text": "null" },
+                  " likewise."
+                ]
+              ]
+            },
+            {
+              "id": "candidate-content",
+              "cells": [
+                [{ "kind": "code", "text": "content" }],
+                [
+                  "How many of the transcripts that the gene read had at the release read this gene holds at the target release, and how many the gene read had (",
+                  { "kind": "code", "text": "(7, 8)" },
+                  ": 7 of 8); ",
+                  { "kind": "code", "text": "null" },
+                  " where the engine did not state it."
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "path",
+      "title": "The path",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "An answer has its ",
+            { "kind": "code", "text": "path" },
+            " where the request says ",
+            { "kind": "code", "text": "explain=true" },
+            "."
+          ]
+        },
+        { "kind": "heading", "id": "step-kinds", "title": "Steps" },
+        {
+          "kind": "text",
+          "content": [{ "kind": "code", "text": "kind" }, " of each of the ", { "kind": "code", "text": "steps" }, "."]
+        },
+        {
+          "kind": "table",
+          "codes": "`step_kinds` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "step-identity",
+              "cells": [
+                [{ "kind": "code", "text": "identity" }],
+                ["The gene is its own answer: it exists at the target release."]
+              ]
+            },
+            {
+              "id": "step-entry",
+              "cells": [
+                [{ "kind": "code", "text": "entry" }],
+                ["From the identifier to the gene it stands for at the release it is read at."]
+              ]
+            },
+            {
+              "id": "step-history",
+              "cells": [[{ "kind": "code", "text": "history" }], ["An event of Ensembl’s gene ID history."]]
+            },
+            {
+              "id": "step-self-loop",
+              "cells": [
+                [{ "kind": "code", "text": "self_loop" }],
+                ["A scored re-mapping of a gene to itself in Ensembl’s history."]
+              ]
+            },
+            {
+              "id": "step-transcript-history",
+              "cells": [
+                [{ "kind": "code", "text": "transcript_history" }],
+                ["Transcripts of the gene lead, by their own recorded events, to transcripts of another gene."]
+              ]
+            },
+            {
+              "id": "step-translation-history",
+              "cells": [
+                [{ "kind": "code", "text": "translation_history" }],
+                ["Translations of the gene lead, by their own recorded events, to translations of another gene."]
+              ]
+            },
+            {
+              "id": "step-kept-transcript",
+              "cells": [
+                [{ "kind": "code", "text": "kept_transcript" }],
+                ["Transcript IDs of the gene that Ensembl lists under another gene at the target release."]
+              ]
+            },
+            {
+              "id": "step-kept-translation",
+              "cells": [
+                [{ "kind": "code", "text": "kept_translation" }],
+                ["Translation IDs of the gene that Ensembl lists under another gene at the target release."]
+              ]
+            },
+            {
+              "id": "step-same-coordinates",
+              "cells": [
+                [{ "kind": "code", "text": "same_coordinates" }],
+                ["IDTrack’s inference where Ensembl’s record ends: the gene at exactly the same place."]
+              ]
+            },
+            {
+              "id": "step-shared-identifier",
+              "cells": [
+                [{ "kind": "code", "text": "shared_identifier" }],
+                [
+                  "One side of a link through a shared identifier (IDTrack’s inference of the last kind): the path leaves a gene through an identifier it carries, or enters another gene that carries the same identifier."
+                ]
+              ]
+            },
+            {
+              "id": "step-final",
+              "cells": [[{ "kind": "code", "text": "final" }], ["From the gene to its ID in the target database."]]
+            },
+            {
+              "id": "step-final-other-release",
+              "cells": [
+                [{ "kind": "code", "text": "final_other_release" }],
+                [
+                  "From the gene to its ID in the target database, attached at the target release to a transcript or translation the gene had at another release."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "step-reasons", "title": "Reasons of a step" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "reason" },
+            " of each of the ",
+            { "kind": "code", "text": "steps" },
+            ", and of each step that was ",
+            { "kind": "code", "text": "refused" },
+            "."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`step_reasons` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "step-reason-identity",
+              "cells": [
+                [{ "kind": "code", "text": "identity" }, " Gene at the target release"],
+                ["The gene exists at the target release."]
+              ]
+            },
+            {
+              "id": "step-reason-entry",
+              "cells": [
+                [{ "kind": "code", "text": "entry" }, " Reading of the identifier"],
+                ["The identifier is attached to this gene at the release it is read at."]
+              ]
+            },
+            {
+              "id": "step-reason-new-version",
+              "cells": [
+                [{ "kind": "code", "text": "new_version" }, " New version"],
+                ["Ensembl’s ID history: a new version of the ID."]
+              ]
+            },
+            {
+              "id": "step-reason-replaced",
+              "cells": [
+                [{ "kind": "code", "text": "replaced" }, " Replacement"],
+                ["Ensembl’s ID history: the ID was replaced by another."]
+              ]
+            },
+            {
+              "id": "step-reason-split",
+              "cells": [[{ "kind": "code", "text": "split" }, " Split"], ["Ensembl’s ID history: a split."]]
+            },
+            {
+              "id": "step-reason-merge",
+              "cells": [[{ "kind": "code", "text": "merge" }, " Merge"], ["Ensembl’s ID history: a merge."]]
+            },
+            {
+              "id": "step-reason-split-and-merge",
+              "cells": [
+                [{ "kind": "code", "text": "split_and_merge" }, " Split and merge"],
+                ["Ensembl’s ID history: a split and a merge."]
+              ]
+            },
+            {
+              "id": "step-reason-self-loop",
+              "cells": [
+                [{ "kind": "code", "text": "self_loop" }, " Gene mapped to itself"],
+                ["Ensembl re-mapped the gene to itself with a score."]
+              ]
+            },
+            {
+              "id": "step-reason-shared-identifier-out",
+              "cells": [
+                [{ "kind": "code", "text": "shared_identifier_out" }, " Leaving through a shared ID"],
+                [
+                  "The history reaches no gene at the target release: the walk leaves the gene through an ID it carries."
+                ]
+              ]
+            },
+            {
+              "id": "step-reason-shared-identifier-in",
+              "cells": [
+                [{ "kind": "code", "text": "shared_identifier_in" }, " Entering through a shared ID"],
+                ["The walk enters another gene that carries the same ID."]
+              ]
+            },
+            {
+              "id": "step-reason-kept-transcript",
+              "cells": [
+                [{ "kind": "code", "text": "kept_transcript" }, " Kept transcript"],
+                ["The gene holds, at the target release, transcripts of the gene read by their own stable IDs."]
+              ]
+            },
+            {
+              "id": "step-reason-transcript-history",
+              "cells": [
+                [{ "kind": "code", "text": "transcript_history" }, " Transcript history"],
+                ["Transcripts of the gene read lead, by their own recorded events, to transcripts of the gene."]
+              ]
+            },
+            {
+              "id": "step-reason-kept-translation",
+              "cells": [
+                [{ "kind": "code", "text": "kept_translation" }, " Kept translation"],
+                [
+                  "The gene holds, at the target release, translations of the gene read by their own stable IDs (standing for transcripts that cannot be carried)."
+                ]
+              ]
+            },
+            {
+              "id": "step-reason-translation-history",
+              "cells": [
+                [{ "kind": "code", "text": "translation_history" }, " Translation history"],
+                ["Translations of the gene read lead, by their own recorded events, to translations of the gene."]
+              ]
+            },
+            {
+              "id": "step-reason-same-coordinates",
+              "cells": [
+                [{ "kind": "code", "text": "same_coordinates" }, " Identical place"],
+                ["The gene lies at the identical place of the gene read."]
+              ]
+            },
+            {
+              "id": "step-reason-final",
+              "cells": [
+                [{ "kind": "code", "text": "final" }, " ID in the target database"],
+                ["The gene carries the ID in the target database at the target release."]
+              ]
+            },
+            {
+              "id": "step-reason-final-other-release",
+              "cells": [
+                [{ "kind": "code", "text": "final_other_release" }, " Attached via another release"],
+                [
+                  "The ID is attached at the target release to a transcript or translation the gene had at another release."
+                ]
+              ]
+            },
+            {
+              "id": "step-reason-mitochondrial-genome",
+              "cells": [
+                [{ "kind": "code", "text": "mitochondrial_genome" }, " Step across two genomes"],
+                [
+                  "Refused: Ensembl’s history gives the ID of a gene of the mitochondrial genome to a gene of a nuclear sequence, or the reverse; that is no lineage, and the walk does not follow it."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "shared-identifier-rules", "title": "Shared identifiers" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "through" },
+            " of each of the ",
+            { "kind": "code", "text": "shared_identifiers" },
+            ": why an identifier that two genes have had was taken as a link, or refused."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`shared_identifier_rules` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "shared-identifier-places-overlap",
+              "cells": [
+                [{ "kind": "code", "text": "places_overlap" }],
+                [
+                  "Taken: the two genes overlap on one assembly, or Ensembl’s mapping of their two assemblies carries one onto the other."
+                ]
+              ]
+            },
+            {
+              "id": "shared-identifier-never-shared",
+              "cells": [
+                [{ "kind": "code", "text": "never_shared" }],
+                [
+                  "Taken: the places of the two genes cannot be compared (two assemblies, a sequence of one name or a scaffold), and no release gives the ID to both: the ID left one gene for the other."
+                ]
+              ]
+            },
+            {
+              "id": "shared-identifier-outside-reference",
+              "cells": [
+                [{ "kind": "code", "text": "outside_reference" }],
+                [
+                  "Taken: a gene lies outside the reference sequence (a copy on a patch, a haplotype, an alternative locus, an LRG record), where places are not compared, both genes carried the ID at one release, and at every such release the genes that carried it are one gene: the copy and the gene it stands for."
+                ]
+              ]
+            },
+            {
+              "id": "shared-identifier-synonym",
+              "cells": [
+                [{ "kind": "code", "text": "synonym" }],
+                ["Refused: a synonym is no shared identifier (it names other genes too often to stand for one)."]
+              ]
+            },
+            {
+              "id": "shared-identifier-places-apart",
+              "cells": [
+                [{ "kind": "code", "text": "places_apart" }],
+                [
+                  "Refused: on one assembly the two genes do not overlap, or Ensembl’s mapping of their two assemblies carries one elsewhere, or a copy’s reference region does not hold the other gene, or on two assemblies that no published mapping joins they lie on chromosomes of different names."
+                ]
+              ]
+            },
+            {
+              "id": "shared-identifier-shared-at-one-release",
+              "cells": [
+                [{ "kind": "code", "text": "shared_at_one_release" }],
+                [
+                  "Refused: the graph holds no place of a gene (a graph made in memory) and both genes carry the ID at one release, so it names two living genes, not one gene that became the other."
+                ]
+              ]
+            },
+            {
+              "id": "shared-identifier-copy-id-of-several-genes",
+              "cells": [
+                [{ "kind": "code", "text": "copy_id_of_several_genes" }],
+                [
+                  "Refused: a gene lies outside the reference sequence, where places are not compared, and at a release at which both genes carried the ID it named several genes (a family label, a shared alias): it does not say which gene the copy stands for."
+                ]
+              ]
+            },
+            {
+              "id": "shared-identifier-mitochondrial-genome",
+              "cells": [
+                [{ "kind": "code", "text": "mitochondrial_genome" }],
+                [
+                  "Refused: the two genes share a stable ID that Ensembl gave first to a gene of the mitochondrial genome and then to a gene of a nuclear sequence (or the reverse); they are two genes, and no ID makes one the other (the history step between them is refused alike)."
+                ]
+              ]
+            },
+            {
+              "id": "shared-identifier-copy-id-elsewhere",
+              "cells": [
+                [{ "kind": "code", "text": "copy_id_elsewhere" }],
+                [
+                  "Refused: a gene lies outside the reference sequence, and no release gave the ID to both genes: a copy stands for the gene that carries its names while it exists, not for a gene the ID reached at another time."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "place-relations", "title": "Places of two genes" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "places" },
+            " of a step, and of each of the ",
+            { "kind": "code", "text": "shared_identifiers" },
+            "."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`place_relations` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "places-places-overlap",
+              "cells": [
+                [{ "kind": "code", "text": "places_overlap" }],
+                [
+                  "On one assembly the two genes overlap (one sequence region, one strand), or a place carried onto the other’s assembly by Ensembl’s mapping of the two assemblies overlaps it."
+                ]
+              ]
+            },
+            {
+              "id": "places-places-apart",
+              "cells": [
+                [{ "kind": "code", "text": "places_apart" }],
+                [
+                  "On one assembly the two genes do not overlap: another sequence region, another strand, or apart; or a place carried onto the other’s assembly by Ensembl’s mapping of the two assemblies shares no base with it; or a copy’s reference region (Ensembl’s assembly exception) shares no base with the other gene; or, on two assemblies that no published mapping joins, they lie on chromosomes of different names (the mitochondrial genome against a chromosome among them), which no assembly change turns one into the other."
+                ]
+              ]
+            },
+            {
+              "id": "places-other-assemblies",
+              "cells": [
+                [{ "kind": "code", "text": "other_assemblies" }],
+                [
+                  "The two genes never lie on one assembly at the same time, and nothing tells them apart (a sequence of one name, or a scaffold): their places cannot be compared."
+                ]
+              ]
+            },
+            {
+              "id": "places-outside-reference",
+              "cells": [
+                [{ "kind": "code", "text": "outside_reference" }],
+                [
+                  "A gene lies outside the reference sequence (a patch, a haplotype, an alternative locus, an LRG record), and nothing places it apart from the other gene (it lies inside its assembly exception’s reference region, or it is an LRG record, which has none): its place is not compared base by base with the reference sequence."
+                ]
+              ]
+            },
+            {
+              "id": "places-no-place",
+              "cells": [
+                [{ "kind": "code", "text": "no_place" }],
+                ["The graph holds no place for one of the two genes."]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lists",
+      "title": "Lists and joins",
+      "blocks": [
+        { "kind": "heading", "id": "standard-columns", "title": "Columns of a list’s table" },
+        {
+          "kind": "text",
+          "content": [
+            "The table the API answers a list with, and ",
+            { "kind": "code", "text": "standard_columns" },
+            " of the vocabulary. A tie is told by ",
+            { "kind": "code", "text": "status" },
+            ", not by a ",
+            { "kind": "code", "text": ";" },
+            ". Several genes or targets are joined by ",
+            { "kind": "code", "text": ";" },
+            ", but the two need not match place by place: equal targets are written once, and a gene without an ID in the target database is left out, as the note ",
+            {
+              "kind": "link",
+              "to": "/docs/codes#note-answer-gene-without-id",
+              "content": [{ "kind": "code", "text": "answer_gene_without_id" }]
+            },
+            " then says. Asked for ",
+            { "kind": "code", "text": "ensembl_gene" },
+            ", a tie shows every gene. The last five columns are the API’s own; the others are as IDTrack writes them."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`x-columns` of `POST /api/v1/organisms/{organism}/convert/batch` in the OpenAPI document",
+          "head": ["Column", "What it holds"],
+          "rows": [
+            {
+              "id": "batch-column-query",
+              "cells": [[{ "kind": "code", "text": "query" }], ["The identifier as given."]]
+            },
+            {
+              "id": "batch-column-read-as",
+              "cells": [
+                [{ "kind": "code", "text": "read_as" }],
+                ["The graph’s identifier it was read as (", { "kind": "code", "text": "graph_id" }, ")."]
+              ]
+            },
+            { "id": "batch-column-match", "cells": [[{ "kind": "code", "text": "match" }], ["How it matched."]] },
+            {
+              "id": "batch-column-read-at",
+              "cells": [
+                [{ "kind": "code", "text": "read_at" }],
+                [
+                  "The release or the range of releases it was read at (",
+                  { "kind": "code", "text": "115" },
+                  ", ",
+                  { "kind": "code", "text": "74-75" },
+                  ")."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-status",
+              "cells": [
+                [{ "kind": "code", "text": "status" }],
+                [
+                  "A key of ",
+                  { "kind": "link", "to": "/docs/codes#statuses", "content": [{ "kind": "code", "text": "statuses" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-gene",
+              "cells": [
+                [{ "kind": "code", "text": "gene" }],
+                [
+                  "The answer’s gene ID with version; several, joined by ",
+                  { "kind": "code", "text": ";" },
+                  ", for a tie; empty without an answer."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-target",
+              "cells": [
+                [{ "kind": "code", "text": "target" }],
+                [
+                  "Its ID in the target database; empty for ",
+                  { "kind": "code", "text": "no_target" },
+                  " and without an answer (never a gene ID standing in)."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "symbol" }],
+                ["The organism’s name authority’s symbol of the gene at the target release (empty where none)."]
+              ]
+            },
+            {
+              "id": "batch-column-route",
+              "cells": [
+                [{ "kind": "code", "text": "route" }],
+                [
+                  "A key of ",
+                  { "kind": "link", "to": "/docs/codes#routes", "content": [{ "kind": "code", "text": "routes" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-change",
+              "cells": [
+                [{ "kind": "code", "text": "change" }],
+                [
+                  "A key of ",
+                  { "kind": "link", "to": "/docs/codes#changes", "content": [{ "kind": "code", "text": "changes" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-class",
+              "cells": [
+                [{ "kind": "code", "text": "class" }],
+                ["The class of the answer: what decided it, how many origins agree, the assemblies, a fork."]
+              ]
+            },
+            {
+              "id": "batch-column-record-answer",
+              "cells": [
+                [{ "kind": "code", "text": "record_answer" }],
+                [
+                  "What Ensembl’s gene record alone gives: gene IDs with version, joined by ",
+                  { "kind": "code", "text": ";" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-candidates",
+              "cells": [
+                [{ "kind": "code", "text": "candidates" }],
+                ["The number of (gene, target) pairs the search reached."]
+              ]
+            },
+            {
+              "id": "batch-column-notes",
+              "cells": [
+                [{ "kind": "code", "text": "notes" }],
+                [
+                  "The codes of the notes (",
+                  { "kind": "link", "to": "/docs/codes#notes", "content": [{ "kind": "code", "text": "notes" }] },
+                  "), joined by ",
+                  { "kind": "code", "text": ";" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-note",
+              "cells": [
+                [{ "kind": "code", "text": "note" }],
+                ["The text of the first warning (or, without a warning, of the first fact)."]
+              ]
+            },
+            {
+              "id": "batch-column-warnings",
+              "cells": [
+                [{ "kind": "code", "text": "warnings" }],
+                [
+                  "The codes of the answer’s warnings, those of ",
+                  { "kind": "code", "text": "notes" },
+                  " whose tone is ",
+                  { "kind": "code", "text": "warning" },
+                  ", each once, joined by ",
+                  { "kind": "code", "text": ";" },
+                  "; empty: nothing to check. Added by the API after IDTrack’s columns; IDTrack’s ",
+                  { "kind": "code", "text": "read_tsv" },
+                  " reads the table and leaves it out."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-answers-requested-database",
+              "cells": [
+                [{ "kind": "code", "text": "answers_requested_database" }],
+                [
+                  { "kind": "code", "text": "true" },
+                  ": ",
+                  { "kind": "code", "text": "target" },
+                  " holds IDs of the target database (",
+                  { "kind": "code", "text": "to_database" },
+                  "; Ensembl genes where none is given). ",
+                  { "kind": "code", "text": "false" },
+                  ": it holds none, because no gene was found or because the genes found have no ID there; of a tie read at a range of releases, ",
+                  { "kind": "code", "text": "target" },
+                  " then holds the gene IDs themselves. The same as the answer’s field in JSON. Added by the API as ",
+                  { "kind": "code", "text": "warnings" },
+                  " is."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-certainty",
+              "cells": [
+                [{ "kind": "code", "text": "certainty" }],
+                [
+                  { "kind": "code", "text": "settled" },
+                  ", ",
+                  { "kind": "code", "text": "noted" },
+                  " (settled, with something to know) or ",
+                  { "kind": "code", "text": "to_decide" },
+                  ", the ",
+                  { "kind": "code", "text": "code" },
+                  " of the answer’s ",
+                  { "kind": "code", "text": "certainty" },
+                  " in JSON; empty where there is no gene and none to propose; ",
+                  { "kind": "code", "text": "not_known" },
+                  " where a fault of the server kept it from being told (",
+                  { "kind": "code", "text": "not_added" },
+                  " of the answer in JSON). The rows to look at are those that are ",
+                  { "kind": "code", "text": "to_decide" },
+                  " or ",
+                  { "kind": "code", "text": "not_known" },
+                  ". Added by the API as ",
+                  { "kind": "code", "text": "warnings" },
+                  " is."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-because",
+              "cells": [
+                [{ "kind": "code", "text": "because" }],
+                [
+                  "Why the row is not ",
+                  { "kind": "code", "text": "settled" },
+                  ": the claims of its ",
+                  { "kind": "code", "text": "certainty" },
+                  ", joined by ",
+                  { "kind": "code", "text": ";" },
+                  "; empty where it is ",
+                  { "kind": "code", "text": "not_known" },
+                  ". Added by the API as ",
+                  { "kind": "code", "text": "warnings" },
+                  " is."
+                ]
+              ]
+            },
+            {
+              "id": "batch-column-rivals",
+              "cells": [
+                [{ "kind": "code", "text": "rivals" }],
+                [
+                  "The genes beside the answer with a claim of their own, joined by ",
+                  { "kind": "code", "text": ";" },
+                  ": the ",
+                  { "kind": "code", "text": "rivals" },
+                  " of its ",
+                  { "kind": "code", "text": "certainty" },
+                  ". Added by the API as ",
+                  { "kind": "code", "text": "warnings" },
+                  " is."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "join-columns", "title": "Columns of a join’s table" },
+        {
+          "kind": "text",
+          "content": [
+            "The table the API answers a join with, which the page of ",
+            { "kind": "link", "to": "/join", "content": ["several lists"] },
+            " also saves."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`x-columns` of `POST /api/v1/organisms/{organism}/join` in the OpenAPI document",
+          "head": ["Column", "What it holds"],
+          "rows": [
+            {
+              "id": "join-column-side",
+              "cells": [
+                [{ "kind": "code", "text": "side" }],
+                [
+                  "The list the feature is of: ",
+                  { "kind": "code", "text": "a" },
+                  " (the first) or ",
+                  { "kind": "code", "text": "b" },
+                  " (the second)."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-position",
+              "cells": [[{ "kind": "code", "text": "position" }], ["The feature’s place in its list, counted from 0."]]
+            },
+            {
+              "id": "join-column-written-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "written_symbol" }],
+                [
+                  "The name the list wrote, where IDTrack reads the list as names (a list of identifiers alone, as here: where they are not all Ensembl IDs); empty otherwise."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-query",
+              "cells": [[{ "kind": "code", "text": "query" }], ["The identifier as given."]]
+            },
+            {
+              "id": "join-column-read-as",
+              "cells": [
+                [{ "kind": "code", "text": "read_as" }],
+                ["The graph’s identifier it was read as (", { "kind": "code", "text": "graph_id" }, ")."]
+              ]
+            },
+            { "id": "join-column-match", "cells": [[{ "kind": "code", "text": "match" }], ["How it matched."]] },
+            {
+              "id": "join-column-read-at",
+              "cells": [
+                [{ "kind": "code", "text": "read_at" }],
+                [
+                  "The release or the range of releases it was read at (",
+                  { "kind": "code", "text": "115" },
+                  ", ",
+                  { "kind": "code", "text": "74-75" },
+                  ")."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-status",
+              "cells": [
+                [{ "kind": "code", "text": "status" }],
+                [
+                  "A key of ",
+                  { "kind": "link", "to": "/docs/codes#statuses", "content": [{ "kind": "code", "text": "statuses" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-gene",
+              "cells": [
+                [{ "kind": "code", "text": "gene" }],
+                [
+                  "The answer’s gene ID with version; several, joined by ",
+                  { "kind": "code", "text": ";" },
+                  ", for a tie; empty without an answer."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-target",
+              "cells": [
+                [{ "kind": "code", "text": "target" }],
+                [
+                  "Its ID in the target database; empty for ",
+                  { "kind": "code", "text": "no_target" },
+                  " and without an answer (never a gene ID standing in)."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "symbol" }],
+                ["The organism’s name authority’s symbol of the gene at the target release (empty where none)."]
+              ]
+            },
+            {
+              "id": "join-column-route",
+              "cells": [
+                [{ "kind": "code", "text": "route" }],
+                [
+                  "A key of ",
+                  { "kind": "link", "to": "/docs/codes#routes", "content": [{ "kind": "code", "text": "routes" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-change",
+              "cells": [
+                [{ "kind": "code", "text": "change" }],
+                [
+                  "A key of ",
+                  { "kind": "link", "to": "/docs/codes#changes", "content": [{ "kind": "code", "text": "changes" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-class",
+              "cells": [
+                [{ "kind": "code", "text": "class" }],
+                ["The class of the answer: what decided it, how many origins agree, the assemblies, a fork."]
+              ]
+            },
+            {
+              "id": "join-column-record-answer",
+              "cells": [
+                [{ "kind": "code", "text": "record_answer" }],
+                [
+                  "What Ensembl’s gene record alone gives: gene IDs with version, joined by ",
+                  { "kind": "code", "text": ";" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-candidates",
+              "cells": [
+                [{ "kind": "code", "text": "candidates" }],
+                ["The number of (gene, target) pairs the search reached."]
+              ]
+            },
+            {
+              "id": "join-column-notes",
+              "cells": [
+                [{ "kind": "code", "text": "notes" }],
+                [
+                  "The codes of the notes (",
+                  { "kind": "link", "to": "/docs/codes#notes", "content": [{ "kind": "code", "text": "notes" }] },
+                  "), joined by ",
+                  { "kind": "code", "text": ";" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-note",
+              "cells": [
+                [{ "kind": "code", "text": "note" }],
+                ["The text of the first warning (or, without a warning, of the first fact)."]
+              ]
+            },
+            {
+              "id": "join-column-exact-id",
+              "cells": [
+                [{ "kind": "code", "text": "exact_id" }],
+                ["The feature’s gene ID without version, as exact matching by gene ID compares it (empty without one)."]
+              ]
+            },
+            {
+              "id": "join-column-exact-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "exact_symbol" }],
+                [
+                  "The feature’s symbol as exact matching by symbol compares it: without a single-cell tool’s suffix for a repeated name (empty without one)."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-partner",
+              "cells": [
+                [{ "kind": "code", "text": "partner" }],
+                [
+                  "The features of the other list whose answers share a gene with this one’s, joined by ",
+                  { "kind": "code", "text": ";" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-counts",
+              "cells": [
+                [{ "kind": "code", "text": "counts" }],
+                [
+                  "The feature’s counts, summed over cells, where the list gives them (empty otherwise). ",
+                  { "kind": "code", "text": "null" },
+                  " where the list gives none."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-by-id",
+              "cells": [
+                [{ "kind": "code", "text": "by_id" }],
+                ["What exact matching by gene ID does with the feature."]
+              ]
+            },
+            {
+              "id": "join-column-by-symbol",
+              "cells": [[{ "kind": "code", "text": "by_symbol" }], ["What exact matching by symbol does with it."]]
+            },
+            {
+              "id": "join-column-by-id-then-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "by_id_then_symbol" }],
+                ["What exact matching by gene ID, then by symbol, does with it."]
+              ]
+            },
+            {
+              "id": "join-column-release-aware",
+              "cells": [
+                [{ "kind": "code", "text": "release_aware" }],
+                [
+                  "What the release-aware baseline does with it (Ensembl’s gene record walked from each list’s release)."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-history",
+              "cells": [
+                [{ "kind": "code", "text": "history" }],
+                [
+                  "What the join through identifier history does with it: ",
+                  { "kind": "code", "text": "kept" },
+                  " or ",
+                  { "kind": "code", "text": "lost" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-report-class",
+              "cells": [
+                [{ "kind": "code", "text": "report_class" }],
+                [
+                  "The feature’s class, a key of ",
+                  {
+                    "kind": "link",
+                    "to": "/docs/codes#report-classes-join",
+                    "content": [{ "kind": "code", "text": "report_classes.join" }]
+                  },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "join-column-rests-on",
+              "cells": [[{ "kind": "code", "text": "rests_on" }], ["What the answer rests on, in one line."]]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "list-file", "title": "Columns of a list’s file" },
+        {
+          "kind": "text",
+          "content": [
+            "The table of every answer that the page of a ",
+            { "kind": "link", "to": "/convert", "content": ["list"] },
+            " saves, as TSV, JSON and the second sheet of its Excel file. Your own table is ",
+            { "kind": "link", "to": "/docs/lists#download", "content": ["a file of its own"] },
+            "."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": null,
+          "head": ["Column", "What it holds"],
+          "rows": [
+            {
+              "id": "list-file-column-query",
+              "cells": [
+                [{ "kind": "code", "text": "query" }],
+                ["The identifier given, without the spaces and quotes around it."]
+              ]
+            },
+            {
+              "id": "list-file-column-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "symbol" }],
+                [
+                  "The gene’s official symbol at the target release (a tie: each, parted by ;, in the order of the column gene)."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-shown-name",
+              "cells": [
+                [{ "kind": "code", "text": "shown_name" }],
+                ["The name Ensembl shows for a gene without an official symbol."]
+              ]
+            },
+            {
+              "id": "list-file-column-gene",
+              "cells": [[{ "kind": "code", "text": "gene" }], ["The gene’s Ensembl ID with its version."]]
+            },
+            {
+              "id": "list-file-column-target",
+              "cells": [
+                [{ "kind": "code", "text": "target" }],
+                [
+                  "The answer in the target database (the target database): the gene’s IDs there, parted by a comma; empty where it has none (a tie: each gene’s, parted by ;)."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-what-happened",
+              "cells": [[{ "kind": "code", "text": "what_happened" }], ["In a few words; empty where nothing changed."]]
+            },
+            {
+              "id": "list-file-column-certainty",
+              "cells": [
+                [{ "kind": "code", "text": "certainty" }],
+                [
+                  "IDTrack’s code: settled, noted (settled, with something to know) or ",
+                  { "kind": "code", "text": "to_decide" },
+                  "; empty where there is no gene and none to propose; ",
+                  { "kind": "code", "text": "not_known" },
+                  " where a fault of the server kept back how sure the answer is, which is whole all the same (because and rivals are then empty, and symbol where the gene’s name was kept back too)."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-because",
+              "cells": [[{ "kind": "code", "text": "because" }], ["IDTrack’s codes: why it is left to decide."]]
+            },
+            {
+              "id": "list-file-column-rivals",
+              "cells": [
+                [{ "kind": "code", "text": "rivals" }],
+                ["The genes beside the answer that have a claim to the identifier."]
+              ]
+            },
+            {
+              "id": "list-file-column-chosen",
+              "cells": [
+                [{ "kind": "code", "text": "chosen" }],
+                ["yes: the gene was chosen by the person who converted the list."]
+              ]
+            },
+            {
+              "id": "list-file-column-same-gene-as",
+              "cells": [
+                [{ "kind": "code", "text": "same_gene_as" }],
+                ["The other identifiers of this list that lead to the same gene, parted by ;."]
+              ]
+            },
+            {
+              "id": "list-file-column-other-genes",
+              "cells": [
+                [{ "kind": "code", "text": "other_genes" }],
+                ["Genes the evidence also leads to, below the answer."]
+              ]
+            },
+            {
+              "id": "list-file-column-authority-id",
+              "cells": [
+                [{ "kind": "code", "text": "authority_id" }],
+                [
+                  "The gene’s number at the organism’s name authority, such as HGNC:1101 (a tie: each, parted by ;, in the order of the column gene); empty where it has none, and for a gene chosen from beside the answer."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-read-as",
+              "cells": [[{ "kind": "code", "text": "read_as" }], ["The identifier of the data that it was read as."]]
+            },
+            {
+              "id": "list-file-column-read-at",
+              "cells": [[{ "kind": "code", "text": "read_at" }], ["The Ensembl release or releases it was read at."]]
+            },
+            {
+              "id": "list-file-column-status",
+              "cells": [
+                [{ "kind": "code", "text": "status" }],
+                [
+                  "IDTrack’s code, one of ",
+                  { "kind": "link", "to": "/docs/codes#statuses", "content": [{ "kind": "code", "text": "statuses" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-change",
+              "cells": [
+                [{ "kind": "code", "text": "change" }],
+                [
+                  "IDTrack’s code, one of ",
+                  { "kind": "link", "to": "/docs/codes#changes", "content": [{ "kind": "code", "text": "changes" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-route",
+              "cells": [
+                [{ "kind": "code", "text": "route" }],
+                [
+                  "IDTrack’s code, one of ",
+                  { "kind": "link", "to": "/docs/codes#routes", "content": [{ "kind": "code", "text": "routes" }] },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-decided-by",
+              "cells": [
+                [{ "kind": "code", "text": "decided_by" }],
+                [
+                  "IDTrack’s code: the kind of statement that decided the answer, one of ",
+                  {
+                    "kind": "link",
+                    "to": "/docs/codes#decided-by",
+                    "content": [{ "kind": "code", "text": "decided_by" }]
+                  },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-agreement",
+              "cells": [
+                [{ "kind": "code", "text": "agreement" }],
+                [
+                  "IDTrack’s code: how independent origins agree on it, one of ",
+                  {
+                    "kind": "link",
+                    "to": "/docs/codes#agreements",
+                    "content": [{ "kind": "code", "text": "agreements" }]
+                  },
+                  "."
+                ]
+              ]
+            },
+            {
+              "id": "list-file-column-what-to-know",
+              "cells": [[{ "kind": "code", "text": "what_to_know" }], ["What to know before using the answer."]]
+            },
+            {
+              "id": "list-file-column-line",
+              "cells": [
+                [{ "kind": "code", "text": "line" }],
+                [
+                  "Its line in the table given, where the header and blank rows count, as a spreadsheet numbers its rows."
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "A database added to the list has a column named after it, with the IDs that the genes of the row have there."
+          ]
+        },
+        { "kind": "heading", "id": "pairs-file", "title": "Columns of a file of pairs" },
+        {
+          "kind": "text",
+          "content": [
+            "The table of ",
+            { "kind": "link", "to": "/join", "content": ["two lists joined"] },
+            " by which you merge your two data sets: a row for each pair, then the identifiers without a partner. The version and settings of the join are at its top, and the first line is the call that skips them."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": null,
+          "head": ["Column", "What it holds"],
+          "rows": [
+            {
+              "id": "pairs-file-column-key",
+              "cells": [
+                [{ "kind": "code", "text": "key" }],
+                [
+                  "The Ensembl ID, with its version, of the gene that both identifiers lead to (a tie: each gene they share, parted by a semicolon)."
+                ]
+              ]
+            },
+            {
+              "id": "pairs-file-column-symbol",
+              "cells": [[{ "kind": "code", "text": "symbol" }], ["The gene’s name at the target release."]]
+            },
+            {
+              "id": "pairs-file-column-list-a",
+              "cells": [
+                [{ "kind": "code", "text": "list_a" }],
+                ["The identifier in list A, as its own table writes it; empty where only list B has the gene."]
+              ]
+            },
+            {
+              "id": "pairs-file-column-list-b",
+              "cells": [
+                [{ "kind": "code", "text": "list_b" }],
+                ["The identifier in list B, as its own table writes it; empty where only list A has the gene."]
+              ]
+            },
+            {
+              "id": "pairs-file-column-a-line",
+              "cells": [
+                [{ "kind": "code", "text": "a_line" }],
+                ["The lines of list A that have the identifier, counted from 1 and parted by a semicolon."]
+              ]
+            },
+            {
+              "id": "pairs-file-column-b-line",
+              "cells": [[{ "kind": "code", "text": "b_line" }], ["The lines of list B that have it."]]
+            },
+            {
+              "id": "pairs-file-column-found-by",
+              "cells": [
+                [{ "kind": "code", "text": "found_by" }],
+                [
+                  "history: the two have different names or IDs; exact match and history: they are also equal; empty: a row without a partner."
+                ]
+              ]
+            },
+            {
+              "id": "pairs-file-column-check",
+              "cells": [[{ "kind": "code", "text": "check" }], ["What to weigh before using the row, such as a tie."]]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "list-kinds", "title": "Forms of a list" },
+        { "kind": "text", "content": [{ "kind": "code", "text": "kind" }, " of each list of a join."] },
+        {
+          "kind": "table",
+          "codes": "`list_kinds` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "file-plain",
+              "cells": [[{ "kind": "code", "text": "plain" }, " Plain"], ["One identifier per line."]]
+            },
+            {
+              "id": "file-table",
+              "cells": [
+                [{ "kind": "code", "text": "table" }, " Table"],
+                ["A delimited text file (tab, comma or semicolon), with or without a header."]
+              ]
+            },
+            {
+              "id": "file-10x-features",
+              "cells": [
+                [{ "kind": "code", "text": "10x_features" }, " 10x features"],
+                ["A 10x feature file: a gene ID, a name and, where present, a feature type per line."]
+              ]
+            },
+            {
+              "id": "file-h5ad",
+              "cells": [
+                [{ "kind": "code", "text": "h5ad" }, " AnnData file"],
+                ["The ", { "kind": "code", "text": "var" }, " of an AnnData file."]
+              ]
+            },
+            {
+              "id": "file-10x-h5",
+              "cells": [
+                [{ "kind": "code", "text": "10x_h5" }, " 10x HDF5 file"],
+                ["The features of a 10x HDF5 matrix (", { "kind": "code", "text": "matrix/features" }, ")."]
+              ]
+            },
+            {
+              "id": "file-matrix-folder",
+              "cells": [
+                [{ "kind": "code", "text": "matrix_folder" }, " Matrix folder"],
+                ["A 10x matrix folder: its feature file, with counts summed over cells."]
+              ]
+            },
+            {
+              "id": "file-frame",
+              "cells": [
+                [{ "kind": "code", "text": "frame" }, " Frame"],
+                ["A table given in memory (a pandas DataFrame or Series)."]
+              ]
+            },
+            {
+              "id": "file-sequence",
+              "cells": [[{ "kind": "code", "text": "sequence" }, " Sequence"], ["Identifiers given in memory."]]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "report-classes-join", "title": "Classes of a join" },
+        { "kind": "text", "content": [{ "kind": "code", "text": "report_class" }, " of each row of a join."] },
+        {
+          "kind": "table",
+          "codes": "`report_classes.join` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "join-class-kept",
+              "cells": [
+                [{ "kind": "code", "text": "kept" }],
+                ["Exact matching (by gene ID, then by symbol) and identifier history both join it to the other list."]
+              ]
+            },
+            {
+              "id": "join-class-lost-by-id",
+              "cells": [
+                [{ "kind": "code", "text": "lost_by_id" }],
+                [
+                  "No feature of the other list shares its gene through identifier history, and both lists hold gene IDs: exact matching by gene ID joins it to no feature of its gene either."
+                ]
+              ]
+            },
+            {
+              "id": "join-class-lost-by-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "lost_by_symbol" }],
+                [
+                  "No feature of the other list shares its gene through identifier history, and a list holds no gene IDs: exact matching by symbol joins it to no feature of its gene either."
+                ]
+              ]
+            },
+            {
+              "id": "join-class-restored",
+              "cells": [
+                [{ "kind": "code", "text": "restored" }],
+                [
+                  "Lost by exact matching, joined through identifier history (with its route: by a recorded link, at another level of Ensembl’s record, or by an inferred link)."
+                ]
+              ]
+            },
+            {
+              "id": "join-class-another-gene-by-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "another_gene_by_symbol" }],
+                [
+                  "Exact matching joins it only to features that IDTrack’s reading puts on other genes: joined to another gene; where two genes exchanged a name, the two are swapped."
+                ]
+              ]
+            },
+            {
+              "id": "join-class-merged-in-list",
+              "cells": [
+                [{ "kind": "code", "text": "merged_in_list" }],
+                ["Another feature of the same list, with one gene, reaches one of its genes."]
+              ]
+            },
+            {
+              "id": "join-class-tie",
+              "cells": [
+                [{ "kind": "code", "text": "tie" }],
+                ["The feature’s identifier gives several genes the evidence cannot rank."]
+              ]
+            },
+            {
+              "id": "join-class-unresolved",
+              "cells": [
+                [{ "kind": "code", "text": "unresolved" }],
+                ["The identifier is in the graph, but no link leads from it to a gene at the target release."]
+              ]
+            },
+            {
+              "id": "join-class-not-found",
+              "cells": [
+                [{ "kind": "code", "text": "not_found" }],
+                ["The string is no identifier of the graph at any release, or a version the graph does not hold."]
+              ]
+            },
+            {
+              "id": "join-class-error",
+              "cells": [
+                [{ "kind": "code", "text": "error" }],
+                [
+                  "The conversion of the feature raised an error (its status is ",
+                  { "kind": "code", "text": "error" },
+                  ")."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "join-methods", "title": "Ways of joining" },
+        { "kind": "text", "content": ["Each is a column of the join’s table."] },
+        {
+          "kind": "table",
+          "codes": "`join_methods` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "way-by-id",
+              "cells": [
+                [{ "kind": "code", "text": "by_id" }, " By ID"],
+                ["Exact matching by gene ID: equal gene IDs without version."]
+              ]
+            },
+            {
+              "id": "way-by-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "by_symbol" }, " By symbol"],
+                ["Exact matching by symbol: equal symbols, after the suffixes single-cell tools append are removed."]
+              ]
+            },
+            {
+              "id": "way-by-id-then-symbol",
+              "cells": [
+                [{ "kind": "code", "text": "by_id_then_symbol" }, " By ID, then symbol"],
+                ["Exact matching by gene ID, then by symbol for the features left."]
+              ]
+            },
+            {
+              "id": "way-release-aware",
+              "cells": [
+                [{ "kind": "code", "text": "release_aware" }, " Release-aware"],
+                [
+                  "Each list read with its own release’s table and Ensembl’s record walked between the two releases: the release-aware baseline."
+                ]
+              ]
+            },
+            {
+              "id": "way-history",
+              "cells": [
+                [{ "kind": "code", "text": "history" }, " History"],
+                [
+                  "Through identifier history: each list read at its release and carried to the target release by IDTrack."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "method-outcomes", "title": "What a way does with a row" },
+        { "kind": "text", "content": ["The value of those columns."] },
+        {
+          "kind": "table",
+          "codes": "`method_outcomes` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "outcome-kept",
+              "cells": [
+                [{ "kind": "code", "text": "kept" }],
+                [
+                  "The method joins the feature to a feature of the other list, of its gene by IDTrack’s reading (or of a gene that reading cannot give: one side has no answer)."
+                ]
+              ]
+            },
+            {
+              "id": "outcome-lost",
+              "cells": [
+                [{ "kind": "code", "text": "lost" }],
+                ["The method joins the feature to no feature of the other list."]
+              ]
+            },
+            {
+              "id": "outcome-another-gene",
+              "cells": [
+                [{ "kind": "code", "text": "another_gene" }],
+                [
+                  "The method joins the feature only to features of the other list that IDTrack’s reading puts on other genes: joined to another gene."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "report-classes-crosswalk", "title": "Classes of a table of two releases" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "report_class" },
+            " of each row of the ",
+            { "kind": "link", "to": "/docs/lists#crosswalks", "content": ["crosswalk files"] },
+            "."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`report_classes.crosswalk` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "crosswalk-class-same",
+              "cells": [
+                [{ "kind": "code", "text": "same" }],
+                ["One gene, decided by Ensembl’s record: the gene ID itself, active at both releases."]
+              ]
+            },
+            {
+              "id": "crosswalk-class-replaced",
+              "cells": [
+                [{ "kind": "code", "text": "replaced" }],
+                ["One gene, decided by Ensembl’s record: another ID, not active at the earlier release."]
+              ]
+            },
+            {
+              "id": "crosswalk-class-merged-into-present",
+              "cells": [
+                [{ "kind": "code", "text": "merged_into_present" }],
+                ["One gene, decided by Ensembl’s record: an ID already active at the earlier release."]
+              ]
+            },
+            {
+              "id": "crosswalk-class-split",
+              "cells": [
+                [{ "kind": "code", "text": "split" }],
+                ["A tie of several genes that Ensembl’s gene record names, the kind of statement that spoke first."]
+              ]
+            },
+            {
+              "id": "crosswalk-class-restored-by-transcript",
+              "cells": [
+                [{ "kind": "code", "text": "restored_by_transcript" }],
+                ["One gene, decided by the content: where the record ends, the gene that holds the transcripts."]
+              ]
+            },
+            {
+              "id": "crosswalk-class-inferred",
+              "cells": [
+                [{ "kind": "code", "text": "inferred" }],
+                [
+                  "One gene, decided by IDTrack’s inference: the gene at the identical place, or a gene that carried the same identifier."
+                ]
+              ]
+            },
+            {
+              "id": "crosswalk-class-retired",
+              "cells": [[{ "kind": "code", "text": "retired" }], ["No gene at the later release."]]
+            },
+            {
+              "id": "crosswalk-class-tie",
+              "cells": [
+                [{ "kind": "code", "text": "tie" }],
+                ["Any other tie: the first exception, or the content or the place naming several genes."]
+              ]
+            },
+            {
+              "id": "crosswalk-class-error",
+              "cells": [
+                [{ "kind": "code", "text": "error" }],
+                [
+                  "The conversion of the gene ID raised an error (its status is ",
+                  { "kind": "code", "text": "error" },
+                  ")."
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data",
+      "title": "Databases and releases",
+      "blocks": [
+        { "kind": "heading", "id": "database-kinds", "title": "Kinds of database" },
+        { "kind": "text", "content": [{ "kind": "code", "text": "kind" }, " of each database of an organism’s data."] },
+        {
+          "kind": "table",
+          "codes": "`database_kinds` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "database-ensembl",
+              "cells": [
+                [{ "kind": "code", "text": "ensembl" }],
+                [
+                  "One of IDTrack’s two Ensembl gene namespaces: ",
+                  { "kind": "code", "text": "ensembl_gene" },
+                  ", the gene ID with its version, and ",
+                  { "kind": "code", "text": "base_ensembl_gene" },
+                  ", without (",
+                  { "kind": "code", "text": "versioned" },
+                  " says which)."
+                ]
+              ]
+            },
+            {
+              "id": "database-accession",
+              "cells": [
+                [{ "kind": "code", "text": "accession" }],
+                [
+                  "An external database whose IDs are accessions (NCBI’s gene numbers in ",
+                  { "kind": "code", "text": "EntrezGene" },
+                  ", RefSeq’s and UniProt’s accessions); where the graph holds its labels apart, ",
+                  { "kind": "code", "text": "labels" },
+                  " names their database."
+                ]
+              ]
+            },
+            {
+              "id": "database-label",
+              "cells": [
+                [{ "kind": "code", "text": "label" }],
+                [
+                  "An external database whose IDs are labels (display names, symbols) rather than accessions (the graph’s ",
+                  { "kind": "code", "text": "label_databases" },
+                  "): a name authority’s symbols, NCBI’s official symbols, UniProt’s gene names; ",
+                  { "kind": "code", "text": "labels_of" },
+                  " names the accession databases whose labels it holds."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "identifier-kinds", "title": "What an identifier is to its gene" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "kind" },
+            " of each identifier of two joined lists (",
+            { "kind": "code", "text": "each_identifier" },
+            "), at the releases it was read at."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`identifier_kinds` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "identifier-name",
+              "cells": [
+                [{ "kind": "code", "text": "name" }],
+                [
+                  "The gene’s name: its symbol from the organism’s name authority, or the name Ensembl displays for it. ",
+                  { "kind": "code", "text": "releases" },
+                  " are those at which it is."
+                ]
+              ]
+            },
+            {
+              "id": "identifier-gene-id",
+              "cells": [
+                [{ "kind": "code", "text": "gene_id" }],
+                ["The gene’s Ensembl ID. ", { "kind": "code", "text": "releases" }, " are those that list it."]
+              ]
+            },
+            {
+              "id": "identifier-transcript-id",
+              "cells": [
+                [{ "kind": "code", "text": "transcript_id" }],
+                [
+                  "The Ensembl ID of a transcript. ",
+                  { "kind": "code", "text": "releases" },
+                  " are those at which the gene holds it."
+                ]
+              ]
+            },
+            {
+              "id": "identifier-protein-id",
+              "cells": [
+                [{ "kind": "code", "text": "protein_id" }],
+                [
+                  "The Ensembl ID of a protein. ",
+                  { "kind": "code", "text": "releases" },
+                  " are those at which the gene holds it."
+                ]
+              ]
+            },
+            {
+              "id": "identifier-synonym",
+              "cells": [
+                [{ "kind": "code", "text": "synonym" }],
+                [
+                  "A synonym that a database records for the gene. ",
+                  { "kind": "code", "text": "releases" },
+                  " are those at which one does."
+                ]
+              ]
+            },
+            {
+              "id": "identifier-identifier",
+              "cells": [
+                [{ "kind": "code", "text": "identifier" }],
+                [
+                  "Another database’s identifier of the gene, of one of its transcripts or of one of its proteins: an accession, or a name that is not the gene’s in Ensembl. ",
+                  { "kind": "code", "text": "releases" },
+                  " are those at which a database attaches it."
+                ]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "release-date-sources", "title": "Dates of the releases" },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "sources" },
+            " of a release’s date: the table of Ensembl that states its month."
+          ]
+        },
+        {
+          "kind": "table",
+          "codes": "`release_date_sources` of `GET /api/v1/vocabulary`",
+          "head": ["Code", "What it says"],
+          "rows": [
+            {
+              "id": "dates-ens-release",
+              "cells": [
+                [{ "kind": "code", "text": "ens_release" }, " Ensembl’s table of releases"],
+                [
+                  "The table ",
+                  { "kind": "code", "text": "ens_release" },
+                  " of Ensembl’s archive database (ensembl_archive_<release>, read from its MySQL dump): Ensembl’s list of its releases, each with the month it was published and the name of its archive site."
+                ]
+              ]
+            },
+            {
+              "id": "dates-archive-list",
+              "cells": [
+                [{ "kind": "code", "text": "archive_list" }, " Ensembl’s list of archives"],
+                [
+                  "The table of assemblies of Ensembl’s archive pages (info/website/archives/assembly.html): the month of each release it lists, linked to the release’s archive site."
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

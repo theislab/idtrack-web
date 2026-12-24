@@ -1,0 +1,9 @@
+{
+  "answers": [
+    {
+      "type": "application/json",
+      "text": "{\"organism\":\"homo_sapiens\",\"arguments\":{\"name\":\"GAPHD\"},\"copy_of\":null,\"names\":[{\"name\":\"GAPDH\",\"last_release\":116}]}",
+      "from": "a real answer of a server holding the human graph of Ensembl 116"
+    }
+  ]
+}

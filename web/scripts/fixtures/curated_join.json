@@ -1,0 +1,146 @@
+[
+  {
+    "kind": "get",
+    "name": "vocabulary",
+    "path": "/vocabulary"
+  },
+  {
+    "kind": "post",
+    "name": "join_json",
+    "path": "/organisms/{organism}/join",
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": ["ENSSSCG00000000058", "ENSSSCG00000025618", "ENSSSCG00000000066", "ENSSSCG00000000158"],
+      "counts_a": [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0],
+      "from_release_a": "56-89",
+      "from_release_b": "56-116",
+      "each_identifier": true,
+      "certainty": false
+    }
+  },
+  {
+    "kind": "post",
+    "name": "join_tsv",
+    "path": "/organisms/{organism}/join",
+    "query": {
+      "format": "tsv"
+    },
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": ["ENSSSCG00000000058", "ENSSSCG00000025618", "ENSSSCG00000000066", "ENSSSCG00000000158"],
+      "counts_a": [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0],
+      "from_release_a": "56-89",
+      "from_release_b": "56-116"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "join_html",
+    "path": "/organisms/{organism}/join",
+    "query": {
+      "format": "html"
+    },
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": ["ENSSSCG00000000058", "ENSSSCG00000025618", "ENSSSCG00000000066", "ENSSSCG00000000158"],
+      "counts_a": [10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0],
+      "from_release_a": "56-89",
+      "from_release_b": "56-116"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "join_dated",
+    "path": "/organisms/{organism}/join",
+    "body": {
+      "a": [
+        "ENSSSCG00000013447",
+        "ENSSSCG00000014682",
+        "ENSSSCG00000019176",
+        "ENSSSCG00000019761",
+        "ENSSSCG00000005138",
+        "ENSSSCG00000005139",
+        "ENSSSCG00000005140",
+        "ENSSSCG00000005142",
+        "ENSSSCG00000005144",
+        "ENSSSCG00000005147",
+        "ENSSSCG00000003530",
+        "ENSSSCG00000018912"
+      ],
+      "b": ["ENSSSCG00000000058", "ENSSSCG00000025618", "ENSSSCG00000000066", "ENSSSCG00000000158"],
+      "each_identifier": true,
+      "certainty": false
+    }
+  },
+  {
+    "kind": "post",
+    "name": "join_settings",
+    "path": "/organisms/{organism}/join",
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": ["ENSSSCG00000000058", "ENSSSCG00000025618", "ENSSSCG00000000066", "ENSSSCG00000000158"],
+      "from_release_a": "56-60",
+      "from_release_b": null,
+      "to_release": 100,
+      "to_database": "HGNC Symbol",
+      "counts_b": [1, 2, 3, 4],
+      "each_identifier": true,
+      "certainty": false
+    }
+  },
+  {
+    "kind": "post",
+    "name": "error_join_from_release",
+    "path": "/organisms/{organism}/join",
+    "body": {
+      "a": [
+        "ENSSSCG00000000058",
+        "ENSSSCG00000001462",
+        "ENSSSCG00000000468",
+        "ENSSSCG00000000654",
+        "ENSSSCG00000001194",
+        "ENSSSCG00000001227",
+        "ENSSSCG00000001228",
+        "ENSSSCG00000999999"
+      ],
+      "b": ["ENSSSCG00000000058", "ENSSSCG00000025618", "ENSSSCG00000000066", "ENSSSCG00000000158"],
+      "from_release_b": 200
+    }
+  }
+]

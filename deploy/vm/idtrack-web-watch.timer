@@ -1,0 +1,11 @@
+# The watch over the api's health, every minute (SETUP.md, section 10.10). Installed and enabled by
+# `sudo deploy/vm/install_host.sh check`.
+[Unit]
+Description=Watch idtrack-web's health every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

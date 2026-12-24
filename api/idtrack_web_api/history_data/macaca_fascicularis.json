@@ -1,0 +1,176 @@
+{
+ "organism": "macaca_fascicularis",
+ "content_digest": "e9d47bd87f73e88674e806079f59bb9943c29a31c7c49db1059af37892585318",
+ "releases": [
+  {
+   "release": 91,
+   "genes_active": 28592,
+   "versions_active": 28592,
+   "created": 28592
+  },
+  {
+   "release": 92,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 732
+  },
+  {
+   "release": 93,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 94,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 95,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 96,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 97,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 98,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 99,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 100,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 101,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 102,
+   "genes_active": 29324,
+   "versions_active": 29324,
+   "created": 0
+  },
+  {
+   "release": 103,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 18695
+  },
+  {
+   "release": 104,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 105,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 106,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 107,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 108,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 109,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 110,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 111,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 112,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 113,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 114,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 115,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  },
+  {
+   "release": 116,
+   "genes_active": 38550,
+   "versions_active": 38550,
+   "created": 0
+  }
+ ],
+ "transitions": [
+  {
+   "from_release": 102,
+   "to_release": 103,
+   "version_changes": 19855,
+   "id_changes": 5665,
+   "same_version": 0,
+   "retired": 9469,
+   "scored": 25520,
+   "one_to_many": 873,
+   "many_to_one": 780
+  }
+ ],
+ "compute_seconds": 7.476
+}

@@ -1,0 +1,509 @@
+{
+  "source-release": {
+    "title": "Source release",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "The Ensembl release your identifier was written at. It matters because names move: NAA38 at release 75 (February 2014) is the gene now called LSM8, and today NAA38 is another gene."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "Give a release (75), a range (74-75), or a year or a month (May 2014) and choose among the releases in use then. If you do not know it, the text is read at the target release or, if it is not there, at the last release that has it."
+        ]
+      }
+    ],
+    "to": "/docs/answers#from-release",
+    "more": "Documentation: Source release"
+  },
+  "target-database": {
+    "title": "Target database",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "The kind of identifier you get back, such as the Ensembl gene ID, the approved symbol (HGNC Symbol) or the NCBI Gene ID (EntrezGene). IDTrack finds the gene first and then reads its IDs in this database, so your choice here never changes the gene."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "A gene can have several IDs there, and you get them all. If it has none, the answer is the gene itself. Ensembl’s transcript and protein IDs can be given, but not asked for."
+        ]
+      }
+    ],
+    "to": "/docs/answers#to-release",
+    "more": "Documentation: Target database and release"
+  },
+  "source-database": {
+    "title": "Source database",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "The database your identifier comes from. Leave it empty unless one text means different genes in different databases. For example, 7157 at release 52 (2008) is the NCBI Gene ID of TP53 and also a Havana ID of another gene, so the answer is a tie until you choose EntrezGene."
+        ]
+      },
+      { "kind": "text", "content": ["Once it is set, a text that is no ID of this database has no answer."] }
+    ],
+    "to": "/docs/graph#databases",
+    "more": "Documentation: Databases by release"
+  },
+  "inferred-links": {
+    "title": "Inferred links",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "Sometimes Ensembl retires a gene ID and names no successor, and its transcripts lead to no gene either. IDTrack can then link the gene at the identical place or, last, one that had the same identifier. Such a link is always marked as inferred, with the place or the identifier behind it."
+        ]
+      },
+      { "kind": "text", "content": ["With inferred links off, such an ID has no answer."] }
+    ],
+    "to": "/docs/answers#inference",
+    "more": "Documentation: Inferred links"
+  },
+  "status": {
+    "title": "Status",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          { "kind": "em", "content": ["Not settled"] },
+          ", or two names such as ",
+          { "kind": "em", "content": ["HBD or HBB"] },
+          ": your text can mean another gene too, and the lines above the drawing say which to take."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          { "kind": "em", "content": ["No gene"] },
+          ": the data has the identifier, but nothing leads from it to a gene at the release you asked for. ",
+          { "kind": "em", "content": ["Not found"] },
+          ": no release has the text. ",
+          { "kind": "em", "content": ["Unknown version"] },
+          ": the ID is known, but not this version of it. The lines below name the next step."
+        ]
+      }
+    ],
+    "to": "/docs/answers#status",
+    "more": "Documentation: Status"
+  },
+  "tie": {
+    "title": "Tie",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "More than one gene fits, for example because Ensembl split the ID, and the evidence does not rank one above the others. IDTrack returns them all and does not choose for you."
+        ]
+      }
+    ],
+    "to": "/docs/answers#status",
+    "more": "Documentation: Status"
+  },
+  "path": {
+    "title": "The path",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "How your identifier reached its answer, over the releases from left to right. Each row is one gene ID, drawn for as long as Ensembl listed it, with its names above it."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "The blue line is what IDTrack followed: solid along Ensembl’s history, dashed to a successor by transcripts, dotted for an inferred link. ",
+          { "kind": "em", "content": ["5 more merged here"] },
+          " counts gene IDs that the drawing leaves out; a press adds them. ",
+          { "kind": "em", "content": ["Key"] },
+          " names every mark."
+        ]
+      }
+    ],
+    "to": "/docs/codes#step-kinds",
+    "more": "Documentation: Steps"
+  },
+  "decided-by": {
+    "title": "What decided the answer",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "Four kinds of evidence can say which gene follows another. IDTrack asks them in this order: Ensembl’s gene history, the old gene’s transcripts, the identical place, and a shared identifier. The first that names a gene decides. If it names several, the answer is a tie."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "If a later kind names only other genes, the answer stays but is ",
+          { "kind": "em", "content": ["contested"] },
+          ", and those genes are listed for you to compare."
+        ]
+      }
+    ],
+    "to": "/docs/answers#evidence",
+    "more": "Documentation: Why this gene"
+  },
+  "candidates": {
+    "title": "The genes reached",
+    "body": [
+      { "kind": "text", "content": ["Every gene the search reached, with the answer first."] },
+      {
+        "kind": "text",
+        "content": [
+          { "kind": "em", "content": ["Transcripts"] },
+          " says how many of the old gene’s transcripts a gene has at the target release, such as 3 of 5. Where an ID stayed and its transcripts moved, this shows where they went. An empty cell means that IDTrack gives no number, not that the gene has none."
+        ]
+      }
+    ],
+    "to": "/docs/codes#candidate-fields",
+    "more": "Documentation: Fields of a candidate"
+  },
+  "route": {
+    "title": "How it was reached",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "What joins the gene your text named to the answer. ",
+          { "kind": "em", "content": ["Same gene ID"] },
+          ": Ensembl still lists it. ",
+          { "kind": "em", "content": ["Recorded link"] },
+          ": Ensembl’s gene history leads to another ID. ",
+          { "kind": "em", "content": ["By its transcripts"] },
+          ": that history does not settle it, and this gene has the old one’s transcripts. ",
+          { "kind": "em", "content": ["Inferred link"] },
+          ": IDTrack made it. ",
+          { "kind": "em", "content": ["Read at"] },
+          " the target release: no history was followed."
+        ]
+      }
+    ],
+    "to": "/docs/codes#routes",
+    "more": "Documentation: Route"
+  },
+  "match": {
+    "title": "How it was read",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "How your text became an identifier of the data, at which release, and the gene it named there. ",
+          { "kind": "em", "content": ["Exact"] },
+          " is the text as written. Otherwise the line says what was changed or assumed, such as the letter case, a separator or a newer version."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "A ",
+          { "kind": "em", "content": ["synonym"] },
+          " is a name that a database records for a gene beside its own. Several genes can share one, so check that this is the gene you mean."
+        ]
+      }
+    ],
+    "to": "/docs/codes#match-steps",
+    "more": "Documentation: Match"
+  },
+  "other-readings": {
+    "title": "Other readings",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          { "kind": "em", "content": ["Who had the name"] },
+          " lists every gene ID that a database gave your text to, as its symbol, a synonym or an ID, and at which releases. The genes of the answer come first. Press the releases to read the name as it was then."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          { "kind": "em", "content": ["What else it could mean"] },
+          " lists the other ways to read the text itself, such as a symbol that a spreadsheet made a date of. They never replace the answer."
+        ]
+      }
+    ],
+    "to": "/docs/codes#reading-reasons",
+    "more": "Documentation: Other readings"
+  },
+  "in-other-databases": {
+    "title": "In other databases",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "The IDs of the answer’s gene in every database a conversion can end in at the target release. Several IDs of one database are IDs of one gene, not rival answers: TP53 has 25 RefSeq transcripts at 116."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "They are Ensembl’s cross-references, so a database’s own file can differ, for example where it changed after that release."
+        ]
+      }
+    ],
+    "to": "/docs/graph#databases",
+    "more": "Documentation: Databases by release"
+  },
+  "list-date": {
+    "title": "When the list was written",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "Ensembl knew each name of your list for some years, drawn as its bar. The list fits the releases where most bars overlap. The band has the best of them and every release that a statistical test finds no worse, so it is wide where the difference may be chance."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "Names are read as they are used today, but a list that Ensembl’s own annotation wrote is read at its date. To choose, give a release, a range, a year or a month, or ",
+          { "kind": "em", "content": ["Not known"] },
+          " for today."
+        ]
+      }
+    ],
+    "to": "/docs/lists#dating",
+    "more": "Documentation: When was the list written?"
+  },
+  "files": {
+    "title": "Copies and files",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "Your table comes back row for row, with the name, the ID and what happened beside each identifier. Every answer in full is a file of its own, with its version and settings. The Excel file has it all, on three sheets. A gene set has each gene once."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "A copied column has a line for every row of your table from its first row of data, blank ones too, so paste it beside that row. The genes of a tie are parted by ",
+          { "kind": "code", "text": ";" },
+          "."
+        ]
+      }
+    ],
+    "to": "/docs/lists#download",
+    "more": "Documentation: What can I take away?"
+  },
+  "two-lists-dates": {
+    "title": "How each list is read",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "Unless you say when a list was written, it is dated from its identifiers. A list of Ensembl IDs, or one that Ensembl’s own annotation wrote, is read at its date. Other names are read as they are used today. If you know the release, choose it, because one name can mean two genes in lists of different years."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "If you give several releases, a name whose meaning changed among them becomes a tie. A list ",
+          { "kind": "em", "content": ["fits today"] },
+          " where the releases it fits include the latest one."
+        ]
+      }
+    ],
+    "to": "/docs/lists#join",
+    "more": "Documentation: Why join by gene, not by name?"
+  },
+  "join-classes": {
+    "title": "What the lines say",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "A line is grey while a join of equal names or IDs still pairs the two rows, and blue from the release at which their gene has another. It is blue all the way where the two were never equal, such as a name and an ID."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "A broken red line joins equal names of two genes. Check those first, then the ties. A broken grey line joins equal names that nothing shows to be one gene, for example because one of them leads to none."
+        ]
+      }
+    ],
+    "to": "/docs/lists#join-classes",
+    "more": "Documentation: What do the lines say?"
+  },
+  "join-files": {
+    "title": "The files of a join",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          { "kind": "em", "content": ["Both tables joined"] },
+          " have every column of each, with ",
+          { "kind": "code", "text": "a_" },
+          " or ",
+          { "kind": "code", "text": "b_" },
+          " before its title. The file of pairs has a row for each pair: the gene as ",
+          { "kind": "code", "text": "key" },
+          ", then the cell of each list and its line there. The rows without a partner follow. ",
+          { "kind": "em", "content": ["For R"] },
+          " and ",
+          { "kind": "em", "content": ["For Python"] },
+          " copy the lines that merge your two tables by the pairs."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "IDTrack’s table and report have every row of both lists, with what each way of joining does with it, for lists joined in one request."
+        ]
+      }
+    ],
+    "to": "/docs/codes#pairs-file",
+    "more": "Documentation: Columns of a file of pairs"
+  },
+  "many-files": {
+    "title": "The files of several lists",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "The table has a row for each gene: its ID as ",
+          { "kind": "code", "text": "key" },
+          ", its symbol, in how many lists it is, and for each list its identifier and the chosen columns. Several rows of one gene share one cell, parted by ",
+          { "kind": "code", "text": "; " },
+          "."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "The file of identifiers gives the gene of each cell of each list. ",
+          { "kind": "em", "content": ["For R"] },
+          " and ",
+          { "kind": "em", "content": ["For Python"] },
+          " copy the lines that use it to make the same table of your own files."
+        ]
+      }
+    ],
+    "to": "/docs/lists#join-more",
+    "more": "Documentation: How do I join more than two lists?"
+  },
+  "join-ways": {
+    "title": "Ways of joining",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "The same two lists, joined by every way they allow: by gene ID, by name, by ID and then by name, by Ensembl’s own record of its gene IDs, and by the history IDTrack follows."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          { "kind": "em", "content": ["No partner"] },
+          " counts the rows a way leaves alone. ",
+          { "kind": "em", "content": ["To another gene"] },
+          " counts the rows it joins to a gene that is not theirs by IDTrack’s reading; nothing in such a table shows them. A way is left out where it has nothing to compare."
+        ]
+      }
+    ],
+    "to": "/docs/lists#join-ways",
+    "more": "Documentation: How do the ways of joining differ?"
+  },
+  "names-by-release": {
+    "title": "Names by release",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "A line covers the releases at which a database gave a name to a gene. The gene’s own symbol is the strongest mark, and a synonym is dotted. Where a name ends at one gene and begins at another it has moved, so it means different genes in lists written before and after."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "IDs of the gene’s transcripts and proteins are not names. To get those of RefSeq or UniProt, convert the gene to their database."
+        ]
+      }
+    ],
+    "to": "/docs/graph#names",
+    "more": "Documentation: Names by release"
+  },
+  "graph-build": {
+    "title": "Where this data comes from",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "All releases of an organism are in one file, the graph. Its content digest is a fingerprint of everything inside, so if a colleague’s answer names the same digest, you both asked the same data."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "A new Ensembl release makes a new graph with a new digest. Name the digest in your methods, beside the version of IDTrack."
+        ]
+      }
+    ],
+    "to": "/docs/graph#graph",
+    "more": "Documentation: The graph and its digest"
+  },
+  "databases-by-release": {
+    "title": "Databases by release",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "You can convert to a database at each release at which Ensembl linked it. Each line covers those releases, and a gap is Ensembl’s: a source can start late, stop, or be renamed."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "Press a database to convert to it. Some come twice, once with their IDs and once with their labels, as CCDS and miRBase do."
+        ]
+      }
+    ],
+    "to": "/docs/graph#databases",
+    "more": "Documentation: Databases by release"
+  },
+  "layers": {
+    "title": "Every gene ID, release by release",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "Each release adds a layer: the gene IDs it is the first to list. The layer thins as later releases drop them, and those it lost are under the line. So the right edge shows how much of each year’s IDs is still listed today."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "Every ID is counted once. A few vanish and come back: they stay in their first layer, and count as gone while no release lists them. The lowest layer is where the data begin, so its IDs may be older."
+        ]
+      }
+    ],
+    "to": "/docs/graph#history",
+    "more": "Documentation: History"
+  },
+  "events": {
+    "title": "Ensembl’s events",
+    "body": [
+      {
+        "kind": "text",
+        "content": [
+          "What Ensembl recorded about this ID from one release to the next: that it passed into another ID, was split into several or was merged with others. Each event links to those IDs, with Ensembl’s score where it gave one."
+        ]
+      },
+      {
+        "kind": "text",
+        "content": [
+          "An ID that ends without such an event was retired, and Ensembl names no gene after it. A conversion then asks where its transcripts went, then its place, and last the identifiers it shares."
+        ]
+      }
+    ],
+    "to": "/docs/graph#events",
+    "more": "Documentation: Ensembl’s events and scores"
+  }
+}

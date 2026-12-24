@@ -1,0 +1,163 @@
+{
+  "about": "The real pig graph (Ensembl 56 to 116): identifiers for the end-to-end flows. The list that IDTrack's dating dates (dated) is chosen by a stated search of the graph: of its releases from the last back, the first at which the first twelve gene ids of the graph (in natural order), each written with its version listed at that release, make a list the dating calls datable: release 106, dated 98 to 106.",
+  "organism": "sus_scrofa",
+  "symbol": {
+    "identifier": "INS"
+  },
+  "long": {
+    "identifier": "ENSSSCG00000001462"
+  },
+  "backward": {
+    "identifier": "XM_001925116",
+    "to": 56
+  },
+  "notFound": {
+    "identifier": "NOT_A_GENE"
+  },
+  "unknownVersion": {
+    "identifier": "ENSSSCG00000040723.3"
+  },
+  "noTarget": {
+    "identifier": "445466",
+    "db": "HGNC Symbol"
+  },
+  "unresolved": {
+    "identifier": "NP_001137176",
+    "to": 56
+  },
+  "batch": ["INS", "GCG", "NOT_A_GENE", "ENSSSCG00000040723.3", "ENSSSCG00000040723", "XP_003123285", "ins", "PDX1"],
+  "dated": [
+    "ENSSSCG00000000002.4",
+    "ENSSSCG00000000003.4",
+    "ENSSSCG00000000005.4",
+    "ENSSSCG00000000006.4",
+    "ENSSSCG00000000007.4",
+    "ENSSSCG00000000010.4",
+    "ENSSSCG00000000014.4",
+    "ENSSSCG00000000018.4",
+    "ENSSSCG00000000019.4",
+    "ENSSSCG00000000020.3",
+    "ENSSSCG00000000021.4",
+    "ENSSSCG00000000022.3"
+  ],
+  "name": "INS",
+  "gene": {
+    "identifier": "ENSSSCG00000029135"
+  },
+  "cases": [
+    {
+      "name": "history-merge",
+      "query": {
+        "identifier": "ENSSSCG00000018848.1",
+        "to": 86
+      }
+    },
+    {
+      "name": "split",
+      "query": {
+        "identifier": "ENSSSCG00000029800.1",
+        "to": 56
+      }
+    },
+    {
+      "name": "split-and-merge",
+      "query": {
+        "identifier": "ENSSSCG00000019515.1",
+        "from": 56
+      }
+    },
+    {
+      "name": "replaced-back-in-time",
+      "query": {
+        "identifier": "ENSSSCG00000029506.1",
+        "to": 56
+      }
+    },
+    {
+      "name": "same-coordinates",
+      "query": {
+        "identifier": "ENSSSCG00000035010.1"
+      }
+    },
+    {
+      "name": "transcript-record",
+      "query": {
+        "identifier": "ENSSSCG00000001274.1"
+      }
+    },
+    {
+      "name": "contested",
+      "query": {
+        "identifier": "ENSSSCG00000029442.2"
+      }
+    },
+    {
+      "name": "shared-identifiers",
+      "query": {
+        "identifier": "ENSSSCG00000023741.1"
+      }
+    },
+    {
+      "name": "shared-identifier-beside",
+      "query": {
+        "identifier": "ENSSSCG00000045512.1"
+      },
+      "status": "tie"
+    },
+    {
+      "name": "shared-identifiers-refused",
+      "query": {
+        "identifier": "ENSSSCT00000107747.1",
+        "to": 56
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "read-at-another-release",
+      "query": {
+        "identifier": "ENSSSCG00000036225",
+        "from": 56
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "other-release-reading",
+      "query": {
+        "identifier": "LOC100622965",
+        "to": 56
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "tie-of-entry-genes",
+      "query": {
+        "identifier": "100520785",
+        "to": 56
+      },
+      "status": "tie"
+    },
+    {
+      "name": "tie-contested",
+      "query": {
+        "identifier": "ENSSSCG00000024906",
+        "to": 56
+      },
+      "status": "tie"
+    },
+    {
+      "name": "no-target",
+      "query": {
+        "identifier": "ENSSSCG00000053675",
+        "db": "RefSeq_mRNA"
+      },
+      "status": "no_target"
+    },
+    {
+      "name": "final-database",
+      "query": {
+        "identifier": "ENSSSCT00000030864.4",
+        "db": "HGNC Symbol"
+      }
+    }
+  ]
+}

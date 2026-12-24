@@ -1,0 +1,307 @@
+/* The dial of releases (components/ways/Dial.tsx): the site's axis of releases with a knob on it, and a post that begins
+   under its date and goes on through what stands below. Its columns are the gutter and the axis; who has a column after the
+   axis sets its own. */
+
+@import "./media.css";
+
+.dial {
+  display: grid;
+  grid-template-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr);
+  column-gap: var(--grid-gap);
+}
+
+.dial__axis {
+  position: relative;
+  height: 100px;
+  container-type: inline-size;
+}
+
+.dial__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ---- What turns it ------------------------------------------------------------------------------------------------ */
+
+/* Along it a finger turns, up and down it scrolls the page. */
+[data-turns] {
+  cursor: ew-resize;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-turning],
+[data-turning] * {
+  cursor: ew-resize;
+  user-select: none;
+}
+
+/* The knob is the range's: what the hand takes is the whole axis, what the keyboard takes is the input. */
+.dial__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dial__knob {
+  fill: var(--paper);
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-2);
+}
+
+.dial[data-idle] .dial__knob {
+  stroke-dasharray: 3.5 3;
+}
+
+.dial__axis:has(.dial__input:focus-visible) .dial__knob {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+  border-radius: 50%;
+}
+
+/* ---- The axis ----------------------------------------------------------------------------------------------------- */
+
+.dial__line,
+.dial__stem {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-1);
+  shape-rendering: crispedges;
+}
+
+.dial__svg text {
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink-3);
+}
+
+.dial__assembly text {
+  fill: var(--hue-handoff);
+}
+
+.dial__assembly--first text {
+  fill: var(--ink-3);
+}
+
+.dial__assembly line {
+  stroke: var(--hue-handoff);
+  stroke-width: var(--thread-1);
+  shape-rendering: crispedges;
+}
+
+.dial__named {
+  text-anchor: middle;
+}
+
+.dial__named--first {
+  text-anchor: start;
+}
+
+.dial__named--last {
+  text-anchor: end;
+}
+
+/* A release beside the one in hand gives its room to it. */
+.dial__named--hid {
+  visibility: hidden;
+}
+
+.dial__named--now text:not(.dial__year) {
+  font-weight: var(--weight-strong);
+  fill: var(--ink-1);
+}
+
+.dial__ground {
+  width: 34px;
+  height: 26px;
+  transform: translateX(-17px);
+  fill: var(--paper);
+}
+
+.dial__named--first .dial__ground {
+  transform: none;
+}
+
+.dial__named--last .dial__ground {
+  transform: translateX(-34px);
+}
+
+@container (width < 560px) {
+  .dial__named--wide,
+  .dial__named--hid-narrow {
+    visibility: hidden;
+  }
+
+  .dial__assembly--first {
+    display: none;
+  }
+}
+
+/* ---- The words ---------------------------------------------------------------------------------------------------- */
+
+/* The date and the release, one to each side of the post: it stands between them, so that no month's longer name moves
+   the other word. At the ends of the axis they stay over it, with the room of the longest month and release. */
+.dial__words {
+  position: absolute;
+  inset: 14px 0 auto;
+  height: 30px;
+  margin: 0;
+  pointer-events: none;
+}
+
+.dial__mast {
+  /* The opening release of the home's plate (84 of 48 to 116; tests/dial.test.tsx holds it), until the script says. */
+  --dial-at: 0.52899;
+
+  position: absolute;
+  left: clamp(168px, var(--dial-at) * 100%, 100% - 86px);
+  white-space: nowrap;
+}
+
+.dial__date,
+.dial__release,
+.dial__idle {
+  position: absolute;
+  bottom: -26px;
+  background: var(--paper);
+  color: var(--ink-1);
+}
+
+.dial__date {
+  right: 0;
+  padding: 0 var(--space-2) 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 28px;
+}
+
+.dial__release {
+  left: 0;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  color: var(--ink-2);
+}
+
+.dial__idle {
+  left: 0;
+  padding: 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 28px;
+  transform: translateX(-50%);
+}
+
+/* ---- The gutter ---------------------------------------------------------------------------------------------------- */
+
+.dial__aside {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: end;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+
+.dial__aside-words {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+.dial__steps {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.dial__step {
+  width: var(--control-s);
+  min-width: 0;
+  padding: 0;
+  font-size: var(--text-lg);
+  line-height: 1;
+}
+
+.dial__step[aria-disabled="true"] {
+  border-color: var(--line);
+  color: var(--line-control);
+}
+
+/* Under half a screen the date stands still over the axis, beside ‹ and ›, and the axis moves up to them. */
+@media (--to-slim) {
+  .dial {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dial__aside {
+    flex-direction: row;
+    align-items: center;
+    justify-content: end;
+    height: var(--finger);
+    padding: 0;
+  }
+
+  .dial__aside-words {
+    display: none;
+  }
+
+  .dial__axis {
+    height: 70px;
+  }
+
+  .dial__svg {
+    inset: -30px 0 auto;
+    height: 100px;
+    clip-path: inset(30px -20px 0);
+  }
+
+  .dial__stem--date {
+    display: none;
+  }
+
+  .dial__assembly text {
+    transform: translateY(30px);
+  }
+
+  .dial__words {
+    inset: auto 0 100%;
+    height: var(--finger);
+  }
+
+  .dial__mast {
+    display: flex;
+    align-items: baseline;
+    inset: 0 auto auto 0;
+  }
+
+  .dial__date,
+  .dial__release,
+  .dial__idle {
+    position: static;
+    padding: 0;
+    line-height: var(--finger);
+    background: none;
+    transform: none;
+  }
+
+  .dial__release {
+    margin-left: var(--space-2);
+  }
+}
+
+@media (forced-colors: active) {
+  .dial__knob {
+    forced-color-adjust: none;
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+}

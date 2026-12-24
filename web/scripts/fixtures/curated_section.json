@@ -1,0 +1,17 @@
+[
+  {
+    "kind": "get",
+    "name": "organism",
+    "path": "/organisms/{organism}"
+  },
+  {
+    "kind": "get",
+    "name": "history",
+    "path": "/organisms/{organism}/history"
+  },
+  {
+    "kind": "get",
+    "name": "layers",
+    "path": "/organisms/{organism}/layers"
+  }
+]

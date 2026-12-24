@@ -1,0 +1,15 @@
+# The Helmholtz virtual machine (8 vCPU, 16 GB): added to deploy/compose.yaml through COMPOSE_FILE in deploy/.env
+# (SETUP.md, section 10).
+services:
+  caddy:
+    # The maintenance page as deploy/vm/install_host.sh writes it, with its links to IDTrack's documentation at
+    # IDTRACK_WEB_DOCS_URL of deploy/idtrack-web.env (deploy/maintenance_page.sh); compose stops if it is not there.
+    environment:
+      IDTRACK_WEB_MAINTENANCE_DIR: /srv/maintenance
+    volumes:
+      - type: bind
+        source: /var/lib/idtrack-web/maintenance
+        target: /srv/maintenance
+        read_only: true
+        bind:
+          create_host_path: false

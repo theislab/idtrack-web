@@ -1,0 +1,620 @@
+[
+  {
+    "kind": "convert",
+    "name": "convert_unknown_version",
+    "identifier": "ENSSSCG00000040723.3"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_version_newer",
+    "identifier": "ENSSSCG00000019726.99"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_base_id_many",
+    "identifier": "ENSSSCG00000040723"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_refseq_peptide_long",
+    "identifier": "XP_003123285"
+  },
+  {
+    "kind": "get",
+    "name": "names_of_ins_gene",
+    "path": "/organisms/{organism}/names-of",
+    "query": {
+      "gene": "ENSSSCG00000033740.1"
+    }
+  },
+  {
+    "kind": "get",
+    "name": "names_of_ins_gene_115",
+    "path": "/organisms/{organism}/names-of",
+    "query": {
+      "gene": "ENSSSCG00000033740.1",
+      "release": 115
+    }
+  },
+  {
+    "kind": "get",
+    "name": "names_of_ins_gene_unversioned",
+    "path": "/organisms/{organism}/names-of",
+    "query": {
+      "gene": "ENSSSCG00000033740"
+    }
+  },
+  {
+    "kind": "get",
+    "name": "error_names_of_unknown_gene",
+    "path": "/organisms/{organism}/names-of",
+    "query": {
+      "gene": "ENSSSCG99999999999.1"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "batch_json",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "json"
+    },
+    "body": {
+      "identifiers": [
+        "INS",
+        "GCG",
+        "NOT_A_GENE",
+        "ENSSSCG00000040723.3",
+        "ENSSSCG00000040723",
+        "XP_003123285",
+        "ins",
+        "PDX1"
+      ]
+    }
+  },
+  {
+    "kind": "post",
+    "name": "batch_tsv",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "tsv"
+    },
+    "body": {
+      "identifiers": [
+        "INS",
+        "GCG",
+        "NOT_A_GENE",
+        "ENSSSCG00000040723.3",
+        "ENSSSCG00000040723",
+        "XP_003123285",
+        "ins",
+        "PDX1"
+      ]
+    }
+  },
+  {
+    "kind": "post",
+    "name": "batch_json_explain",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "json"
+    },
+    "body": {
+      "identifiers": ["INS", "XP_003123285"],
+      "explain": true,
+      "to_release": 80
+    }
+  },
+  {
+    "kind": "post",
+    "name": "batch_json_infer",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "json"
+    },
+    "body": {
+      "identifiers": [
+        "INS",
+        "GCG",
+        "NOT_A_GENE",
+        "ENSSSCG00000040723.3",
+        "ENSSSCG00000040723",
+        "XP_003123285",
+        "ins",
+        "PDX1"
+      ],
+      "from_release": "infer"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "batch_tsv_infer",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "tsv"
+    },
+    "body": {
+      "identifiers": [
+        "INS",
+        "GCG",
+        "NOT_A_GENE",
+        "ENSSSCG00000040723.3",
+        "ENSSSCG00000040723",
+        "XP_003123285",
+        "ins",
+        "PDX1"
+      ],
+      "from_release": "infer"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "dating_batch_list",
+    "path": "/organisms/{organism}/dating",
+    "body": {
+      "identifiers": [
+        "INS",
+        "GCG",
+        "NOT_A_GENE",
+        "ENSSSCG00000040723.3",
+        "ENSSSCG00000040723",
+        "XP_003123285",
+        "ins",
+        "PDX1"
+      ]
+    }
+  },
+  {
+    "kind": "post",
+    "name": "dating_gene_ids",
+    "path": "/organisms/{organism}/dating",
+    "body": {
+      "identifiers": [
+        "ENSSSCG00000001163.1",
+        "ENSSSCG00000062360.1",
+        "ENSSSCG00000035078.1",
+        "ENSSSCG00000008047.2",
+        "ENSSSCG00000019202.1",
+        "ENSSSCG00000033428.2",
+        "ENSSSCG00000013037.3",
+        "ENSSSCG00000019785.1",
+        "ENSSSCG00000043686.1",
+        "ENSSSCG00000023935.4",
+        "ENSSSCG00000045119.1",
+        "ENSSSCG00000002495.1",
+        "ENSSSCG00000038317.1",
+        "ENSSSCG00000013236.3",
+        "ENSSSCG00000001164.2",
+        "ENSSSCG00000030551.1"
+      ]
+    }
+  },
+  {
+    "kind": "post",
+    "name": "error_batch_empty",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "json"
+    },
+    "body": {
+      "identifiers": []
+    }
+  },
+  {
+    "kind": "post",
+    "name": "error_batch_type",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "json"
+    },
+    "body": {
+      "identifiers": ["INS"],
+      "to_release": "115"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_split_no_target",
+    "identifier": "ENSSSCG00000002115",
+    "arguments": {
+      "from_release": 56,
+      "to_release": 75,
+      "to_database": "UniProtKB Gene Name"
+    }
+  },
+  {
+    "kind": "post",
+    "name": "batch_json_copies",
+    "path": "/organisms/{organism}/convert/batch",
+    "query": {
+      "format": "json"
+    },
+    "body": {
+      "identifiers": ["INS", "INS-1", "GCG", "GCG.2", "GCG.2_1", "PDX1"]
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_shared_identifiers_tied",
+    "identifier": "XM_001925116",
+    "arguments": {
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_projected_no_target",
+    "identifier": "445466",
+    "arguments": {
+      "to_database": "HGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_replaced_back",
+    "identifier": "ENSSSCG00000030921",
+    "arguments": {
+      "from_release": 115,
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_split_back",
+    "identifier": "ENSSSCG00000060783",
+    "arguments": {
+      "from_release": 115,
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "get",
+    "name": "databases",
+    "path": "/organisms/{organism}/databases"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_split_and_merge_back",
+    "identifier": "ENSSSCG00000055130",
+    "arguments": {
+      "from_release": 115,
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "get",
+    "name": "lineage_of_split_and_merge_back",
+    "path": "/organisms/{organism}/lineages",
+    "query": {
+      "id": "ENSSSCG00000050639"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_no_target_split_other_genes",
+    "identifier": "ENSSSCG00000018478.1",
+    "arguments": {
+      "to_database": "HGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_split",
+    "identifier": "ENSSSCG00000010781",
+    "arguments": {
+      "from_release": 66
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_tie",
+    "identifier": "ENSSSCG00000001264",
+    "arguments": {
+      "from_release": 66
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_merge",
+    "identifier": "ENSSSCG00000014677",
+    "arguments": {
+      "from_release": 66
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_new_version",
+    "identifier": "ENSSSCG00000002079",
+    "arguments": {
+      "from_release": 66
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_lineage",
+    "identifier": "ENSSSCG00000007295",
+    "arguments": {
+      "from_release": 66
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_handoff",
+    "identifier": "ENSSSCG00000006699",
+    "arguments": {
+      "from_release": 66
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_renamed",
+    "identifier": "OR2B2",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "HGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_bridge",
+    "identifier": "ENSSSCG00000014480",
+    "arguments": {
+      "from_release": 66
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_final",
+    "identifier": "ACSL5",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_replaced",
+    "identifier": "GP5",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_other_release",
+    "identifier": "CTSG"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_retired",
+    "identifier": "ENSSSCG00000001181",
+    "arguments": {
+      "from_release": 66
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_01",
+    "identifier": "OR13G1",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_02",
+    "identifier": "OR1J1",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_03",
+    "identifier": "ATP13A2",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_04",
+    "identifier": "HTR5A",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_05",
+    "identifier": "REXO1",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_06",
+    "identifier": "ATP5SL",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_07",
+    "identifier": "OR51I1",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_08",
+    "identifier": "OR51V1",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_09",
+    "identifier": "APOH",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_10",
+    "identifier": "BBS1",
+    "arguments": {
+      "from_release": 56,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_11",
+    "identifier": "ENSSSCG00000020078.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_12",
+    "identifier": "ENSSSCG00000002207.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_13",
+    "identifier": "ENSSSCG00000003961.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_14",
+    "identifier": "ENSSSCG00000005879.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_15",
+    "identifier": "ENSSSCG00000008654.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_16",
+    "identifier": "ENSSSCG00000011150.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_17",
+    "identifier": "ENSSSCG00000012413.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_18",
+    "identifier": "ENSSSCG00000002323.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_19",
+    "identifier": "ENSSSCG00000018109.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_20",
+    "identifier": "ENSSSCG00000018760.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_21",
+    "identifier": "ENSSSCG00000005553.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_22",
+    "identifier": "ENSSSCG00000016779.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_23",
+    "identifier": "ENSSSCG00000018310.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_24",
+    "identifier": "ENSSSCG00000018316.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_25",
+    "identifier": "ENSSSCG00000063203.1",
+    "arguments": {
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_26",
+    "identifier": "ENSSSCG00000032385.1",
+    "arguments": {
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_27",
+    "identifier": "ENSSSCG00000059752.1",
+    "arguments": {
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_28",
+    "identifier": "ENSSSCG00000059596.1",
+    "arguments": {
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_29",
+    "identifier": "ENSSSCG00000032167.1",
+    "arguments": {
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_30",
+    "identifier": "ENSSSCG00000037408.1",
+    "arguments": {
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_31",
+    "identifier": "ENSSSCG00000059870.1",
+    "arguments": {
+      "to_release": 56
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_32",
+    "identifier": "ENSSSCG00000049724.1",
+    "arguments": {
+      "to_release": 56
+    }
+  }
+]

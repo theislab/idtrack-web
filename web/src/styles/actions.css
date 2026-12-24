@@ -1,0 +1,52 @@
+/* A menu of actions (components/v2/ActionMenu.tsx): a line for each, those of one kind together. */
+.actions__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  min-width: 232px;
+}
+
+.actions__list + .actions__list {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--line);
+}
+
+.actions__one {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--control-m);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+.actions__state {
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+@media (hover: hover) {
+  .actions__one:hover {
+    background: var(--surface-sunk);
+  }
+}
+
+@media (pointer: coarse) {
+  .actions__one {
+    min-height: var(--finger);
+  }
+}
+
+@media print {
+  .actions {
+    display: none;
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "about": "What a person chose of the histories that scripts/make_histories.py finds. \"first\": those the home opens with, because most visitors see no others: genes a biologist knows, changes that surprise, every kind of identifier; the second of a visit is the first of them, and before it stands the gene the picture is drawn with. \"left_out\": the names that are left out, each an identifier or the symbol of a gene.",
+  "left_out": ["RBM1", "SPANXB1"],
+  "first": [
+    {
+      "identifier": "F8A1",
+      "from_release": 48,
+      "why": "one gene ID, then two, then three: the copies in intron 22 of F8 and beside it"
+    },
+    { "identifier": "SOD2", "from_release": 48, "why": "the name never changed, the gene ID did" },
+    { "identifier": "TCEB3C", "from_release": 48, "why": "a cluster of copies, each with its own ID since 2020" },
+    { "identifier": "ENSG00000161570", "from_release": 48, "why": "CCL5: its two IDs became one on GRCh38" },
+    { "identifier": "P39880", "from_release": 48, "why": "CUX1, once CUTL1: its transcripts went on in another gene" },
+    { "identifier": "COQ8", "from_release": 48, "why": "yeast has one COQ8, people two: COQ8A and COQ8B" },
+    { "identifier": "DND1", "from_release": 48, "why": "three new IDs within three releases" },
+    {
+      "identifier": "ENSP00000358452",
+      "from_release": 48,
+      "why": "H2AFB1: three copies on the X chromosome, told apart since GRCh38"
+    },
+    { "identifier": "C7orf38", "from_release": 48, "why": "a placeholder that got a new ID, then a name: FAM200A" },
+    { "identifier": "NM_001099856", "from_release": 75, "why": "IKBKG, whose locus GRCh38 mended" },
+    { "identifier": "PTPN20B", "from_release": 75, "why": "two copies on GRCh37 that were one gene: PTPN20" },
+    { "identifier": "P00790", "from_release": 48, "why": "pepsin A: one accession for what is several genes" },
+    { "identifier": "PRAMEF16", "from_release": 48, "why": "a copy GRCh38 no longer has" },
+    { "identifier": "3240", "from_release": 48, "why": "HP, haptoglobin: its ID went into another" },
+    {
+      "identifier": "ENST00000342175",
+      "from_release": 85,
+      "why": "a transcript of TTN that stood under a second gene ID for three releases"
+    },
+    { "identifier": "MLL", "from_release": 48, "why": "KMT2A: the name the clinic still uses" },
+    { "identifier": "ENSG00000278272", "from_release": 76, "why": "a histone H3 gene split into H3C2 and H3C3" },
+    { "identifier": "P10745", "from_release": 48, "why": "RBP3: the accession stayed, the gene ID did not" },
+    {
+      "identifier": "CKMT1",
+      "from_release": 48,
+      "why": "the mitochondrial creatine kinase is two genes: CKMT1A and CKMT1B"
+    }
+  ]
+}

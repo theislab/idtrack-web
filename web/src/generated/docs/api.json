@@ -1,0 +1,1001 @@
+{
+  "page": "api",
+  "path": "/docs/api",
+  "title": "The API",
+  "lede": [
+    "JSON or a table over HTTPS, without a key, for up to ",
+    { "kind": "limit", "name": "batch_max", "recorded": "1 000" },
+    " identifiers a request. A program gets the same answers as the pages."
+  ],
+  "sections": [
+    {
+      "id": "one",
+      "title": "Convert one identifier",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "A list of 2016 says GNB2L1. Send the name with the release it was written at (",
+            { "kind": "code", "text": "from_release" },
+            ") and with what you want back (",
+            { "kind": "code", "text": "to_database" },
+            ")."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "status" },
+            " says what came back, and the answer’s gene is the candidate marked ",
+            { "kind": "code", "text": "best" },
+            ". Here the gene is the same and its symbol is now RACK1."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "Give the source release whenever you know it. SEPT2 with ",
+            { "kind": "code", "text": "from_release=84" },
+            " is SEPTIN2. Without a release the same text is a ",
+            { "kind": "link", "to": "/docs/glossary#tie", "content": ["tie"], "term": true },
+            " of SEPTIN6 and SEPTIN2, because today it is a ",
+            { "kind": "link", "to": "/docs/glossary#synonym", "content": ["synonym"], "term": true },
+            " of both."
+          ]
+        },
+        {
+          "kind": "request",
+          "request": {
+            "operation": "convert",
+            "method": "GET",
+            "path": "/api/v1/organisms/{organism}/convert",
+            "values": {
+              "organism": "homo_sapiens",
+              "identifier": "GNB2L1",
+              "from_release": "84",
+              "to_database": "HGNC Symbol"
+            },
+            "body": null
+          },
+          "shown": {
+            "kind": "json",
+            "text": "{\n  \"candidates\": [\n    {\n      \"gene\": \"ENSG00000204628.14\",\n      \"target\": \"RACK1\",\n      \"best\": true,\n      …\n    }\n  ],\n  \"status\": \"converted\",\n  \"change\": \"renamed\",\n  …\n}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "list",
+      "title": "Convert a list",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "Write one identifier on each line of a file and send the file. The answer is a table with a row for each identifier, in your order. Blank lines are left out, and cells are quoted as in CSV."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "code", "text": "target" },
+            " has IDs of the database you asked for where ",
+            { "kind": "code", "text": "answers_requested_database" },
+            " is ",
+            { "kind": "code", "text": "true" },
+            ", several of them parted by ",
+            { "kind": "code", "text": ";" },
+            ". ",
+            { "kind": "code", "text": "certainty" },
+            " is ",
+            { "kind": "code", "text": "settled" },
+            ", ",
+            { "kind": "code", "text": "noted" },
+            " or ",
+            { "kind": "code", "text": "to_decide" },
+            ": check the last before you trust the row. It is empty where there is no gene and none to propose, so count these rows too. It is ",
+            { "kind": "code", "text": "not_known" },
+            " where the server could not tell it: ask for these again. ",
+            { "kind": "code", "text": "because" },
+            " says why, and ",
+            { "kind": "code", "text": "rivals" },
+            " gives the genes beside the answer. The table has ",
+            { "kind": "link", "to": "/docs/codes#standard-columns", "content": ["more columns"] },
+            ", which say how each identifier was read and what decided."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            {
+              "kind": "strong",
+              "content": [
+                "A tie is told by ",
+                { "kind": "code", "text": "status" },
+                ", not by a ",
+                { "kind": "code", "text": ";" },
+                "."
+              ]
+            },
+            " ",
+            { "kind": "code", "text": "target" },
+            " has each ID once and leaves out a gene that has none, so a tie of two genes can show a single symbol. To see every gene of a tie, ask for ",
+            { "kind": "code", "text": "ensembl_gene" },
+            "."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "One request takes ",
+            { "kind": "limit", "name": "batch_max", "recorded": "1 000" },
+            " identifiers. One that is not found is a row like the others and stops nothing. The line for curl stops at an error (",
+            { "kind": "code", "text": "-f" },
+            "), so that no error is saved as a table. Leave out ",
+            { "kind": "code", "text": "-f" },
+            " to read the reason."
+          ]
+        },
+        {
+          "kind": "request",
+          "request": {
+            "operation": "convert_batch",
+            "method": "POST",
+            "path": "/api/v1/organisms/{organism}/convert/batch",
+            "values": { "organism": "homo_sapiens", "from_release": "84", "to_database": "HGNC Symbol" },
+            "body": { "kind": "list", "names": ["GNB2L1", "SEPT2", "NAA38"], "file": true }
+          },
+          "shown": {
+            "kind": "table",
+            "columns": ["query", "status", "target", "gene", "certainty"],
+            "rows": [
+              ["GNB2L1", "converted", "RACK1", "ENSG00000204628.14", "settled"],
+              ["SEPT2", "converted", "SEPTIN2", "ENSG00000168385.20", "noted"],
+              ["NAA38", "converted", "NAA38", "ENSG00000183011.16", "noted"]
+            ],
+            "of": 20
+          }
+        },
+        { "kind": "heading", "id": "programs", "title": "Longer lists, and pipelines" },
+        {
+          "kind": "text",
+          "content": [
+            "These programs convert a list of any length. Each dates the whole list once, sends it in parts, waits where the server asks it to, and writes one table, whose first lines begin with ",
+            { "kind": "code", "text": "#" },
+            " and say how it was made. An interrupted run goes on from its finished parts when you give the same command again. A program is one file, so keep it with your pipeline."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "On a server with two cores and little else to do, 1 000 names of a known release took 4 seconds, 10 000 took 40 seconds, and 30 000 took 2 minutes. Beside the lists of others it takes longer, because lists take turns. The ",
+            { "kind": "link", "to": "/docs#python", "content": ["Python package"] },
+            " on your own machine does not wait."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "All three take the same options. Give ",
+            { "kind": "code", "text": "--from-release 84" },
+            " where you know the release: a list read at one release is converted soonest, while over a range each name is searched at every release of it. ",
+            { "kind": "code", "text": "--help" },
+            " lists the others."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "The Nextflow process converts one list after another, since the server counts the requests of an address together. A task that was interrupted, or that the server could not answer for now, goes on from its finished parts, which are in the folder ",
+            { "kind": "code", "text": "idtrack_parts" },
+            " of the pipeline’s work folder. For whole matrices, or for data that must stay on your machine, use the ",
+            { "kind": "link", "to": "/docs#python", "content": ["Python package"] },
+            ", which gives the same answers without a server. To convert a whole annotation, look first at the ",
+            { "kind": "link", "to": "/docs/lists#crosswalks", "content": ["crosswalk files"] },
+            ", which have all gene IDs of a release."
+          ]
+        },
+        { "kind": "programs" },
+        { "kind": "text", "content": ["To write your own:"] },
+        {
+          "kind": "list",
+          "ordered": false,
+          "items": [
+            [
+              "An answer of the API may have ",
+              { "kind": "code", "text": "\"error\": null" },
+              ", so ask whether ",
+              { "kind": "code", "text": "error" },
+              " has a value, not whether the key is there."
+            ],
+            [
+              "Date the whole list once. Send its ",
+              { "kind": "code", "text": "read_at" },
+              " as ",
+              { "kind": "code", "text": "from_release" },
+              " and the ",
+              { "kind": "code", "text": "range" },
+              " of its ",
+              { "kind": "code", "text": "dating" },
+              " as ",
+              { "kind": "code", "text": "list_releases" },
+              " with every part, and leave out the one that is ",
+              { "kind": "code", "text": "null" },
+              ". The range is not the ",
+              { "kind": "code", "text": "from_release" },
+              ": some names would then get other answers. Of more than ",
+              { "kind": "limit", "name": "dating_max", "recorded": "10 000" },
+              " names, date that many, spread evenly over the list."
+            ],
+            [
+              "Keep a name and its numbered copies (",
+              { "kind": "code", "text": "TBCE" },
+              ", ",
+              { "kind": "code", "text": "TBCE.1" },
+              ") in one part, because a copy is read by the name beside it."
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dating",
+      "title": "When was it written?",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "If you do not know the source release, ask. A list fits the releases at which its identifiers existed. ",
+            { "kind": "code", "text": "read_at" },
+            " is what to send as ",
+            { "kind": "code", "text": "from_release" },
+            ", the ",
+            { "kind": "code", "text": "range" },
+            " of ",
+            { "kind": "code", "text": "dating" },
+            " is what to send as ",
+            { "kind": "code", "text": "list_releases" },
+            ", and ",
+            { "kind": "code", "text": "sentence" },
+            " says how far to trust it. If you know the year, send it as ",
+            { "kind": "code", "text": "written" },
+            ", such as ",
+            { "kind": "code", "text": "\"2012\"" },
+            ": only the releases published by then are left."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "These twelve names fit releases 83 to 100 alike, which is more than three years, so they have no date. None of them is a name that only Ensembl’s annotation gives, so ",
+            { "kind": "code", "text": "read_at" },
+            " is ",
+            { "kind": "code", "text": "null" },
+            ": each is read as it is used today, and ",
+            { "kind": "code", "text": "reading" },
+            " names the ",
+            { "kind": "link", "to": "/docs/glossary#range", "content": ["range"], "term": true },
+            " you can send instead. A full list is dated more sharply, above all by its gene IDs."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "With ",
+            { "kind": "code", "text": "from_release=infer" },
+            " a list is dated and read in one request. Names are read as they are used today, but a list that Ensembl’s own annotation wrote, or one with Ensembl IDs for half or more of it, is read at its date. Where the range is wider than 30 releases or includes the target release, ",
+            { "kind": "code", "text": "read_at" },
+            " is ",
+            { "kind": "code", "text": "null" },
+            " for these too. A release or a range you send is always the one read. With ",
+            { "kind": "code", "text": "infer" },
+            ", ",
+            { "kind": "code", "text": "certainty" },
+            " also marks each name that was another gene’s at the releases your list fits (",
+            { "kind": "code", "text": "name_at_date" },
+            "). For a list you send in parts, give each part this range as ",
+            { "kind": "code", "text": "list_releases" },
+            ". ",
+            { "kind": "link", "to": "/docs/lists#undated-rule", "content": ["How a list is read"] },
+            " says more."
+          ]
+        },
+        {
+          "kind": "request",
+          "request": {
+            "operation": "dating",
+            "method": "POST",
+            "path": "/api/v1/organisms/{organism}/dating",
+            "values": { "organism": "homo_sapiens" },
+            "body": {
+              "kind": "list",
+              "names": [
+                "RACK1",
+                "PRKN",
+                "NECTIN1",
+                "MRE11",
+                "GPAT3",
+                "SEPT2",
+                "SEPT7",
+                "MARCH1",
+                "MARCH5",
+                "HIST1H4C",
+                "TMEM173",
+                "CTGF"
+              ]
+            }
+          },
+          "shown": {
+            "kind": "json",
+            "text": "{\n  \"dating\": {\n    \"datable\": false,\n    \"sentence\": \"cannot tell when it was written: its symbols fit every release from 83 (December 2015) to 100 (April 2020) alike (more than 3 years of releases); 12 of 12 identifiers found\",\n    …\n  },\n  \"read_at\": null,\n  \"reading\": \"Each identifier is read as it is used at release 116, or as it was last used; the list fits releases 83 to 100, which you can give instead.\",\n  …\n}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "title": "Join two lists",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "Equal names can be two genes, and one gene can have two names. A join reads each list as its ",
+            { "kind": "link", "to": "/docs/api#dating", "content": ["date"] },
+            " says and joins two rows where they reach the same gene."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "Here GNB2L1 is paired with RACK1 (",
+            { "kind": "code", "text": "restored" },
+            "), and the two NAA38 are not paired, because the name moved to another gene between the lists (",
+            { "kind": "code", "text": "another_gene_by_symbol" },
+            "). ",
+            { "kind": "link", "to": "/docs/codes#report-classes-join", "content": ["Every class"] },
+            " of a row is with the codes. With ",
+            { "kind": "code", "text": "certainty" },
+            " the answer also says ",
+            { "kind": "link", "to": "/docs/codes#certainties", "content": ["how sure"] },
+            " each gene is, as for a list converted alone. A list to join has ",
+            { "kind": "limit", "name": "join_max", "recorded": "1 000" },
+            " identifiers at most. For longer ones convert both to one release, each with the ",
+            { "kind": "code", "text": "read_at" },
+            " of its own ",
+            { "kind": "link", "to": "/docs/api#dating", "content": ["date"] },
+            ", and join them where they share a gene in ",
+            { "kind": "code", "text": "gene" },
+            "."
+          ]
+        },
+        {
+          "kind": "request",
+          "request": {
+            "operation": "join",
+            "method": "POST",
+            "path": "/api/v1/organisms/{organism}/join",
+            "values": { "organism": "homo_sapiens" },
+            "body": {
+              "kind": "json",
+              "text": "{\"a\":[\"GNB2L1\",\"TP53\",\"NAA38\"],\"from_release_a\":75,\"b\":[\"RACK1\",\"TP53\",\"NAA38\"],\"from_release_b\":116}"
+            }
+          },
+          "shown": {
+            "kind": "json",
+            "text": "{\n  \"join\": {\n    \"table\": [\n      {\n        \"query\": \"GNB2L1\",\n        \"partner\": \"RACK1\",\n        \"report_class\": \"restored\",\n        …\n      },\n      {\n        \"query\": \"TP53\",\n        \"partner\": \"TP53\",\n        \"report_class\": \"kept\",\n        …\n      },\n      {\n        \"query\": \"NAA38\",\n        \"partner\": \"\",\n        \"report_class\": \"another_gene_by_symbol\",\n        …\n      },\n      …\n    ],\n    …\n  },\n  …\n}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "answer",
+      "title": "Reading an answer",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "Every identifier gets one of ",
+            {
+              "kind": "link",
+              "to": "/docs/codes#statuses",
+              "content": ["seven values of ", { "kind": "code", "text": "status" }]
+            },
+            ". Two of them can answer in the database you asked for: ",
+            { "kind": "code", "text": "converted" },
+            " is one gene, and ",
+            { "kind": "code", "text": "tie" },
+            " is several genes, or several IDs of one gene, that the evidence cannot rank. ",
+            { "kind": "code", "text": "answers_requested_database" },
+            " says whether an answer does: read ",
+            { "kind": "code", "text": "target" },
+            " only where it is ",
+            { "kind": "code", "text": "true" },
+            "."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "To link to the page of an answer, write the same names after ",
+            { "kind": "code", "text": "/convert" },
+            ": ",
+            { "kind": "code", "text": "/convert?organism=homo_sapiens&identifier=GNB2L1&from_release=84" },
+            " opens it for a reader."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            {
+              "kind": "strong",
+              "content": [
+                "Take no answer whose ",
+                { "kind": "code", "text": "certainty" },
+                " is ",
+                { "kind": "code", "text": "to_decide" },
+                " without a look."
+              ]
+            },
+            " One gene can still be the wrong one: read at release 48, ",
+            { "kind": "code", "text": "HBB" },
+            " leads to HBD, because Ensembl had one gene over both. ",
+            { "kind": "code", "text": "because" },
+            " says why, and what there is to know of an answer that is ",
+            { "kind": "code", "text": "noted" },
+            "; ",
+            { "kind": "code", "text": "rivals" },
+            " gives the genes beside it. The table has the three as columns. These fields say the rest."
+          ]
+        },
+        {
+          "kind": "table",
+          "head": ["Field", "What it says"],
+          "rows": [
+            {
+              "cells": [
+                [{ "kind": "code", "text": "candidates" }],
+                [
+                  "Every gene the search reached. The answer is the one marked ",
+                  { "kind": "code", "text": "best" },
+                  "; a tie has several."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  { "kind": "code", "text": "candidates[].gene" },
+                  ", ",
+                  { "kind": "code", "text": "target" },
+                  ", ",
+                  { "kind": "code", "text": "symbol" }
+                ],
+                ["The gene ID with its version, its ID in the database you asked for, and its official symbol."]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "answers_requested_database" }],
+                [
+                  "Whether the answer has IDs of the database you asked for. ",
+                  { "kind": "code", "text": "false" },
+                  ": no gene was found, or the genes found have no ID there."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "display_names" }],
+                ["For a gene without an official symbol, the name Ensembl shows for it, with its database."]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "symbol_of" }],
+                [
+                  "The genes whose official symbol your text is at the target release. Other genes than the answer’s: the name has passed on."
+                ]
+              ]
+            },
+            { "cells": [[{ "kind": "code", "text": "read_at" }], ["The releases your identifier was read at."]] },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "read_at_fallback" }],
+                [
+                  { "kind": "code", "text": "true" },
+                  " where the release you gave does not have it, so it was read elsewhere."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "match" }],
+                [
+                  { "kind": "link", "to": "/docs/codes#match-steps", "content": ["How your text was matched"] },
+                  ": ",
+                  { "kind": "code", "text": "exact" },
+                  ", or as a synonym, in another letter case, without its version."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "change" }],
+                [
+                  { "kind": "link", "to": "/docs/codes#changes", "content": ["What became of it"] },
+                  ": ",
+                  { "kind": "code", "text": "unchanged" },
+                  ", ",
+                  { "kind": "code", "text": "renamed" },
+                  ", ",
+                  { "kind": "code", "text": "replaced" },
+                  ", ",
+                  { "kind": "code", "text": "split" },
+                  " and others."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "route" }],
+                [
+                  { "kind": "link", "to": "/docs/codes#routes", "content": ["What the answer rests on"] },
+                  ", from the same gene ID to an ",
+                  { "kind": "link", "to": "/docs/glossary#inferred-link", "content": ["inferred link"], "term": true },
+                  "."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "agreement" }],
+                ["How many independent sources name the answer, or that they contradict each other."]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "other_readings" }],
+                [
+                  "Other meanings of the text that the search met, each with its reason. None replaces the answer. One of other releases whose ",
+                  { "kind": "code", "text": "genes" },
+                  " include the answer’s gene says only that another gene had the name too."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "certainty" }],
+                [
+                  { "kind": "link", "to": "/docs/codes#certainties", "content": ["Whether to go on with the answer"] },
+                  ": ",
+                  { "kind": "code", "text": "settled" },
+                  ", ",
+                  { "kind": "code", "text": "noted" },
+                  ", or ",
+                  { "kind": "code", "text": "to_decide" },
+                  ", with the reasons (",
+                  { "kind": "code", "text": "because" },
+                  ") and the genes beside it (",
+                  { "kind": "code", "text": "rivals" },
+                  "). ",
+                  { "kind": "code", "text": "null" },
+                  " where there is no gene and none to propose, or where ",
+                  { "kind": "code", "text": "not_added" },
+                  " names it."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "had_by" }],
+                [
+                  "Every gene that had your text: which database gave it, as a symbol, a synonym or an ID, at which releases, and what the gene is today. The same whatever release you ask."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "other_meanings" }],
+                [
+                  "Those of them that had it while the answer’s gene did not. If your list is from then, send one of these ",
+                  { "kind": "code", "text": "releases" },
+                  " as ",
+                  { "kind": "code", "text": "from_release" },
+                  "."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "form" }],
+                [
+                  "Where your text was not found: ",
+                  { "kind": "link", "to": "/docs/codes#text-forms", "content": ["what it is by its form"] },
+                  ", such as a variant or a number of OMIM, and the identifiers in it to ask."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "notes" }],
+                [
+                  "Each ",
+                  { "kind": "link", "to": "/docs/codes#notes", "content": ["warning and note"] },
+                  ", with its ",
+                  { "kind": "code", "text": "code" },
+                  ", its ",
+                  { "kind": "code", "text": "tone" },
+                  " and a sentence."
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "link", "to": "/docs/answers", "content": ["Reading an answer"] },
+            " explains each, and ",
+            { "kind": "link", "to": "/docs/codes", "content": ["Every code"] },
+            " says what each value means. A program reads the same from ",
+            { "kind": "code", "text": "GET /api/v1/vocabulary" },
+            "."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "databases",
+      "title": "What to ask for",
+      "blocks": [
+        { "kind": "text", "content": ["Send one of these as ", { "kind": "code", "text": "to_database" }, "."] },
+        {
+          "kind": "table",
+          "head": ["Database", "You get", "Such as"],
+          "rows": [
+            {
+              "cells": [
+                [{ "kind": "code", "text": "ensembl_gene" }],
+                ["Gene IDs with their version, also if you leave it out"],
+                [{ "kind": "code", "text": "ENSG00000204628.14" }]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "base_ensembl_gene" }],
+                ["Gene IDs without version, as most count matrices have them"],
+                [{ "kind": "code", "text": "ENSG00000204628" }]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "HGNC Symbol" }, ", ", { "kind": "code", "text": "MGI Symbol" }],
+                ["The official symbol, human and mouse"],
+                [{ "kind": "code", "text": "RACK1" }]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "EntrezGene" }],
+                ["NCBI’s gene numbers"],
+                [{ "kind": "code", "text": "10399" }]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "Uniprot/SWISSPROT" }],
+                ["UniProt’s reviewed accessions"],
+                [{ "kind": "code", "text": "P63244" }]
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "All gene IDs of a release are already converted in its ",
+            { "kind": "link", "to": "/docs/lists#crosswalks", "content": ["crosswalk file"] },
+            ", where IDTrack publishes one."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "A release has its own set: ",
+            { "kind": "link", "to": "/docs/api/reference/final-databases", "content": ["the databases of a release"] },
+            ". To see one identifier in all of them, ",
+            { "kind": "link", "to": "/docs/api/reference/convert-each-database", "content": ["convert it into each"] },
+            "."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "errors",
+      "title": "Errors and limits",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "An error is one JSON object. Its ",
+            { "kind": "code", "text": "code" },
+            " never changes its meaning, so let your program decide by it. Its ",
+            { "kind": "code", "text": "message" },
+            " tells a person what to change, and ",
+            { "kind": "code", "text": "allowed" },
+            " lists the values that would do."
+          ]
+        },
+        {
+          "kind": "request",
+          "request": {
+            "operation": "convert",
+            "method": "GET",
+            "path": "/api/v1/organisms/{organism}/convert",
+            "values": { "organism": "homo_sapiens", "identifier": "SEPT2", "from_release": "2018" },
+            "body": null
+          },
+          "shown": {
+            "kind": "json",
+            "text": "{\n  \"error\": {\n    \"code\": \"unknown_release\",\n    \"message\": \"`from_release`=2018 is not a release of this graph, which covers the Ensembl releases 48 to 116. 2018 is a year: Ensembl published releases 92, 93 and 94 in 2018 (`GET /api/v1/releases`). Send the one your identifier was written at. A list tells its own, which can be an earlier one: ask `POST .../dating` and send its `read_at` as `from_release` and the `range` of its `dating` as `list_releases` (`45-54`), each left out where it is `null`; or send `from_release` `infer`.\",\n    \"argument\": \"from_release\",\n    …\n  }\n}"
+          }
+        },
+        {
+          "kind": "table",
+          "head": ["You get", "What to do"],
+          "rows": [
+            {
+              "cells": [
+                [{ "kind": "code", "text": "429" }, ", or ", { "kind": "code", "text": "503" }],
+                [
+                  "Wait the seconds of the header ",
+                  { "kind": "code", "text": "Retry-After" },
+                  ", then send the same request again."
+                ]
+              ]
+            },
+            {
+              "cells": [
+                [
+                  { "kind": "code", "text": "503" },
+                  " ",
+                  { "kind": "code", "text": "request_budget_exceeded" },
+                  " a second time"
+                ],
+                ["Send half of the list."]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "413" }, " ", { "kind": "code", "text": "too_many_readings" }],
+                ["Name the one release each list of the join was written at."]
+              ]
+            },
+            { "cells": [["Any other ", { "kind": "code", "text": "413" }], ["Send the list in parts."]] },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "408" }],
+                ["Send it again, whole and at once: it did not arrive in time."]
+              ]
+            },
+            {
+              "cells": [
+                [{ "kind": "code", "text": "500" }],
+                ["Send it again after a few seconds, and wait longer each time."]
+              ]
+            },
+            {
+              "cells": [
+                ["Any other ", { "kind": "code", "text": "4xx" }],
+                ["Change the request. The same request gets the same error."]
+              ]
+            }
+          ]
+        },
+        { "kind": "heading", "id": "limits", "title": "Limits" },
+        {
+          "kind": "table",
+          "head": ["What", "Limit"],
+          "rows": [
+            {
+              "cells": [
+                ["Identifiers to convert in one request"],
+                [{ "kind": "limit", "name": "batch_max", "recorded": "1 000" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Identifiers to date in one request"],
+                [{ "kind": "limit", "name": "dating_max", "recorded": "10 000" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Identifiers in each list of a join"],
+                [{ "kind": "limit", "name": "join_max", "recorded": "1 000" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Readings of a join: each identifier once for every release its list is read at"],
+                [{ "kind": "limit", "name": "join_readings_max", "recorded": "3 000" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Size of a list to convert or to join"],
+                [{ "kind": "limit", "name": "list_body_max_bytes", "recorded": "535.3 KiB" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Size of a list to date"],
+                [{ "kind": "limit", "name": "body_max_bytes", "recorded": "1 MiB" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Time to search for one request"],
+                [{ "kind": "limit", "name": "request_seconds", "recorded": "20 seconds" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Requests that search, a minute from one address (the rate limit)"],
+                [{ "kind": "limit", "name": "rate_per_minute", "recorded": "120" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Searches at once from one address"],
+                [{ "kind": "limit", "name": "rate_concurrent_searches", "recorded": "2" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Search time a minute from one address"],
+                [{ "kind": "limit", "name": "rate_search_seconds", "recorded": "15 seconds" }]
+              ]
+            },
+            {
+              "cells": [
+                ["Search time an address can save up"],
+                [{ "kind": "limit", "name": "rate_search_burst_seconds", "recorded": "120 seconds" }]
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "A server can set others: ",
+            { "kind": "code", "text": "GET /api/v1/limits" },
+            " gives ",
+            { "kind": "link", "to": "/docs/api/reference/limits", "content": ["all of its limits"] },
+            "."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "link", "to": "/docs/api/reference#errors", "content": ["Every error"] },
+            " is in the reference, with what raises it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reproduce",
+      "title": "The same answer next year",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            "An answer depends on the release you convert to, on the version of IDTrack and on the graph, which has all identifiers of an organism over its releases. Tables name all three in their first lines."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "The ",
+            { "kind": "link", "to": "/docs/api#programs", "content": ["programs for a list"] },
+            " take the release and the graph as options, and stop where the server has another graph. The Python package fetches the graph you name, whatever the server has by then. To compare two tables, leave out the lines ",
+            { "kind": "code", "text": "# command" },
+            " and ",
+            { "kind": "code", "text": "# written" },
+            "."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "In a request of your own, send ",
+            { "kind": "code", "text": "to_release" },
+            ": without it you get the last release the server has, which moves on with a new graph. Keep the headers ",
+            { "kind": "code", "text": "Idtrack-Version" },
+            " and ",
+            { "kind": "code", "text": "Idtrack-Graph-Digest" },
+            ", or ask for a table with ",
+            { "kind": "code", "text": "provenance=true" },
+            ". An equal digest next year means the same data."
+          ]
+        },
+        {
+          "kind": "pinned",
+          "recorded": {
+            "version": "0.2.0",
+            "digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+            "release": 116
+          }
+        },
+        { "kind": "text", "content": ["What the API itself promises:"] },
+        {
+          "kind": "list",
+          "ordered": false,
+          "items": [
+            [
+              "The form of v1 stays, from 23 December 2026 on: endpoints, parameters and fields are added, never removed or renamed, so a client leaves out the fields it does not know."
+            ],
+            [
+              "The values of an error’s ",
+              { "kind": "code", "text": "code" },
+              " and of the codes of an answer (",
+              { "kind": "code", "text": "GET /api/v1/vocabulary" },
+              ") keep their meaning; new ones may be added."
+            ],
+            [
+              "A change that cannot be made so gets an address of its own (",
+              { "kind": "code", "text": "/api/v2" },
+              ")."
+            ],
+            [
+              "The answers can change with a new version of IDTrack or a new graph, so every answer names both (",
+              { "kind": "code", "text": "Idtrack-Version" },
+              ", ",
+              { "kind": "code", "text": "Idtrack-Graph-Digest" },
+              ")."
+            ],
+            [
+              "To repeat an answer, install that version of the package and take the graph with that digest; ",
+              { "kind": "code", "text": "GET /api/v1/version" },
+              " gives its address."
+            ]
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "link", "to": "/docs/api/reference#promise", "content": ["Every change"] },
+            " is in the reference, by day."
+          ]
+        },
+        {
+          "kind": "text",
+          "content": [
+            "The answers of a ",
+            { "kind": "code", "text": "GET" },
+            " carry an ",
+            { "kind": "code", "text": "ETag" },
+            ". Send it back as ",
+            { "kind": "code", "text": "If-None-Match" },
+            ", and an unchanged answer is a ",
+            { "kind": "code", "text": "304" },
+            " without a body."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "endpoints",
+      "title": "Every endpoint",
+      "blocks": [
+        {
+          "kind": "text",
+          "content": [
+            { "kind": "link", "to": "/docs/api/reference", "content": ["The reference"] },
+            " lists all of them by what they answer. Each has a page with a form that writes its request, sends it and shows the answer."
+          ]
+        }
+      ]
+    }
+  ]
+}

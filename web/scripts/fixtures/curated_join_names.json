@@ -1,0 +1,143 @@
+[
+  {
+    "kind": "post",
+    "name": "names",
+    "path": "/organisms/{organism}/join",
+    "body": {
+      "a": [
+        "CD3E",
+        "MS4A1",
+        "LYZ",
+        "NKG7",
+        "MALAT1",
+        "GNB2L1",
+        "ATP5E",
+        "ATP5B",
+        "ATP5L",
+        "GLTSCR2",
+        "FYB",
+        "SELT",
+        "SEPW1",
+        "C19orf43",
+        "KIAA0101",
+        "C10orf54",
+        "FAM46C",
+        "HN1",
+        "LSMD1",
+        "NAA38"
+      ],
+      "b": [
+        "CD3E",
+        "MS4A1",
+        "LYZ",
+        "NKG7",
+        "MALAT1",
+        "RACK1",
+        "ATP5F1E",
+        "ATP5F1B",
+        "ATP5MG",
+        "NOP53",
+        "FYB1",
+        "SELENOT",
+        "SELENOW",
+        "TRIR",
+        "PCLAF",
+        "VSIR",
+        "TENT5C",
+        "JPT1",
+        "NAA38",
+        "LSM8"
+      ],
+      "from_release_a": 75,
+      "from_release_b": 98,
+      "each_identifier": true,
+      "certainty": false
+    }
+  },
+  {
+    "kind": "post",
+    "name": "mixed",
+    "path": "/organisms/{organism}/join",
+    "body": {
+      "a": [
+        "CD3E",
+        "MS4A1",
+        "LYZ",
+        "NKG7",
+        "MALAT1",
+        "GNB2L1",
+        "ATP5E",
+        "ATP5B",
+        "ATP5L",
+        "LSMD1",
+        "NAA38",
+        "MUC8",
+        "C4B",
+        "HTT",
+        "p53",
+        "NOTAGENE",
+        "ENSG00000117289",
+        "ENSG00000006075",
+        "TAF9",
+        "SEPT2",
+        "F8A1",
+        "ATP5F1E"
+      ],
+      "b": [
+        "CD3E",
+        "MS4A1",
+        "LYZ",
+        "NKG7",
+        "MALAT1",
+        "RACK1",
+        "ATP5F1E",
+        "NAA38",
+        "LSM8",
+        "C4B",
+        "C4B_2",
+        "TP53",
+        "THBS1",
+        "SEPTIN2",
+        "F8A1",
+        "F8A2",
+        "MARCH1",
+        "Actb",
+        "ENSG00000276085"
+      ],
+      "counts_a": [
+        0.0, 37.0, 148.0, 30.0, 188.0, 420.0, 120.0, 399.0, 752.0, 270.0, 670.0, 33.0, 480.0, 1001.0, 182.0, 750.0,
+        1392.0, 391.0, 1080.0, 1843.0, 660.0, 1470.0
+      ],
+      "from_release_a": 75,
+      "from_release_b": null,
+      "each_identifier": true,
+      "certainty": false
+    }
+  },
+  {
+    "kind": "post",
+    "name": "ids_and_names",
+    "path": "/organisms/{organism}/join",
+    "body": {
+      "a": ["ENSG00000204628", "ENSG00000124172", "ENSG00000141510"],
+      "b": ["GNB2L1", "ATP5E", "MUC8"],
+      "from_release_a": 116,
+      "from_release_b": 75,
+      "each_identifier": true,
+      "certainty": false
+    }
+  },
+  {
+    "kind": "post",
+    "name": "nothing_shared",
+    "path": "/organisms/{organism}/join",
+    "body": {
+      "a": ["CD3E"],
+      "b": ["LYZ"],
+      "from_release_a": 98,
+      "from_release_b": 98,
+      "each_identifier": true,
+      "certainty": false
+    }
+  }
+]

@@ -1,0 +1,80 @@
+{
+ "graph": {
+  "organism": "sus_scrofa",
+  "first_release": 56,
+  "snapshot_release": 116,
+  "format": 7,
+  "digest": "ae215fc0a18122f14d05127a3af26c09bfbabab119ff2c427ed7a7bd807e80e4"
+ },
+ "idtrack": "0.2.0",
+ "files": [
+  {
+   "file": "crosswalk_sus_scrofa_97_98.tsv",
+   "from_release": 97,
+   "to_release": 98,
+   "all_ids": false,
+   "format": "tsv",
+   "rows": 58,
+   "bytes": 20350,
+   "sha256": "c3fb369beb0ff41881c75bb6091417f553a18248d38fcd035c86c1f2ed63f664",
+   "table_sha256": "fa4d8214883200ee643de13f1ba087254cc47beeec1b04d3c57dcc61523a6aff",
+   "classes": {
+    "replaced": 4,
+    "restored_by_transcript": 6,
+    "retired": 27,
+    "split": 21
+   },
+   "seconds": 0.93
+  },
+  {
+   "file": "crosswalk_sus_scrofa_106_107.tsv",
+   "from_release": 106,
+   "to_release": 107,
+   "all_ids": false,
+   "format": "tsv",
+   "rows": 55,
+   "bytes": 24866,
+   "sha256": "57cb5b4b26049d3752c2c3e5b26d39848bb97a51058f5f5c5488afbbe255a37e",
+   "table_sha256": "c3006e7d4e0d80b869dd78e6f6dea3f2c6c4a9f43dae5d4ce5fc986b6488ee58",
+   "classes": {
+    "inferred": 3,
+    "replaced": 12,
+    "restored_by_transcript": 1,
+    "retired": 12,
+    "split": 26,
+    "tie": 1
+   },
+   "seconds": 0.18
+  },
+  {
+   "file": "crosswalk_sus_scrofa_115_116.tsv",
+   "from_release": 115,
+   "to_release": 116,
+   "all_ids": false,
+   "format": "tsv",
+   "rows": 0,
+   "bytes": 452,
+   "sha256": "4cb68a91f2fa6cd5ba5ea05f216ef6658473d0039e4fbae50a03748e5b6df423",
+   "table_sha256": "5913871d7307477bee82bbdd95aa7ba99af794200834381a2f842c1744fff6c8",
+   "classes": {},
+   "seconds": 0.03
+  },
+  {
+   "file": "crosswalk_sus_scrofa_56_57_all_ids.tsv",
+   "from_release": 56,
+   "to_release": 57,
+   "all_ids": true,
+   "format": "tsv",
+   "rows": 281,
+   "bytes": 72704,
+   "sha256": "6d56dddaf5929f160f3690950593faabd8b22a10ee121b3ac30135c94e2ad613",
+   "table_sha256": "935d85a775ca30b241156ec37789bb11810cbd3d31170d74ec0d0a947633eb53",
+   "classes": {
+    "same": 281
+   },
+   "seconds": 0.45
+  }
+ ],
+ "seconds": 2.1,
+ "peak_memory_mb": 90.4
+}

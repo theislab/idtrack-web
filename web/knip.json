@@ -1,0 +1,16 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "src/lib/browsers.ts!",
+    "src/lib/docs/siteFiles.ts!",
+    "src/lib/hero/historyOf.ts!",
+    "src/lib/ways/record.ts!",
+    "scripts/*.ts!",
+    "src/prerender.tsx!",
+    "tests/**/*.test.{ts,tsx}",
+    "e2e/**/*.spec.ts"
+  ],
+  "project": ["src/**/*.{ts,tsx}!", "scripts/**/*.ts!", "tests/**/*.{ts,tsx}", "e2e/**/*.ts"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["uv"]
+}

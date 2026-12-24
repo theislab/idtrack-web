@@ -1,0 +1,315 @@
+{
+ "organism": "mus_musculus",
+ "checked_on": "7f1027680a911512eb35ce33a635fb49400e32671eee457c6c004d119acb6dca",
+ "last_release": 116,
+ "conversions": {
+  "gene_id_split": {
+   "identifier": "ENSMUSG00000070903",
+   "from_release": 67,
+   "to_release": null,
+   "to_database": "MGI Symbol",
+   "label": "A gene ID that split",
+   "text": "The ID of Ifna1 until 2012. It split then, and Ifna1, Ifna5 and Ifna14 follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 67,
+    "targets": ["Ifna1", "Ifna14", "Ifna5"],
+    "genes": ["ENSMUSG00000095498", "ENSMUSG00000095896", "ENSMUSG00000096682"],
+    "others": [],
+    "warnings": ["places_apart", "split", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000070903", "listed": [48, 67]},
+    {"gene": "ENSMUSG00000070903", "name": "Ifna1", "database": "MGI Symbol", "synonym": false, "releases": [48, 67]},
+    {"from": ["ENSMUSG00000070903"], "into": ["ENSMUSG00000095498", "ENSMUSG00000095896", "ENSMUSG00000096682"], "at": [67, 68]},
+    {"gene": "ENSMUSG00000095498", "name": "Ifna1", "database": "MGI Symbol", "synonym": false, "releases": [68, 116]},
+    {"gene": "ENSMUSG00000096682", "name": "Ifna5", "database": "MGI Symbol", "synonym": false, "releases": [68, 116]},
+    {"gene": "ENSMUSG00000095896", "name": "Ifna14", "database": "MGI Symbol", "synonym": false, "releases": [68, 116]}
+   ]
+  },
+  "name_retired": {
+   "identifier": "AY036118",
+   "from_release": 99,
+   "to_release": null,
+   "to_database": null,
+   "label": "A name with no gene today",
+   "text": "A name of release 99, whose gene ended with it. No gene of release 116 follows from it.",
+   "answer": {
+    "status": "unresolved",
+    "change": "retired",
+    "route": null,
+    "read_at": 99,
+    "targets": [],
+    "genes": [],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000105361", "listed": [80, 99]},
+    {"gene": "ENSMUSG00000105361", "name": "AY036118", "database": "MGI Symbol", "synonym": false, "releases": [84, 99]}
+   ]
+  },
+  "renamed": {
+   "identifier": "2810417H13Rik",
+   "from_release": 84,
+   "to_release": null,
+   "to_database": "MGI Symbol",
+   "label": "A clone name replaced",
+   "text": "A RIKEN clone name of 2016. The gene has been Pclaf since 2017.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 84,
+    "targets": ["Pclaf"],
+    "genes": ["ENSMUSG00000040204"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000040204", "name": "2810417H13Rik", "database": "MGI Symbol", "synonym": false, "releases": [48, 87]},
+    {"gene": "ENSMUSG00000040204", "name": "Pclaf", "database": "MGI Symbol", "synonym": false, "releases": [88, 116]}
+   ]
+  },
+  "two_genes": {
+   "identifier": "Mll2",
+   "from_release": 75,
+   "to_release": null,
+   "to_database": "MGI Symbol",
+   "label": "One name, two genes",
+   "text": "The name of Kmt2d until 2013. In early 2014 it was a synonym of Kmt2b and of Kmt2d, and the answer gives both.",
+   "answer": {
+    "status": "tie",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 75,
+    "targets": ["Kmt2b", "Kmt2d"],
+    "genes": ["ENSMUSG00000006307", "ENSMUSG00000048154"],
+    "others": [],
+    "warnings": ["match_synonym", "other_release", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000048154", "name": "Mll2", "database": "MGI Symbol", "synonym": false, "releases": [48, 73]},
+    {"gene": "ENSMUSG00000048154", "name": "Mll2", "database": "MGI Symbol", "synonym": true, "releases": [74, 116]},
+    {"gene": "ENSMUSG00000006307", "name": "Mll2", "database": "MGI Symbol", "synonym": true, "releases": [63, 116]}
+   ]
+  },
+  "one_id_two_genes": {
+   "identifier": "Ccl21a",
+   "from_release": 67,
+   "to_release": null,
+   "to_database": "MGI Symbol",
+   "label": "One ID, two genes",
+   "text": "The ID that carried Ccl21a in May 2012 split in July 2012. Two genes follow from it.",
+   "answer": {
+    "status": "tie",
+    "change": "split",
+    "route": "gene_record",
+    "read_at": 67,
+    "targets": ["Ccl21a", "Ccl21d"],
+    "genes": ["ENSMUSG00000094065", "ENSMUSG00000094686"],
+    "others": [],
+    "warnings": ["places_apart", "split", "tie"]
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000071003", "name": "Ccl21a", "database": "MGI Symbol", "synonym": false, "releases": [57, 67]},
+    {"from": ["ENSMUSG00000071003"], "into": ["ENSMUSG00000094065", "ENSMUSG00000094686"], "at": [67, 68]},
+    {"gene": "ENSMUSG00000094065", "listed": [68, 116]},
+    {"gene": "ENSMUSG00000094686", "listed": [68, 116]}
+   ]
+  },
+  "id_replaced": {
+   "identifier": "ENSMUSG00000032134",
+   "from_release": 75,
+   "to_release": null,
+   "to_database": null,
+   "label": "An ID replaced",
+   "text": "The ID of Muc16 until 2015. Its transcript lies on another ID and leads to it.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 75,
+    "targets": ["ENSMUSG00000109564.3"],
+    "genes": ["ENSMUSG00000109564"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000032134", "listed": [48, 83]},
+    {"gene": "ENSMUSG00000109564", "listed": [84, 116]},
+    {"gene": "ENSMUSG00000032134", "name": "Muc16", "database": "MGI Symbol", "synonym": false, "releases": [48, 83]},
+    {"gene": "ENSMUSG00000109564", "name": "Muc16", "database": "MGI Symbol", "synonym": false, "releases": [84, 116]},
+    {"says": "holds 1 of its 1 transcripts"}
+   ]
+  },
+  "symbol_then": {
+   "identifier": "Tmem173",
+   "from_release": 93,
+   "to_release": null,
+   "to_database": "MGI Symbol",
+   "label": "A symbol of 2018",
+   "text": "Sting1 was named Tmem173 until 2020.",
+   "answer": {
+    "status": "converted",
+    "change": "renamed",
+    "route": "same_id",
+    "read_at": 93,
+    "targets": ["Sting1"],
+    "genes": ["ENSMUSG00000024349"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000024349", "name": "Tmem173", "database": "MGI Symbol", "synonym": false, "releases": [48, 99]},
+    {"gene": "ENSMUSG00000024349", "name": "Sting1", "database": "MGI Symbol", "synonym": false, "releases": [100, 116]}
+   ]
+  },
+  "uniprot_accession": {
+   "identifier": "P02340",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "UniProt accession",
+   "text": "The UniProt accession of Trp53.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSMUSG00000059552.15"],
+    "genes": ["ENSMUSG00000059552"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000059552", "name": "Trp53", "database": "MGI Symbol", "synonym": false, "releases": [48, 116]},
+    {"says": "was read as an id of Uniprot/SWISSPROT"}
+   ]
+  },
+  "refseq_transcript": {
+   "identifier": "NM_013693",
+   "from_release": null,
+   "to_release": null,
+   "to_database": null,
+   "label": "RefSeq transcript",
+   "text": "The RefSeq transcript of Tnf.",
+   "answer": {
+    "status": "converted",
+    "change": "unchanged",
+    "route": "same_id",
+    "read_at": 116,
+    "targets": ["ENSMUSG00000024401.15"],
+    "genes": ["ENSMUSG00000024401"],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000024401", "name": "Tnf", "database": "MGI Symbol", "synonym": false, "releases": [48, 116]},
+    {"says": "was read as an id of RefSeq_mRNA"}
+   ]
+  },
+  "by_transcripts": {
+   "identifier": "ENSMUSG00000073465",
+   "from_release": 75,
+   "to_release": null,
+   "to_database": null,
+   "label": "Followed by its transcripts",
+   "text": "An ID that carried Park2 until 2014. Ensembl records no successor, but its transcript lies on another ID and leads to it.",
+   "answer": {
+    "status": "converted",
+    "change": "replaced",
+    "route": "transcript_record",
+    "read_at": 75,
+    "targets": ["ENSMUSG00000023826.19"],
+    "genes": ["ENSMUSG00000023826"],
+    "others": [],
+    "warnings": ["transcript_record"]
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000073465", "listed": [48, 75]},
+    {"gene": "ENSMUSG00000073465", "name": "Park2", "database": "MGI Symbol", "synonym": false, "releases": [54, 75]},
+    {"says": "1 of its 1 transcripts of release 75"}
+   ]
+  },
+  "no_gene_today": {
+   "identifier": "Gm42418",
+   "from_release": 99,
+   "to_release": null,
+   "to_database": null,
+   "label": "No gene today",
+   "text": "Release 99 was the last to list Gm42418. No gene of release 116 follows from it, and the answer says so.",
+   "answer": {
+    "status": "unresolved",
+    "change": "retired",
+    "route": null,
+    "read_at": 99,
+    "targets": [],
+    "genes": [],
+    "others": [],
+    "warnings": []
+   },
+   "facts": [
+    {"gene": "ENSMUSG00000098178", "listed": [72, 99]},
+    {"gene": "ENSMUSG00000098178", "name": "Gm42418", "database": "MGI Symbol", "synonym": false, "releases": [83, 99]}
+   ]
+  }
+ },
+ "convert": {
+  "key": "id_replaced",
+  "beside": [
+   {"database": "MGI Symbol", "label": "MGI", "ids": ["Muc16"]},
+   {"database": "EntrezGene", "label": "NCBI Gene", "ids": ["73732"]},
+   {"database": "RefSeq_mRNA", "label": "RefSeq", "ids": ["NM_001378248"]},
+   {"database": "Uniprot/SPTREMBL", "label": "UniProt", "ids": ["A0A140LI05", "A0A140LIA5", "A0A140LJ72", "Q9D1H1"]}
+  ],
+  "to_try": [
+   {"key": "symbol_then", "says": "a symbol of 2018"},
+   {"key": "uniprot_accession", "says": "a UniProt accession"},
+   {"key": "refseq_transcript", "says": "a RefSeq transcript"},
+   {"key": "gene_id_split", "says": "a gene ID that split"},
+   {"key": "name_retired", "says": "a name with no gene today"}
+  ]
+ },
+ "explore": ["one_id_two_genes", "by_transcripts", "no_gene_today"],
+ "api_first": {"first": "renamed", "release_changes": []},
+ "home": [
+  {"key": "renamed", "shows": "renamed since"},
+  {"key": "two_genes", "shows": "a name of two genes"},
+  {"key": "one_id_two_genes", "shows": "one ID, now two"}
+ ],
+ "followed": {"gene": "ENSMUSG00000020372", "databases": ["MGI Symbol"], "names": ["Gnb2l1", "Rack1"]},
+ "names": [
+  {
+   "name": "Mll2",
+   "text": "The name of Kmt2d until 2013, and a synonym of Kmt2b.",
+   "facts": [
+    {"gene": "ENSMUSG00000048154", "name": "Kmt2d", "database": "MGI Symbol", "synonym": false, "releases": [74, 116]},
+    {"gene": "ENSMUSG00000006307", "name": "Kmt2b", "database": "MGI Symbol", "synonym": false, "releases": [74, 116]},
+    {"gene": "ENSMUSG00000048154", "name": "Mll2", "database": "MGI Symbol", "synonym": false, "releases": [48, 73]},
+    {"gene": "ENSMUSG00000006307", "name": "Mll2", "database": "MGI Symbol", "synonym": true, "releases": [63, 116]}
+   ]
+  },
+  {
+   "name": "Naa38",
+   "text": "The name of Lsm8 until 2014, and of another gene since.",
+   "facts": [
+    {"gene": "ENSMUSG00000044155", "name": "Naa38", "database": "MGI Symbol", "synonym": false, "releases": [57, 75]},
+    {"gene": "ENSMUSG00000044155", "name": "Lsm8", "database": "MGI Symbol", "synonym": false, "releases": [76, 116]},
+    {"gene": "ENSMUSG00000059278", "name": "Naa38", "database": "MGI Symbol", "synonym": false, "releases": [76, 116]}
+   ]
+  },
+  {
+   "name": "Sept2",
+   "text": "The name of Septin2 until 2020.",
+   "facts": [
+    {"gene": "ENSMUSG00000026276", "name": "Sept2", "database": "MGI Symbol", "synonym": false, "releases": [48, 99]},
+    {"gene": "ENSMUSG00000026276", "name": "Septin2", "database": "MGI Symbol", "synonym": false, "releases": [100, 116]}
+   ]
+  }
+ ],
+ "placeholders": {"identifier": "2810417H13Rik", "list": ["2810417H13Rik", "Mll2", "ENSMUSG00000059552"], "name": "Mll2", "gene": "ENSMUSG00000040204"},
+ "plain": {"identifier": "Trp53", "gene": "ENSMUSG00000059552"}
+}

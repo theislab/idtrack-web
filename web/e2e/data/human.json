@@ -1,0 +1,201 @@
+{
+  "about": "The real human graph (Ensembl 48 to 116, GRCh37 and GRCh38): identifiers for the end-to-end flows, with a very large answer and genes on alternative loci.",
+  "organism": "homo_sapiens",
+  "symbol": {
+    "identifier": "TP53"
+  },
+  "long": {
+    "identifier": "ENSP00000378069.2",
+    "db": "RefSeq_mRNA"
+  },
+  "backward": {
+    "identifier": "ENSG00000292986.1",
+    "to": 48
+  },
+  "notFound": {
+    "identifier": "NOT_A_GENE"
+  },
+  "unknownVersion": {
+    "identifier": "ENSG00000141510.3"
+  },
+  "noTarget": {
+    "identifier": "ENST00000445666.1",
+    "db": "RefSeq_mRNA"
+  },
+  "unresolved": {
+    "identifier": "ENSG00000237495.3",
+    "to": 48
+  },
+  "batch": ["INS", "TP53", "NOT_A_GENE", "ENSG00000254647", "pdx1", "NM_000207", "BRCA2", "C17orf44"],
+  "dated": [
+    "ENSG00000139618.9",
+    "ENSG00000141510.9",
+    "ENSG00000146648.10",
+    "ENSG00000136997.9",
+    "ENSG00000111640.8",
+    "ENSG00000075624.8",
+    "ENSG00000181449.2",
+    "ENSG00000007372.14",
+    "ENSG00000049768.10",
+    "ENSG00000010610.5",
+    "ENSG00000153563.10",
+    "ENSG00000134460.9",
+    "ENSG00000168610.9",
+    "ENSG00000133703.7",
+    "ENSG00000171862.5",
+    "ENSG00000147889.10",
+    "ENSG00000112715.16",
+    "ENSG00000148400.9",
+    "ENSG00000154342.4",
+    "ENSG00000164690.3",
+    "ENSG00000107485.10",
+    "ENSG00000073861.1",
+    "ENSG00000143365.12",
+    "ENSG00000112115.5",
+    "ENSG00000111537.4",
+    "ENSG00000232810.3",
+    "ENSG00000196126.6",
+    "ENSG00000205021.8",
+    "ENSG00000125498.14",
+    "ENSG00000239850.1",
+    "ENSG00000241584.1",
+    "FAM123B",
+    "C10orf2",
+    "MLL2",
+    "GPR98",
+    "LPHN1",
+    "KIAA0100",
+    "C17orf44",
+    "1-Mar",
+    "2-Sep"
+  ],
+  "name": "INS",
+  "gene": {
+    "identifier": "ENSG00000225489"
+  },
+  "alternativeLoci": {
+    "identifier": "TP53"
+  },
+  "large": {
+    "identifier": "ENST00000346315.2",
+    "db": "RefSeq_mRNA"
+  },
+  "cases": [
+    {
+      "name": "history-merge",
+      "query": {
+        "identifier": "ENSG00000285782.2"
+      }
+    },
+    {
+      "name": "split",
+      "query": {
+        "identifier": "ENSG00000237828.1",
+        "to": 48
+      }
+    },
+    {
+      "name": "split-and-merge",
+      "query": {
+        "identifier": "ENSG00000271807.1",
+        "to": 82
+      }
+    },
+    {
+      "name": "replaced-back-in-time",
+      "query": {
+        "identifier": "ENST00000654629.1",
+        "to": 82
+      }
+    },
+    {
+      "name": "same-coordinates",
+      "query": {
+        "identifier": "ENSG00000239807.1",
+        "to": 48
+      }
+    },
+    {
+      "name": "transcript-record",
+      "query": {
+        "identifier": "ENSG00000250907.1",
+        "to": 82
+      }
+    },
+    {
+      "name": "contested",
+      "query": {
+        "identifier": "ENSG00000182796.16",
+        "db": "HGNC Symbol"
+      }
+    },
+    {
+      "name": "shared-identifiers",
+      "query": {
+        "identifier": "ENSG00000217508.1"
+      }
+    },
+    {
+      "name": "shared-identifier-beside",
+      "query": {
+        "identifier": "ENSG00000283087.1",
+        "to": 82
+      }
+    },
+    {
+      "name": "shared-identifiers-refused",
+      "query": {
+        "identifier": "ENSG00000217686",
+        "to": 48
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "read-at-another-release",
+      "query": {
+        "identifier": "ENST00000595415.1",
+        "from": 48
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "other-release-reading",
+      "query": {
+        "identifier": "AC000032.2",
+        "to": 48
+      },
+      "status": "unresolved"
+    },
+    {
+      "name": "tie-of-entry-genes",
+      "query": {
+        "identifier": "snoMe28S-Am2634",
+        "to": 82
+      },
+      "status": "tie"
+    },
+    {
+      "name": "tie-contested",
+      "query": {
+        "identifier": "ENSG00000212640.1",
+        "db": "HGNC Symbol"
+      },
+      "status": "tie"
+    },
+    {
+      "name": "no-target",
+      "query": {
+        "identifier": "ENSG00000287994",
+        "db": "HGNC Symbol"
+      },
+      "status": "no_target"
+    },
+    {
+      "name": "final-database",
+      "query": {
+        "identifier": "ENST00000561157.6",
+        "db": "HGNC Symbol"
+      }
+    }
+  ]
+}

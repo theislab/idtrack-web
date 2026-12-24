@@ -1,0 +1,123 @@
+{
+  "format_version": 7,
+  "graphs": [
+    {
+      "build_date": "2026-12-05T19:17:40Z",
+      "content_digest": "0c48a186f46a69d705f9d3c3d6da15ec91c950c6dbd38e68beefb0d9850e5828",
+      "crosswalks": {
+        "key": "idtrack/7/homo_sapiens/fa9f78f3f17a72a61b9161deba677bf7f8ef42ab32e9cbf06673f4647f0e06f8.crosswalks.json",
+        "sha256": "fa9f78f3f17a72a61b9161deba677bf7f8ef42ab32e9cbf06673f4647f0e06f8",
+        "size": 76396
+      },
+      "file": {
+        "key": "idtrack/7/homo_sapiens/9caa0292304ba0d0af0a7ab54f6632d9e6be545bcdc15aa78aef31d9ff8b4395.npz",
+        "sha256": "9caa0292304ba0d0af0a7ab54f6632d9e6be545bcdc15aa78aef31d9ff8b4395",
+        "size": 225736380
+      },
+      "idtrack_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
+      "idtrack_version": "0.2.0",
+      "lineages": {
+        "key": "idtrack/7/homo_sapiens/22709b329201ba3901bdf1b6518613cd575ec41529d832e45d26ac9702a13587.lineages.json",
+        "sha256": "22709b329201ba3901bdf1b6518613cd575ec41529d832e45d26ac9702a13587",
+        "size": 5948441
+      },
+      "organism": "homo_sapiens",
+      "snapshot_release": 116
+    },
+    {
+      "build_date": "2026-12-05T15:19:47Z",
+      "content_digest": "e9d47bd87f73e88674e806079f59bb9943c29a31c7c49db1059af37892585318",
+      "crosswalks": {
+        "key": "idtrack/7/macaca_fascicularis/b91514478da6a019d6bdea3b751252d238e7efaba69cbfecfa26534d91f320cb.crosswalks.json",
+        "sha256": "b91514478da6a019d6bdea3b751252d238e7efaba69cbfecfa26534d91f320cb",
+        "size": 20139
+      },
+      "file": {
+        "key": "idtrack/7/macaca_fascicularis/3d2ce106010e161a141ae6cebad7cb60319d4f9a65c26408b11ec8f7ec47aa06.npz",
+        "sha256": "3d2ce106010e161a141ae6cebad7cb60319d4f9a65c26408b11ec8f7ec47aa06",
+        "size": 28395019
+      },
+      "idtrack_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
+      "idtrack_version": "0.2.0",
+      "lineages": {
+        "key": "idtrack/7/macaca_fascicularis/ebdd863e1691a96b981caee2af1f9dfb25e580daa8516d7fa9a50a6ebb528458.lineages.json",
+        "sha256": "ebdd863e1691a96b981caee2af1f9dfb25e580daa8516d7fa9a50a6ebb528458",
+        "size": 2182500
+      },
+      "organism": "macaca_fascicularis",
+      "snapshot_release": 116
+    },
+    {
+      "build_date": "2026-12-05T15:41:29Z",
+      "content_digest": "bd5c781757fcd5c20aebaaea4c67771b2b57f6534bfc91cf603881f1d7e99fd0",
+      "crosswalks": {
+        "key": "idtrack/7/macaca_mulatta/c809143ac36174454a81d98f0afb6259b3a4ef3c304fab4555fe90bb7bb24c78.crosswalks.json",
+        "sha256": "c809143ac36174454a81d98f0afb6259b3a4ef3c304fab4555fe90bb7bb24c78",
+        "size": 53437
+      },
+      "file": {
+        "key": "idtrack/7/macaca_mulatta/f4a6ce94fcd8b2cee14db5c02b5291b13ceea3572876b784c189268a2de42e8f.npz",
+        "sha256": "f4a6ce94fcd8b2cee14db5c02b5291b13ceea3572876b784c189268a2de42e8f",
+        "size": 43191263
+      },
+      "idtrack_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
+      "idtrack_version": "0.2.0",
+      "lineages": {
+        "key": "idtrack/7/macaca_mulatta/9bde5b1c4bb54ec9f5247127cc2636373b52e581c455ce13c694f4e44dd0c0f9.lineages.json",
+        "sha256": "9bde5b1c4bb54ec9f5247127cc2636373b52e581c455ce13c694f4e44dd0c0f9",
+        "size": 2845304
+      },
+      "organism": "macaca_mulatta",
+      "snapshot_release": 116
+    },
+    {
+      "build_date": "2026-12-05T17:04:41Z",
+      "content_digest": "7f1027680a911512eb35ce33a635fb49400e32671eee457c6c004d119acb6dca",
+      "crosswalks": {
+        "key": "idtrack/7/mus_musculus/4557be3d6d13858b806f574007fedb280b0d6d5d420b06a82859be6915b2fa68.crosswalks.json",
+        "sha256": "4557be3d6d13858b806f574007fedb280b0d6d5d420b06a82859be6915b2fa68",
+        "size": 61300
+      },
+      "file": {
+        "key": "idtrack/7/mus_musculus/6c19f54224bb670fbc76ce9436ffee5610832a5ff46abc65e974f4df79355db4.npz",
+        "sha256": "6c19f54224bb670fbc76ce9436ffee5610832a5ff46abc65e974f4df79355db4",
+        "size": 150903968
+      },
+      "idtrack_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
+      "idtrack_version": "0.2.0",
+      "lineages": {
+        "key": "idtrack/7/mus_musculus/6f550488999b897949ba89e5aa6cee5527f0727622a58ca49ec057a6f611e41a.lineages.json",
+        "sha256": "6f550488999b897949ba89e5aa6cee5527f0727622a58ca49ec057a6f611e41a",
+        "size": 5784613
+      },
+      "organism": "mus_musculus",
+      "snapshot_release": 116
+    },
+    {
+      "build_date": "2026-12-05T15:44:33Z",
+      "content_digest": "09d6124037ca8b84f68666980bf873302c7b0c44548c03d646c55e50c729d4fe",
+      "crosswalks": {
+        "key": "idtrack/7/sus_scrofa/05dc4d94b925292ac472bea37d07cbf7f1a14e7d0656bb0cf89c5791b61fa620.crosswalks.json",
+        "sha256": "05dc4d94b925292ac472bea37d07cbf7f1a14e7d0656bb0cf89c5791b61fa620",
+        "size": 47546
+      },
+      "file": {
+        "key": "idtrack/7/sus_scrofa/ccbc7fad93d8ff80fdadb6e941abbd706f3aeb2381f4a9765bd609d119e78146.npz",
+        "sha256": "ccbc7fad93d8ff80fdadb6e941abbd706f3aeb2381f4a9765bd609d119e78146",
+        "size": 51614869
+      },
+      "idtrack_commit": "7ea44181a65e1b706a25b6e181894c89a6656409",
+      "idtrack_version": "0.2.0",
+      "lineages": {
+        "key": "idtrack/7/sus_scrofa/e0b11f5b43742bee5cc2dc2b46aa632dd42200691f392fe6300e9ed3d7936c80.lineages.json",
+        "sha256": "e0b11f5b43742bee5cc2dc2b46aa632dd42200691f392fe6300e9ed3d7936c80",
+        "size": 3354811
+      },
+      "organism": "sus_scrofa",
+      "snapshot_release": 116
+    }
+  ],
+  "published": "2026-12-10T00:02:06Z",
+  "publisher": "idtrack-web-api 0.2.0, IDTrack 0.2.0",
+  "schema_version": 2
+}

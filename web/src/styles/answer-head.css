@@ -1,0 +1,270 @@
+/* The head of an answer (components/answer/AnswerView.tsx) and of its wait (components/answer/AnswerWaiting.tsx): how it
+   was asked, the sentence, the IDs beside the status. The page's frame (src/prerender.tsx) draws the wait before the
+   page's code has arrived, so this style is the entry's, applied at the first paint: a style that came with the
+   answer's code would move the sentence when it arrived. */
+
+@import "./media.css";
+
+.page--answer .result-area {
+  margin-top: 0;
+}
+
+/* How it was asked, over the sentence: one quiet line, its Edit after its words; the form unfolds in its place. */
+.asked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  min-height: var(--control-s);
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+  color: var(--ink-3);
+}
+
+.asked .button {
+  min-height: var(--control-s);
+  padding: 0 var(--space-3);
+}
+
+@media (pointer: coarse) {
+  .asked {
+    min-height: var(--finger);
+  }
+
+  .asked .button {
+    min-height: var(--finger);
+  }
+}
+
+/* On a phone the words take two lines and Edit stands at their end, in the one height the page's frame holds for them. */
+@media (--phone) {
+  .asked {
+    flex-wrap: nowrap;
+    min-height: var(--finger);
+  }
+
+  .asked p {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+.answer {
+  min-width: 0;
+}
+
+/* The head begins at one height on every answer and on its wait, and the sentence has the width of the sheet: most are
+   one line, and what a longer one takes moves what stands under it, never the head. The sentence is the page's title:
+   what was asked is in it whatever its length, and breaks only where it must. */
+.answer__said {
+  max-width: none;
+  margin-top: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+/* Why there is no answer, under what was asked. */
+.answer__said + .notice {
+  margin-top: var(--rhythm-first);
+}
+
+/* How sure the answer is, in the plate's gutter, and beside it why, from where the rule begins. */
+.answer__verdict {
+  display: grid;
+  gap: var(--space-2) var(--grid-gap);
+  margin-top: var(--space-4);
+}
+
+.answer__status {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.answer__status > svg {
+  margin-top: calc((1lh - 12px) / 2);
+}
+
+.answer__standing {
+  --row-gap: var(--space-1);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--row-gap);
+}
+
+.answer__link {
+  color: var(--ink-2);
+}
+
+.answer__link::before {
+  content: "· ";
+}
+
+.answer__rests {
+  max-width: var(--measure);
+  color: var(--ink-2);
+}
+
+/* What copies the answer: at the end of the status, no higher than its line, and where a column holds the answers, over
+   that column. */
+.answer__take {
+  margin: calc((1lh - var(--control-s)) / 2) 0 calc((1lh - var(--control-s)) / 2) auto;
+}
+
+@media (--from-split) {
+  .answer__take {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  .answer__verdict {
+    position: relative;
+    grid-template-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr);
+    min-height: 2lh;
+  }
+
+  .answer__rests {
+    max-width: min(var(--measure), 100% - 7rem);
+  }
+
+  /* With nothing beside it, the status has the whole line. */
+  .answer__status:only-child {
+    grid-column: 1 / -1;
+  }
+
+  /* What it rests on, in a word, on a line of its own under the status, whose (i) stays beside it. Where it takes a line
+     more, that stands in the gutter beside the rule's head, which is empty, and moves nothing. */
+  .answer__standing {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) 1fr;
+    justify-items: start;
+    max-height: 2lh;
+  }
+
+  /* Without that line, the (i) follows the last word of a status that takes two lines, and never stands alone. */
+  .answer__standing:not(:has(.answer__link)) {
+    --row-gap: 0px;
+
+    display: block;
+    text-wrap: balance;
+  }
+
+  .answer__link {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .answer__link::before {
+    content: none;
+  }
+}
+
+@media (--from-desk) {
+  .answer__take {
+    right: auto;
+    left: calc(100% - 290px);
+  }
+
+  .answer__rests {
+    max-width: min(var(--measure), 100% - 290px - var(--grid-gap));
+  }
+}
+
+/* ---- The wait ------------------------------------------------------------------------------------------------- */
+
+/* It says so where the status will stand, in the room of that and of what it rests on. */
+.answer__waiting {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 2lh;
+  margin-top: var(--space-4);
+  color: var(--ink-2);
+}
+
+.answer__waiting > * {
+  animation: arrive var(--dur-2) var(--ease-out) both;
+}
+
+.answer__waiting .button {
+  min-height: var(--control-s);
+  padding: 0 var(--space-3);
+}
+
+@media (pointer: coarse) {
+  .answer__waiting .button {
+    min-height: var(--finger);
+  }
+}
+
+/* The frame the answer draws in, from the wait on: an ordinary drawing's height. */
+.life-frame--waiting {
+  min-height: 300px;
+}
+
+.answer > .plate {
+  margin-top: var(--rhythm-first);
+}
+
+/* On a phone the drawing comes before what the answer rests on, so that the sentence and it share the first window; the
+   sentence keeps the room of two lines, so that the answer's arrival moves nothing. */
+@media (--to-slim) {
+  .answer {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .answer > * {
+    order: 3;
+  }
+
+  .answer > :is(.answer__first, .plate) {
+    order: 1;
+  }
+
+  .answer > .plate {
+    margin-top: var(--space-5);
+  }
+
+  .answer > .answer__head,
+  .answer__verdict {
+    display: contents;
+  }
+
+  .answer__said {
+    min-height: 2lh;
+    margin-top: var(--space-3);
+  }
+
+  .answer__status {
+    margin-top: var(--space-3);
+  }
+
+  /* The wait says so under the rule, at the head of the window's height kept for the drawing (figure.css, `plate__room`); the
+     rule's place keeps the line of the status. */
+  .answer--waiting > .plate {
+    margin-top: calc(var(--space-3) + 1lh + var(--space-5));
+  }
+
+  .answer__waiting {
+    /* Over the empty frame, which would take the press of Cancel. */
+    position: relative;
+    z-index: 1;
+    order: 2;
+    min-height: 0;
+    margin-top: calc(var(--space-4) - 100svh);
+  }
+
+  .answer__rests {
+    order: 2;
+    margin-top: var(--space-5);
+  }
+}
+
+@media (--phone) {
+  .life-frame--waiting {
+    min-height: 440px;
+  }
+}

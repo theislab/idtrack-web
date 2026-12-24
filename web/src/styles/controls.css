@@ -1,0 +1,1164 @@
+/* The controls (DESIGN.md, "One of each control"): a field, a button, a switch, a choice, a menu, the (i) and the
+   surface a press opens. Three heights (32, 40 and 48 px; a finger's 44 where the pointer is one), corners of 4 px on a
+   control and 8 px on what floats over the page, one filled button on a page. */
+
+@import "./media.css";
+
+/* ---- Fields --------------------------------------------------------------------------------------------------- */
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.field__head {
+  --row-gap: var(--space-2);
+
+  display: flex;
+  align-items: center;
+  gap: var(--row-gap);
+  min-width: 0;
+}
+
+.field__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+}
+
+/* What it holds now or can hold, at the right end of the label's line. */
+.field__holds {
+  margin-left: auto;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  text-align: right;
+}
+
+/* What to give it, under the field: one line, always there; at its right end another way to fill it. */
+.field__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.field__help {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.field__error {
+  margin: 0;
+  color: var(--state-danger);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+.input {
+  font: inherit;
+  color: var(--ink-1);
+  background: var(--surface);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius);
+  padding: 0 var(--space-3);
+  min-height: var(--control-m);
+  width: 100%;
+  transition: border-color var(--dur-1);
+}
+
+@media (hover: hover) {
+  .input:hover {
+    border-color: var(--ink-3);
+  }
+}
+
+.input::placeholder {
+  color: var(--ink-3);
+  opacity: 0.85;
+}
+
+.input:focus-visible {
+  border-color: var(--ink-1);
+}
+
+.field--error .input {
+  border-color: var(--state-danger);
+}
+
+.input--mono {
+  font-family: var(--font-mono-fit);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+/* The page's one question: its field and its button are the tallest. */
+.input--large {
+  font-size: var(--text-lg);
+  min-height: var(--control-l);
+}
+
+.textarea {
+  /* A pasted table keeps its columns: a stop is wider than an Ensembl ID without its version. */
+  tab-size: 16;
+  padding-block: var(--space-2);
+  resize: vertical;
+  line-height: 1.5;
+}
+
+@media (pointer: coarse) {
+  .input {
+    font-size: var(--field-text);
+  }
+}
+
+/* ---- Buttons -------------------------------------------------------------------------------------------------- */
+
+/* A button is a box and does something here (never bare words): a hairline, or filled for the page's one main action. */
+.button {
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+  border-radius: var(--radius);
+  min-height: var(--control-m);
+  padding: 0 var(--space-4);
+  cursor: pointer;
+  border: 1px solid var(--line-control);
+  background: var(--surface);
+  color: var(--ink-1);
+  white-space: nowrap;
+  transition:
+    background var(--dur-1),
+    border-color var(--dur-1),
+    color var(--dur-1),
+    transform var(--dur-1);
+}
+
+.button--primary {
+  background: var(--ink-1);
+  color: var(--paper);
+  border-color: var(--ink-1);
+}
+
+.button--secondary {
+  border-color: var(--line-strong);
+  background: transparent;
+  color: var(--ink-1);
+  min-height: var(--control-s);
+  padding: 0 var(--space-3);
+  font-weight: var(--weight-medium);
+}
+
+.button.button--large {
+  min-height: var(--control-l);
+  padding: 0 var(--space-6);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+@media (hover: hover) {
+  .button:hover {
+    border-color: var(--ink-1);
+  }
+
+  .button--primary:hover {
+    background: var(--ink-2);
+    border-color: var(--ink-2);
+  }
+}
+
+/* A press: the button sinks 1 px (80 ms) and returns (120 ms). */
+.button:active {
+  transform: translateY(1px);
+  transition-duration: 80ms;
+}
+
+/* A button that waits: also one pressed before the page's code is there, until the page does what was asked (main.tsx). */
+.button:disabled,
+button[data-pressed] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Forced colours: the primary action keeps its weight, in the system's button colours turned round. */
+@media (forced-colors: active) {
+  .button--primary {
+    forced-color-adjust: none;
+    background: ButtonText;
+    color: ButtonFace;
+    border-color: ButtonText;
+  }
+}
+
+/* On a touch screen a link that stands in a line of its own, or alone in its place, has a finger's height and width, which
+   moves nothing round it. One in a running sentence keeps to the sentence's line. */
+@media (pointer: coarse) {
+  .convert-example a,
+  .databases dt a,
+  .examples__link,
+  .fate__name a,
+  .gene-named a,
+  .names-example__title a,
+  .signature .signature__cite,
+  .table--cards td > a {
+    --reach-over: calc((var(--finger) - 1.2em) / 2);
+
+    margin: calc(-1 * var(--reach-over)) calc(-1 * var(--space-2));
+    padding: var(--reach-over) var(--space-2);
+  }
+
+  /* An ID stands close under its database: the link reaches up and the mark that copies the ID down, and neither takes
+     the other's words. */
+  .databases {
+    isolation: isolate;
+  }
+
+  .databases dt a {
+    position: relative;
+    z-index: 1;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+}
+
+/* On a touch screen every small press has a finger's hit area (44 by 44 px at least), an inset of its own box that
+   changes nothing of its look: the (i), a surface's ×, the mark that copies an ID, the consent bar's Details, the masthead's
+   round buttons. */
+@media (pointer: coarse) {
+  .info,
+  .close,
+  .copy-mark,
+  .consent__link,
+  .mast__palette,
+  .theme-button {
+    position: relative;
+  }
+
+  .info::after,
+  .close::after,
+  .copy-mark::after,
+  .consent__link::after,
+  .mast__palette::after,
+  .theme-button::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--finger));
+    height: max(100%, var(--finger));
+    transform: translate(-50%, -50%);
+  }
+}
+
+/* ---- A switch ------------------------------------------------------------------------------------------------- */
+
+.switch {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+}
+
+/* The box itself lies unseen over its drawn track, so that what is pressed there is the control. */
+.switch__input {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  width: 32px;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-s);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.switch__track {
+  position: relative;
+  flex: none;
+  width: 32px;
+  height: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--line-control);
+  transition: background var(--dur-1);
+}
+
+.switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--surface);
+  transition: transform var(--dur-1) var(--ease);
+}
+
+.switch__input:checked + .switch__label > .switch__track {
+  background: var(--ink-1);
+}
+
+.switch__input:checked + .switch__label > .switch__track > .switch__thumb {
+  transform: translateX(14px);
+}
+
+.switch__input:focus-visible + .switch__label > .switch__track {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+/* The switch's state in the system's colours: the knob in the button text colour, the track of a switch that is on in
+   the highlight colour. */
+@media (forced-colors: active) {
+  .switch__input:focus-visible + .switch__label > .switch__track {
+    outline-color: Highlight;
+  }
+
+  .switch__track {
+    border: 1px solid ButtonText;
+    background: Canvas;
+  }
+
+  .switch__thumb {
+    top: 1px;
+    left: 1px;
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+
+  .switch__input:checked + .switch__label > .switch__track {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: Highlight;
+  }
+
+  .switch__input:checked + .switch__label > .switch__track > .switch__thumb {
+    background: HighlightText;
+  }
+}
+
+/* ---- Two or three views of one thing (components/v2/Segmented.tsx) --------------------------------------------- */
+
+/* A row of options wider than its room scrolls sideways, the chosen one in view, a fade at each edge with more. */
+.segmented {
+  position: relative;
+  display: inline-flex;
+  gap: 2px;
+  max-width: 100%;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--ink-1) 6%, transparent);
+}
+
+.segmented::-webkit-scrollbar {
+  display: none;
+}
+
+.segmented__option {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-height: calc(var(--control-s) - 4px);
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  color: var(--ink-2);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color var(--dur-1);
+}
+
+/* The option in hand: on the surface, marked by a 1 px line of the strong rule (flat paper: no shadow). */
+.segmented__option[aria-checked="true"] {
+  background: var(--surface);
+  color: var(--ink-1);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+/* Once measured, the chosen option's surface is one that slides from option to option under the words. */
+.segmented__chosen {
+  position: absolute;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  transition:
+    left var(--dur-2) var(--ease-in-out),
+    top var(--dur-2) var(--ease-in-out),
+    width var(--dur-2) var(--ease-in-out),
+    height var(--dur-2) var(--ease-in-out);
+}
+
+.segmented--measured .segmented__option[aria-checked="true"] {
+  background: none;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .segmented__option[aria-checked="false"]:hover {
+    color: var(--ink-1);
+  }
+}
+
+.segmented--more-end {
+  mask-image: linear-gradient(to left, transparent 0, #000000 40px);
+}
+
+.segmented--more-start {
+  mask-image: linear-gradient(to right, transparent 0, #000000 40px);
+}
+
+.segmented--more-start.segmented--more-end {
+  mask-image: linear-gradient(to right, transparent 0, #000000 40px, #000000 calc(100% - 40px), transparent 100%);
+}
+
+@media (forced-colors: active) {
+  .segmented__option[aria-checked="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .segmented__chosen {
+    display: none;
+  }
+}
+
+/* ---- What a press opens (components/v2/Surface.tsx) ------------------------------------------------------------ */
+
+.surface-root {
+  display: inline-flex;
+  max-width: 100%;
+}
+
+/* Placed by the script in the window's coordinates: under what it stands under, or above it, 16 px inside every edge of
+   the window. The ground is opaque, the edge a hairline, the shadow the one shadow. */
+.surface {
+  --fig-ground: var(--surface-raised);
+
+  position: fixed;
+  z-index: 70;
+  inset: auto;
+  width: max-content;
+  min-width: 220px;
+  max-width: calc(100vw - 2 * var(--space-4));
+  max-height: min(480px, calc(100dvh - 2 * var(--space-4)));
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow);
+  color: var(--ink-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-caption);
+  text-align: left;
+  white-space: normal;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  animation: arrive var(--dur-2) var(--ease-out);
+}
+
+/* The surface takes the focus so that it is read; the ring is on what in it can be pressed. */
+.surface:focus,
+.surface:focus-visible {
+  outline: none;
+}
+
+.surface.surface--closing {
+  /* Closed in the browser's eyes, and drawn while it fades. */
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  animation: leave var(--dur-exit) var(--ease-in-out);
+}
+
+.surface__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-3) var(--space-1) var(--space-4);
+}
+
+.surface__title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+}
+
+/* A press that closes what a press opened: at the right of its head. */
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--control-s);
+  height: var(--control-s);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-1);
+  cursor: pointer;
+  transition: background var(--dur-1);
+}
+
+@media (hover: hover) {
+  .close:hover {
+    background: var(--surface-sunk);
+  }
+}
+
+/* A phone's: a sheet from the bottom over the page, as wide as the window. */
+.surface[data-sheet] {
+  inset: auto 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 75dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-width: 1px 0 0;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  font-size: var(--text-md);
+}
+
+.surface[data-sheet]::backdrop {
+  background: rgb(8 10 14 / 36%);
+  animation: arrive var(--dur-2) var(--ease-out);
+}
+
+.surface[data-sheet] .close {
+  width: var(--control-m);
+  height: var(--control-m);
+}
+
+/* Where the system asks for less transparency, the scrim hides more of what lies behind it. */
+@media (prefers-reduced-transparency: reduce) {
+  .surface[data-sheet]::backdrop {
+    background: rgb(8 10 14 / 55%);
+  }
+}
+
+/* ---- The (i) (components/v2/InfoPanel.tsx) --------------------------------------------------------------------- */
+
+/* A part's title and its (i). */
+.part-head {
+  display: flex;
+  align-items: center;
+}
+
+/* The mark stands 8 px after words and 12 after a button, whatever holds them: counted to its disc, which is 4.5 px
+   inside its target, and less the gap of a row that has one (`--row-gap`, which such a row states). Its middle is that of
+   the capitals before it, and it never makes the line taller: a label, a sentence or a claim with an (i) is as high as
+   one without. */
+.info-root {
+  --after: var(--space-2);
+
+  flex: none;
+  margin-block: calc((1lh - 24px) / 2);
+  margin-left: calc(var(--after) - 4.5px - var(--row-gap, 0px));
+  vertical-align: calc(0.5cap - 7.5px);
+}
+
+.surface-root + .info-root {
+  --after: var(--space-3);
+}
+
+/* The mark is drawn small in a target of 24 px. Pointing darkens its ground; while its panel is open its disc is
+   filled. */
+.info {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background var(--dur-1);
+}
+
+.info__disc {
+  fill: none;
+}
+
+.info__stem {
+  fill: currentcolor;
+}
+
+.info[aria-expanded="true"] {
+  color: var(--ink-1);
+}
+
+.info[aria-expanded="true"] .info__disc {
+  fill: currentcolor;
+}
+
+.info[aria-expanded="true"] .info__stem {
+  fill: var(--paper);
+}
+
+@media (hover: hover) {
+  .info:hover {
+    background: color-mix(in srgb, var(--ink-1) 8%, transparent);
+    color: var(--ink-1);
+  }
+}
+
+@media (forced-colors: active) {
+  .info[aria-expanded="true"] .info__stem {
+    fill: Canvas;
+  }
+}
+
+.surface.info-panel {
+  width: 440px;
+}
+
+.info-panel__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-5) 0 var(--space-6);
+}
+
+.info-panel__title {
+  margin: 0;
+  padding-top: var(--space-1);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  font-weight: var(--weight-strong);
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.info-panel__text {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-6) var(--space-5);
+  color: var(--ink-2);
+  font-size: var(--text-md);
+  line-height: var(--leading-text);
+}
+
+.info-panel__text > p {
+  margin: 0;
+}
+
+.info-panel__text strong {
+  color: var(--ink-1);
+  font-weight: var(--weight-strong);
+}
+
+/* How the server does (components/ServerLoad.tsx): its word in a state's ink while something is amiss. */
+.info-panel__text :is(.load-state--busy, .load-state--memory, .load-state--saturated, .load-state--late) strong {
+  color: var(--state-warn);
+}
+
+.info-panel__text
+  :is(.load-state--failing, .load-state--refused, .load-state--unreadable, .load-state--unreachable)
+  strong {
+  color: var(--state-danger);
+}
+
+/* The words a block of the page uses, each with its code: a line each. */
+.info-panel__terms {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-caption);
+}
+
+.info-panel__terms dt {
+  color: var(--ink-1);
+  font-weight: var(--weight-medium);
+}
+
+.info-panel__terms dt > .mono {
+  margin-left: var(--space-1);
+  color: var(--ink-3);
+  font-weight: var(--weight-regular);
+}
+
+.info-panel__terms dd {
+  margin: 0;
+}
+
+/* The way on: one link, a row of its own at the foot, in view while the text scrolls. */
+.info-panel__more {
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface-raised);
+  font-size: var(--text-sm);
+}
+
+.info-panel__more > a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-l);
+  padding: var(--space-3) var(--space-6);
+}
+
+.info-panel__more > a:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width) - 2px);
+}
+
+.surface.info-panel[data-sheet] {
+  width: 100%;
+}
+
+.info-panel[data-sheet] .info-panel__head {
+  padding: var(--space-4) var(--space-4) 0 var(--space-5);
+}
+
+.info-panel[data-sheet] .info-panel__text,
+.info-panel[data-sheet] .info-panel__more > a {
+  padding-inline: var(--space-5);
+}
+
+.info-panel[data-sheet] .info-panel__title {
+  padding-top: var(--space-2);
+}
+
+.info-panel[data-sheet] .info-panel__more > a {
+  min-height: calc(var(--control-l) + var(--space-2));
+}
+
+/* ---- A menu (components/v2/Menu.tsx) ---------------------------------------------------------------------------- */
+
+/* Its button: a box that ends in ▾ (every choice that opens a list, Picker.tsx too). */
+.menu__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 100%;
+  min-height: var(--control-s);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-1);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  transition: border-color var(--dur-1);
+}
+
+.menu__trigger[aria-expanded="true"] {
+  border-color: var(--ink-1);
+}
+
+@media (hover: hover) {
+  .menu__trigger:hover {
+    border-color: var(--ink-1);
+  }
+}
+
+/* The ▾ of every box that opens a list. */
+.caret {
+  flex: none;
+  width: 8px;
+  height: 5px;
+  color: var(--ink-3);
+  fill: currentcolor;
+}
+
+.surface.menu .surface__content {
+  padding: var(--space-1);
+}
+
+/* A sheet's title stands on the edge of its rows' words. */
+.menu .surface__head {
+  padding-left: var(--space-3);
+}
+
+/* ---- A choice with a field over its list (components/v2/Picker.tsx) --------------------------------------------- */
+
+.picker__button {
+  background: var(--surface);
+  border-color: var(--line-control);
+}
+
+.picker__button--quiet .picker__value {
+  color: var(--ink-3);
+}
+
+.picker__button[data-invalid] {
+  border-color: var(--state-danger);
+}
+
+.picker__value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A month that does not fit beside its release is left out whole: it goes to a second line, which is not shown. */
+.picker__value:has(> .picker__aside) {
+  display: flex;
+  flex-wrap: wrap;
+  height: 1lh;
+}
+
+/* The month of a release beside it, in the quiet ink. */
+.picker__aside {
+  margin-left: var(--space-2);
+  color: var(--ink-3);
+  font-weight: var(--weight-regular);
+}
+
+.surface.picker {
+  width: 400px;
+  overflow: hidden;
+}
+
+.picker .surface__content,
+.picker__body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+
+.picker__field.input {
+  flex: none;
+  width: auto;
+  margin: var(--space-2);
+}
+
+.picker__list {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--space-2) var(--space-2);
+  scroll-padding-block: var(--space-6) var(--space-2);
+}
+
+.picker__group + .picker__group {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+}
+
+.picker__group-title {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.picker__option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: center;
+  gap: 0 var(--space-3);
+  min-height: var(--control-s);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  color: var(--ink-1);
+  cursor: pointer;
+}
+
+/* A row of any opened list: the one in hand, by the pointer or the arrow keys, has a ground of ink; the one that is
+   chosen is strong and has a check. */
+.picker__option[data-in-hand],
+.palette__option[aria-selected="true"],
+.organisms__option:focus-visible {
+  background: var(--in-hand);
+}
+
+@media (hover: hover) {
+  .organisms__option:hover {
+    background: var(--in-hand);
+  }
+}
+
+.picker__option[aria-selected="true"],
+.organisms__option[aria-current="true"] > span:first-child {
+  font-weight: var(--weight-strong);
+}
+
+.picker__option[aria-selected="true"]::after,
+.organisms__option[aria-current="true"] > span:first-child::after {
+  content: "";
+  display: inline-block;
+  align-self: center;
+  width: 9px;
+  height: 5px;
+  margin: 0 var(--space-1) 3px;
+  border-bottom: 1.5px solid currentcolor;
+  border-left: 1.5px solid currentcolor;
+  transform: rotate(-45deg);
+}
+
+.organisms__option[aria-current="true"] > span:first-child::after {
+  margin-left: var(--space-3);
+}
+
+.picker__detail {
+  flex: 1;
+  color: var(--ink-3);
+  font-weight: var(--weight-regular);
+  text-align: right;
+}
+
+.picker__none {
+  margin: 0;
+  padding: var(--space-1) var(--space-4) var(--space-4);
+  color: var(--ink-2);
+}
+
+/* In a sheet: the list keeps one height while what is typed narrows it, and the field stands above the keyboard. */
+.surface.picker[data-sheet] {
+  width: 100%;
+  height: 75dvh;
+}
+
+.picker[data-sheet] .surface__content {
+  height: 100%;
+}
+
+.picker[data-sheet] .picker__option {
+  min-height: var(--finger);
+  padding-block: var(--space-2);
+}
+
+@media (forced-colors: active) {
+  .picker__option[data-in-hand] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* ---- A choice among a few words the browser draws (ui.tsx, `Select`): the same box that ends in ▾ ---------------- */
+
+.select {
+  position: relative;
+  display: inline-grid;
+  justify-self: start;
+  max-width: 100%;
+}
+
+.select__control {
+  appearance: none;
+  min-width: 0;
+  min-height: var(--control-s);
+  padding: 0 calc(var(--space-3) + 16px) 0 var(--space-3);
+  border: 1px solid var(--line-control);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink-1);
+  font: inherit;
+  font-size: var(--field-text);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.select > .caret {
+  position: absolute;
+  top: calc(50% - 2px);
+  right: var(--space-3);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .select__control:hover {
+    border-color: var(--ink-1);
+  }
+}
+
+/* The system's list keeps the theme's colours. */
+.select__control option {
+  background: var(--surface);
+  color: var(--ink-1);
+}
+
+/* ---- A form of one question (Convert, Names) ----------------------------------------------------------------------- */
+
+/* The field and its button in one row, 48 px tall, the button as wide as two of the twelve columns; under them how the
+   question is read. */
+.ask {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.ask__pair {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.ask__pair > .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ask__pair > .ask__go {
+  flex: none;
+  padding: 0 var(--space-4);
+}
+
+/* On a phone a field beside two buttons would hold a few letters: it has the line above them. */
+@media (--phone) {
+  .ask__pair:has(> .ask__go + .button) {
+    flex-wrap: wrap;
+  }
+
+  .ask__pair:has(> .ask__go + .button) > .input {
+    flex-basis: 100%;
+  }
+}
+
+@media (--from-split) {
+  .ask__pair {
+    gap: var(--grid-gap);
+  }
+
+  .ask__go {
+    width: calc((100% + var(--grid-gap)) / 6 - var(--grid-gap));
+    min-width: 128px;
+  }
+}
+
+/* What a pasted column is told, right under the field. */
+.ask__pasted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+
+  & > p {
+    margin: 0;
+  }
+}
+
+/* ---- The row under a form (components/form/ReadingRow.tsx) -------------------------------------------------------- */
+
+/* A sentence whose words are choices: each part (a word, its box, its (i)) stays whole, and the row wraps between
+   them. */
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink-2);
+  font-size: var(--text-md);
+}
+
+.sentence__part {
+  --row-gap: var(--space-2);
+
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--row-gap);
+  max-width: 100%;
+  color: var(--ink-2);
+  font-size: var(--text-md);
+}
+
+.sentence__part > .surface-root {
+  min-width: 0;
+}
+
+/* A choice that is refused has a line of its own, with why under it. */
+.sentence__part:has(> .field__error),
+.sentence__part > .field__error {
+  flex-basis: 100%;
+}
+
+.sentence:has(.field__error) .sentence__dot {
+  display: none;
+}
+
+.sentence__dot {
+  color: var(--ink-3);
+}
+
+.reading-row__words {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+/* Under a database that is another organism's name authority: one quiet line. */
+.foreign-note {
+  margin: var(--space-2) 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+
+.more-settings {
+  color: var(--ink-2);
+  font-size: var(--text-md);
+}
+
+.more-settings > .fold__toggle {
+  min-height: var(--control-s);
+  font-size: var(--text-sm);
+}
+
+/* What of the settings is not the default, beside the fold's words. */
+.more-settings__words {
+  color: var(--ink-2);
+  font-weight: var(--weight-regular);
+}
+
+/* A switch in the sentence stands apart from its choices, as the settings under *More settings* do from each other. */
+.sentence > .switch {
+  margin-left: var(--space-4);
+}
+
+.more-settings__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-5);
+}
+
+.more-settings .fold__body {
+  display: block;
+}
+
+/* On a phone each part is a line: its word, then its box. */
+@media (--phone) {
+  .sentence {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sentence__dot {
+    display: none;
+  }
+
+  .sentence > .switch {
+    margin-left: 0;
+  }
+}

@@ -1,0 +1,40 @@
+# Asks https://idtrack.app from outside, every half hour, what a visitor would: its health, and the conversion of a gene
+# ID of its own record to a release that changes with the time, so that it is searched for. Three tries, a minute
+# apart, before the run fails; GitHub then mails whoever last changed the schedule below. By hand: Actions, site, "Run
+# workflow". GitHub stops a schedule after sixty days without a commit, and mails that too (SETUP.md, section 10.10).
+name: site
+
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  answers:
+    if: github.repository == 'theislab/idtrack-web'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Health and one conversion
+        timeout-minutes: 8
+        shell: bash
+        run: |
+          ask() { curl --fail-with-body --silent --show-error --max-time 30 "https://idtrack.app/api/v1$1"; }
+          answers() {
+            local health organism gene release
+            health="$(ask /health)" || return 1
+            echo "$health"
+            organism="$(jq -er '.organisms[0]' <<< "$health")" || return 1
+            read -r gene release < <(ask "/organisms/$organism/lineages?limit=50" \
+              | jq -r '[.ids[0], .releases[(now / 60 | floor) % (.releases | length)]] | join(" ")') || return 1
+            echo "$gene to release $release:"
+            ask "/organisms/$organism/convert?identifier=$gene&to_release=$release" | jq -er .status
+          }
+          for try in 1 2 3; do
+            (( try == 1 )) || sleep 60
+            if answers; then exit 0; fi
+            echo "try $try of 3: not answered" >&2
+          done
+          exit 1

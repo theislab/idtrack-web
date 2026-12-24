@@ -1,0 +1,281 @@
+[
+  {
+    "kind": "convert",
+    "name": "convert_case_split",
+    "identifier": "HIST1H2AB",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "HGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_merge",
+    "identifier": "ENSMMUG00000033548",
+    "arguments": {
+      "from_release": 85
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_lineage",
+    "identifier": "ENSMMUG00000055546",
+    "arguments": {
+      "from_release": 98,
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_handoff",
+    "identifier": "ENSMMUG00000049474",
+    "arguments": {
+      "from_release": 98,
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_new_version",
+    "identifier": "ENSMMUG00000024714",
+    "arguments": {
+      "from_release": 85
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_bridge",
+    "identifier": "ENSMMUG00000056602",
+    "arguments": {
+      "from_release": 98,
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_final",
+    "identifier": "LANCL1",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_tie",
+    "identifier": "ENSMMUG00000022137",
+    "arguments": {
+      "from_release": 85
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_other_release",
+    "identifier": "CEACAM8"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_retired",
+    "identifier": "ENSMMUG00000006721",
+    "arguments": {
+      "from_release": 85
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_01",
+    "identifier": "OR8B8",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_02",
+    "identifier": "MYH8",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_03",
+    "identifier": "OR8J3",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_04",
+    "identifier": "OR9Q2",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_05",
+    "identifier": "PHLDB1",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_06",
+    "identifier": "UGT3A1",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_07",
+    "identifier": "GEMIN7",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "VGNC Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_08",
+    "identifier": "ENSMMUG00000032628.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_09",
+    "identifier": "ENSMMUG00000016947.2"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_10",
+    "identifier": "ENSMMUG00000034039.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_11",
+    "identifier": "ENSMMUG00000025976.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_12",
+    "identifier": "ENSMMUG00000027584.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_13",
+    "identifier": "ENSMMUG00000019543.2"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_14",
+    "identifier": "ENSMMUG00000036160.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_15",
+    "identifier": "ENSMMUG00000004096.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_16",
+    "identifier": "ENSMMUG00000008168.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_17",
+    "identifier": "ENSMMUG00000024729.2"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_18",
+    "identifier": "ENSMMUG00000025025.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_19",
+    "identifier": "ENSMMUG00000028641.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_20",
+    "identifier": "ENSMMUG00000032444.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_21",
+    "identifier": "ENSMMUG00000035586.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_22",
+    "identifier": "ENSMMUG00000053131.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_23",
+    "identifier": "ENSMMUG00000052622.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_24",
+    "identifier": "ENSMMUG00000054549.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_25",
+    "identifier": "ENSMMUG00000049985.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_26",
+    "identifier": "ENSMMUG00000050779.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_27",
+    "identifier": "ENSMMUG00000051032.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_28",
+    "identifier": "ENSMMUG00000051730.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_29",
+    "identifier": "ENSMMUG00000061394.1",
+    "arguments": {
+      "to_release": 48
+    }
+  }
+]

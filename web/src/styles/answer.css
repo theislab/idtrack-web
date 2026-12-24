@@ -1,0 +1,459 @@
+/* An answer (components/answer/): the IDs and what they rest on under the sentence, the drawing, and the sections, each
+   with its title in the first columns and its content from the fifth. Read from top to bottom; nothing waits for a
+   press but what repeats (many IDs) or repeats another form (the API's own answer). */
+
+@import "./media.css";
+
+/* What to weigh: each line its mark, what it is in a few words, and the sentence. */
+.weighed {
+  display: grid;
+  gap: var(--space-2);
+  max-width: var(--measure);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.weighed__line {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.weighed__line > svg {
+  margin-top: 0.45em;
+}
+
+.weighed__lead {
+  font-weight: var(--weight-strong);
+}
+
+/* The ways on: the same question asked otherwise, each a press. */
+.answer__ways {
+  display: grid;
+  gap: var(--space-3);
+  max-width: var(--measure);
+}
+
+.ways__pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.ways {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ways__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ways__list .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  text-decoration: none;
+}
+
+/* The mark that copies an ID: two sheets, a check once it is copied. */
+.copy-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--ink-3);
+  cursor: pointer;
+}
+
+.copy-mark svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.5;
+}
+
+@media (hover: hover) {
+  .copy-mark:hover {
+    color: var(--ink-1);
+  }
+}
+
+.copy-mark[data-state="done"] {
+  color: var(--state-ok);
+}
+
+/* The mark of a status: a disc, half of one where the reader decides, an open one where nothing came back; and a broken
+   ring round a dot where a gene did, and other genes could not be checked. */
+.status-mark {
+  flex: none;
+  fill: none;
+  stroke: var(--ink-1);
+  stroke-width: 1.5;
+}
+
+.status-mark--filled circle,
+.status-mark__half,
+.status-mark__dot {
+  fill: var(--ink-1);
+}
+
+.status-mark__half,
+.status-mark__dot {
+  stroke: none;
+}
+
+/* Eight dashes round the ring, whose radius is 4.75. */
+.status-mark--unchecked circle:first-child {
+  stroke-dasharray: 2.13 1.6;
+}
+
+@media (forced-colors: active) {
+  .status-mark {
+    stroke: CanvasText;
+  }
+
+  .status-mark--filled circle,
+  .status-mark__half,
+  .status-mark__dot {
+    fill: CanvasText;
+  }
+}
+
+/* ---- The sections ---------------------------------------------------------------------------------------------- */
+
+.answer-section {
+  /* A step smaller than a section over its content, as on a page of text: its title stands beside what it is of. */
+  --heading-section: var(--text-xl);
+
+  display: grid;
+  gap: var(--space-5) var(--grid-gap);
+  margin-top: var(--rhythm-block);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+  scroll-margin-top: calc(var(--masthead-height) + var(--space-4));
+}
+
+@media (--from-desk) {
+  .answer-section {
+    grid-template-columns: calc(var(--axis-3) - var(--grid-gap)) minmax(0, 1fr);
+  }
+}
+
+/* The title stands in the gutter of the plate, its (i) after its last word and never alone on a line: the mark counts for
+   nothing where the line breaks, and its room is kept beside the text. It is measured by the title's face. */
+.answer-section__head {
+  align-self: start;
+  font-family: var(--font-display);
+  font-size: var(--heading-section);
+  line-height: var(--leading-tight);
+}
+
+.answer-section__head,
+.evidence-check {
+  padding-right: var(--space-6);
+}
+
+:is(.answer-section__head, .evidence-check) > .surface-root {
+  margin-right: calc(-1 * (var(--space-6) + 4px));
+}
+
+.answer-section__head h2 {
+  display: inline;
+  scroll-margin-top: calc(var(--masthead-height) + var(--space-6));
+}
+
+.answer-section__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+/* A part of a section: its title, then its text or its table. */
+.why__part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.why__part > p {
+  max-width: var(--measure);
+  color: var(--ink-2);
+}
+
+.why__title {
+  display: flex;
+  align-items: center;
+}
+
+/* Every kind of evidence on its line, a disc where it names the answer: one order on every answer. */
+.votes {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.votes > li {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr);
+  gap: 0 var(--space-3);
+}
+
+.votes .status-mark {
+  margin-top: calc((1lh - 12px) / 2);
+}
+
+.votes > li > :last-child {
+  grid-column: 2;
+}
+
+.votes > .is-silent {
+  color: var(--ink-3);
+}
+
+.is-silent > .status-mark {
+  stroke: var(--ink-3);
+}
+
+@media (--from-split) {
+  .votes > li {
+    grid-template-columns: 12px 236px minmax(0, 1fr);
+  }
+
+  .votes > li > :last-child {
+    grid-column: 3;
+  }
+}
+
+.why__match {
+  display: inline-block;
+}
+
+.why__match::first-letter {
+  text-transform: uppercase;
+}
+
+.gene-named__symbol {
+  white-space: nowrap;
+}
+
+/* The columns of a part's table stand as close as their values, and its heads and what a row is of on one line. */
+@media (--from-split) {
+  .why__part .table {
+    width: auto;
+  }
+
+  .why__part .table :is(th, td):not(:last-child) {
+    padding-right: var(--space-6);
+  }
+}
+
+@media (--from-slim) and (--to-split) {
+  .why__part .table :is(th, td):not(:last-child) {
+    padding-right: var(--space-4);
+  }
+}
+
+/* A place on the genome takes two lines before its table takes more room than the page. */
+@media (--from-slim) and (--to-slim) {
+  .why__part .table .cell-wrap {
+    min-width: 0;
+  }
+
+  .why__part .table :is(th, td) {
+    padding-inline-start: 0;
+  }
+}
+
+.why__part .table th {
+  white-space: nowrap;
+}
+
+/* The rest of a long list of genes, in the line it goes on. */
+.why__more {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink-1);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* ---- The genes in the other databases ------------------------------------------------------------------------ */
+
+/* An index: each database over its IDs, in as many columns as the page has room for. */
+.databases {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: var(--space-4) var(--grid-gap);
+  margin: 0;
+}
+
+/* An ID is read whole, on one line; one longer than the narrow columns has a row of them. */
+.databases__long {
+  grid-column: 1 / -1;
+}
+
+@media (--from-split) {
+  .databases {
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  }
+
+  .databases__long {
+    grid-column: auto;
+  }
+}
+
+.databases dt,
+.databases-table tbody th {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-caption);
+}
+
+/* The longest names of databases have no space to break at, and are wider than a phone's column. */
+.databases dt {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.databases dt a,
+.databases-table tbody th a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  color: var(--ink-3);
+}
+
+.databases dd {
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+  margin: 0;
+}
+
+.databases__id {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.databases__id .mono {
+  white-space: nowrap;
+}
+
+.databases__long .mono {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.databases dd > a,
+.databases-table td > a {
+  font-size: var(--text-sm);
+}
+
+.databases-table {
+  border-spacing: 0;
+}
+
+.databases-table :is(th, td) {
+  padding: var(--space-1) var(--space-5) var(--space-1) 0;
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.databases-table thead th {
+  font-weight: var(--weight-strong);
+}
+
+.databases-table td > * {
+  margin-right: var(--space-3);
+}
+
+.databases__none {
+  border: 0;
+}
+
+.databases__none .expandable__summary {
+  min-height: var(--control-s);
+  padding: 0;
+}
+
+.databases__none :is(.expandable__summary, p) {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-caption);
+  color: var(--ink-3);
+}
+
+/* The index's room while the databases are asked. */
+.databases--waiting {
+  min-height: 220px;
+}
+
+/* Said where the wait lasts. */
+.databases__wait {
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  animation: arrive var(--dur-2) 600ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .databases__wait {
+    animation: none;
+  }
+}
+
+/* ---- The end -------------------------------------------------------------------------------------------------- */
+
+/* One line: what signs the answer, and at its other end the request as code. */
+.answer__end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--rhythm-block);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.answer__end > * {
+  min-width: 0;
+  margin: 0;
+}
+
+.answer__end > .signature {
+  flex: 1 1 var(--measure);
+}
+
+.evidence-check {
+  max-width: var(--measure);
+  color: var(--ink-2);
+}
+
+.evidence-check--problems {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.evidence-check--problems ul {
+  margin: 0;
+  padding-left: 1.25em;
+}

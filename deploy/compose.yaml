@@ -1,0 +1,182 @@
+# idtrack-web on a server (the Helmholtz virtual machine, the Hetzner node): the api (with the built frontend) behind
+# Caddy, which obtains and renews the TLS certificate. SETUP.md, sections 10 and 11, gives the steps.
+#
+#   cp deploy/idtrack-web.env.example deploy/idtrack-web.env   # the server's settings; fill in (it stays on the server)
+#   cp deploy/compose.env.example deploy/.env                   # this file's settings: image, domain, store, overrides
+#   cd deploy && sudo docker compose up -d
+#
+# Compose reads deploy/.env for the variables below (and COMPOSE_FILE, the override files of deploy/vm/ to add), so
+# every later command (ps, logs, restart, up -d) is the same short one, run from deploy/.
+
+name: idtrack-web
+
+services:
+  api:
+    image: ${IDTRACK_WEB_IMAGE:?set IDTRACK_WEB_IMAGE to the image to run, idtrack-web:<version>}
+    # The image's own user (uid 10001, deploy/Containerfile), never root.
+    user: idtrack-web
+    restart: unless-stopped
+    env_file:
+      - idtrack-web.env
+    environment: &api-environment
+      # Only Caddy, on this compose network (by its IPv4 or its IPv6 address), may name the client in
+      # X-Forwarded-For (and the scheme in X-Forwarded-Proto).
+      IDTRACK_WEB_FORWARDED_ALLOW_IPS: ${IDTRACK_WEB_SUBNET:-172.30.80.0/24},${IDTRACK_WEB_SUBNET6:-fd30:80::/64}
+      # The site's address, for the absolute links of /llms.txt.
+      IDTRACK_WEB_PUBLIC_URL: https://${IDTRACK_WEB_DOMAIN:?set IDTRACK_WEB_DOMAIN to the site's domain name}
+      # The way to https this Caddy file takes (SETUP.md, section 10.5), which /version reports: Caddy obtains the
+      # certificate from Let's Encrypt (vm/compose.institute-cert.yaml and vm/compose.behind-proxy.yaml say theirs).
+      IDTRACK_WEB_HTTPS_ROUTE: lets_encrypt
+    volumes:
+      # The fetched, verified graph files survive restarts (R2 is read again only for a new release).
+      - graph-cache:/var/cache/idtrack-web
+      # For IDTRACK_WEB_SOURCE=directory: the node's store, read only.
+      - ${IDTRACK_WEB_STORE:-./empty-store}:/srv/store:ro
+    read_only: true
+    tmpfs: &tmp
+      - /tmp:size=64m,noexec,nosuid
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    # Far above the server's own (its workers, each with a few threads), far below what would exhaust the machine.
+    pids_limit: 256
+    networks: [web]
+    expose: ["8000"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 300s
+      # During the start period the check runs every 5 s, so the api is seen healthy within 5 s of being ready
+      # (and Caddy started) instead of up to 30 s later.
+      start_interval: 5s
+      retries: 3
+    # Longer than a stopping worker has for the answers in its hands (four times IDTRACK_WEB_REQUEST_SECONDS, and 10 s).
+    stop_grace_period: 95s
+    # The api's container may use at most IDTRACK_WEB_API_MEMORY of deploy/.env, swap included (12 GiB by default:
+    # 12.9 GB, about three quarters of a machine of 16 GB, the Helmholtz virtual machine or a Hetzner CPX42), whatever
+    # it is asked: past it the kernel stops a process of this container (a worker, which the server replaces at once,
+    # or the server itself, which Docker then starts again), never the system, Docker, Caddy or an administrator's
+    # shell. Three workers on the five graphs peaked at 10.2 GB (79 %) in two hours of load, their caches bounded
+    # (IDTRACK_WEB_GRAPH_CACHE_ENTRIES) and each renewed after its requests (IDTRACK_WEB_WORKER_MAX_REQUESTS; SETUP.md,
+    # section 10.7).
+    mem_limit: ${IDTRACK_WEB_API_MEMORY:-12g}
+    memswap_limit: ${IDTRACK_WEB_API_MEMORY:-12g}
+    # The container's log is rotated: at most 5 files of 20 MB (one line per request; SETUP.md, section 10.9).
+    logging: &logging
+      driver: json-file
+      options:
+        max-size: 20m
+        max-file: "5"
+
+  caddy:
+    # Caddy's 2.11 line: each of its releases (the security fixes of Caddy, Go and the TLS stack among them) is
+    # pulled by the weekly refresh (deploy/vm/refresh_images.sh), without a new version of idtrack-web.
+    image: docker.io/library/caddy:2.11
+    # An unprivileged user of its own, which owns Caddy's two volumes (caddy-volumes below); Caddy's image has no user
+    # of its own and would run as root.
+    user: "10002:10002"
+    restart: unless-stopped
+    # Not the api's health: while the api loads its graphs, Caddy answers with the site's own pages.
+    depends_on:
+      caddy-volumes:
+        condition: service_completed_successfully
+      site:
+        condition: service_completed_successfully
+    environment:
+      IDTRACK_WEB_DOMAIN: ${IDTRACK_WEB_DOMAIN:?set IDTRACK_WEB_DOMAIN to the site's domain name}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    # The api closes every connection after its answer, so Caddy opens one per request, and each leaves a socket
+    # waiting out TCP's TIME_WAIT (60 s) in Caddy's network namespace. With Linux's default 28,232 local ports that
+    # caps the rate at about 470 requests a second, past which Caddy answers 502 ("cannot assign requested address":
+    # measured at 560 a second on the virtual machine). Reusing such sockets for new connections (safe with TCP
+    # timestamps) and the wider port range lift the cap.
+    # In the container's own network namespace every port may be bound without a privilege (Docker's default, stated
+    # here since Caddy binds 80 and 443 as its own user).
+    sysctls:
+      net.ipv4.tcp_tw_reuse: 1
+      net.ipv4.ip_local_port_range: "1024 65535"
+      net.ipv4.ip_unprivileged_port_start: 0
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # The page Caddy answers with while the api cannot answer (the Caddyfile's handle_errors).
+      - ./maintenance.html:/etc/caddy/maintenance.html:ro
+      # The site's files and pages (site below), which Caddy sends itself.
+      - site:/srv/site:ro
+      # Certificates, and the access and error logs (/data/logs: a file a day, seven days kept; the Caddyfile's log).
+      - caddy-data:/data
+      - caddy-config:/config
+    # As the api, since Caddy faces the internet: not root, its state in the volumes, its root file system
+    # read-only, no capability and no new privileges.
+    read_only: true
+    tmpfs: *tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    networks: [web]
+    # Caddy's container at most 1 GiB, past which the kernel stops Caddy (Docker starts it again), never the api or
+    # the system: under the load of SETUP.md, section 10.7, it used at most 79 MiB.
+    mem_limit: 1g
+    memswap_limit: 1g
+    logging: *logging
+
+  # Writes the site of the image that is about to serve into the volume Caddy reads, then exits: the files of its build,
+  # and its pages for the time the api does not answer. Run again whenever the image or a setting changes; the files
+  # of earlier builds stay 30 days, for the pages still open.
+  site:
+    image: ${IDTRACK_WEB_IMAGE:?set IDTRACK_WEB_IMAGE to the image to run, idtrack-web:<version>}
+    user: idtrack-web
+    command: ["site", "--output", "/srv/site"]
+    env_file:
+      - idtrack-web.env
+    environment: *api-environment
+    volumes:
+      - site:/srv/site
+    network_mode: none
+    read_only: true
+    tmpfs: *tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: 512m
+    memswap_limit: 512m
+    logging: *logging
+
+  # Gives Caddy's volumes to Caddy's user before each start of Caddy (a new volume is root's), then exits: root in a
+  # container without network, allowed only to change the owner of files and to read the folders it walks.
+  caddy-volumes:
+    image: docker.io/library/caddy:2.11
+    user: "0:0"
+    entrypoint: ["chown", "-R", "10002:10002", "/data", "/config"]
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_READ_SEARCH]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    memswap_limit: 64m
+    logging: *logging
+
+networks:
+  web:
+    # IPv6 as well as IPv4, so that a visitor who comes over IPv6 reaches Caddy by its own address (Docker forwards
+    # the published ports to the container's IPv6 address): on a network of IPv4 alone, Docker's proxy would hand
+    # Caddy every IPv6 visitor as the network's gateway, one client for the allowances (SETUP.md, section 10.6). Its
+    # private ranges are IDTRACK_WEB_SUBNET and IDTRACK_WEB_SUBNET6 of deploy/.env where the defaults are in use on
+    # the institute's network (SETUP.md, section 10.1); vm/compose.ipv4-only.yaml where the machine has no IPv6.
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: ${IDTRACK_WEB_SUBNET:-172.30.80.0/24}
+        - subnet: ${IDTRACK_WEB_SUBNET6:-fd30:80::/64}
+
+volumes:
+  graph-cache:
+  site:
+  caddy-data:
+  caddy-config:

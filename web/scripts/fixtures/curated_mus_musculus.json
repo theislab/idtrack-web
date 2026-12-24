@@ -1,0 +1,339 @@
+[
+  {
+    "kind": "get",
+    "name": "databases",
+    "path": "/organisms/{organism}/databases"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_robo2",
+    "identifier": "Robo2",
+    "arguments": {
+      "from_release": 50,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_split",
+    "identifier": "ENSMUSG00000076224",
+    "arguments": {
+      "from_release": 67
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_lineage",
+    "identifier": "ENSMUSG00000081785",
+    "arguments": {
+      "from_release": 67
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_handoff",
+    "identifier": "ENSMUSG00000093968",
+    "arguments": {
+      "from_release": 68,
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_new_version",
+    "identifier": "ENSMUSG00000033824",
+    "arguments": {
+      "from_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_final",
+    "identifier": "Btc",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_merge",
+    "identifier": "ENSMUSG00000072103",
+    "arguments": {
+      "from_release": 51
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_renamed",
+    "identifier": "EG381936",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_bridge",
+    "identifier": "ENSMUSG00000121318",
+    "arguments": {
+      "from_release": 113,
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_replaced",
+    "identifier": "ENSMUSG00000063709",
+    "arguments": {
+      "from_release": 67
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_tie",
+    "identifier": "ENSMUSG00000100157",
+    "arguments": {
+      "from_release": 113,
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_other_release",
+    "identifier": "EG627924"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_case_retired",
+    "identifier": "EG547103",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_01",
+    "identifier": "C330014B19Rik",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_02",
+    "identifier": "Ctsf",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_03",
+    "identifier": "Olfr360",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_04",
+    "identifier": "Rtl1",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_05",
+    "identifier": "Sycn",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_06",
+    "identifier": "Dnajb3",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_07",
+    "identifier": "V1rg1",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_08",
+    "identifier": "V1rd11",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_09",
+    "identifier": "V1rj2",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_10",
+    "identifier": "4933413J09Rik",
+    "arguments": {
+      "from_release": 48,
+      "to_database": "MGI Symbol"
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_11",
+    "identifier": "ENSMUSG00000006458.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_12",
+    "identifier": "ENSMUSG00000074834.3"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_13",
+    "identifier": "ENSMUSG00000006551.4"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_14",
+    "identifier": "ENSMUSG00000047232.2"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_15",
+    "identifier": "ENSMUSG00000047314.4"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_16",
+    "identifier": "ENSMUSG00000076640.2"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_17",
+    "identifier": "ENSMUSG00000048591.2"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_18",
+    "identifier": "ENSMUSG00000070824.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_19",
+    "identifier": "ENSMUSG00000079728.2"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_20",
+    "identifier": "ENSMUSG00000087418.4"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_21",
+    "identifier": "ENSMUSG00000050453.4"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_22",
+    "identifier": "ENSMUSG00000058399.3"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_23",
+    "identifier": "ENSMUSG00000083726.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_24",
+    "identifier": "ENSMUSG00000092930.1"
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_25",
+    "identifier": "ENSMUSG00000096373.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_26",
+    "identifier": "ENSMUSG00000118757.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_27",
+    "identifier": "ENSMUSG00000118919.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_28",
+    "identifier": "ENSMUSG00000094096.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_29",
+    "identifier": "ENSMUSG00000120076.2",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_30",
+    "identifier": "ENSMUSG00000118748.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_31",
+    "identifier": "ENSMUSG00000118865.1",
+    "arguments": {
+      "to_release": 48
+    }
+  },
+  {
+    "kind": "convert",
+    "name": "convert_history_32",
+    "identifier": "ENSMUSG00000118889.1",
+    "arguments": {
+      "to_release": 48
+    }
+  }
+]

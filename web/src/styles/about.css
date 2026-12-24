@@ -1,0 +1,150 @@
+/* About (pages/AboutPage.tsx), beside the form of every page of text (docs.css): the drawing it opens with, what
+   the site holds, the reference, the people. */
+
+@import "./media.css";
+
+/* ---- What the site holds ------------------------------------------------------------------------------------------ */
+
+.held__organisms {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.held__organisms:first-child {
+  padding-top: var(--space-3);
+}
+
+.held__organisms > li {
+  position: relative;
+  padding-bottom: var(--space-5);
+}
+
+/* As high as one organism's row, which takes its place. */
+.held__none {
+  min-height: 84px;
+  margin: 0;
+  padding-top: var(--space-4);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+.held__drawing {
+  display: block;
+  overflow: visible;
+}
+
+.held__line {
+  stroke: var(--ink-1);
+  stroke-width: var(--thread-3);
+}
+
+.held__assembly {
+  fill: var(--hue-handoff);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.held__assembly[data-first] {
+  fill: var(--ink-3);
+}
+
+.held__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  margin: 0;
+  padding-right: var(--space-5);
+  font-size: var(--text-sm);
+  color: var(--ink-3);
+}
+
+.held__name em {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+}
+
+.held__facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-5);
+  margin: var(--space-2) 0 0;
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.held__digest {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Where the plate has a gutter the names stand in it; on paper it has none. */
+@media screen and (--from-split) {
+  .held__name {
+    position: absolute;
+    top: 4px;
+    flex-direction: column;
+  }
+}
+
+/* ---- The reference, and the people -------------------------------------------------------------------------------- */
+
+.about-cite {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.about-cite h3 {
+  margin: 0 0 var(--space-2);
+}
+
+.about-people {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about-people__name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: var(--leading-head);
+}
+
+.about-people__places {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--ink-3);
+  font-size: var(--text-sm);
+}
+
+@media (--from-full) {
+  .docs-section > :is(.about-cite, .about-people) {
+    grid-column: 2 / -1;
+  }
+
+  /* The software beside the paper, and beside a name its places, on one axis. */
+  .about-cite,
+  .about-people > li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    column-gap: var(--grid-gap);
+  }
+
+  .about-people > li {
+    align-items: baseline;
+  }
+}
+
+@media print {
+  .held__organisms > li,
+  .about-people > li {
+    break-inside: avoid;
+  }
+}
